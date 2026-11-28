@@ -13,6 +13,7 @@
  */
 import { flatten } from './core.js';
 
+export { lintLocale } from './lint.js';
 export { flatten, unflatten, placeholdersOf, samePlaceholders } from './core.js';
 
 const VARIABLE_PATTERN = /\{\{\s*([A-Za-z_][\w.]*)\s*\}\}/g;

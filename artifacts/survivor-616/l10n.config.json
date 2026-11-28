@@ -2,7 +2,22 @@
   "dir": "src/locales",
   "source": "en",
   "engine": "google,argos",
-  "targets": ["es", "fr", "de", "pt-BR", "ja", "ko", "zh-CN"],
+  "targets": [
+    "es",
+    "fr",
+    "de",
+    "pt-BR",
+    "ja",
+    "ko",
+    "zh-CN",
+    "it",
+    "ru",
+    "pl",
+    "tr",
+    "id",
+    "nl",
+    "vi"
+  ],
   "glossary": [
     "Roof Collapse",
     "Roof Rumble",
@@ -36,8 +51,13 @@
     "Beacon Key",
     "Split Pass",
     "Solo Blitz",
-    "Online Crew"
+    "Online Crew",
+    "LokShop",
+    "LokToken"
   ],
   "keep": [],
-  "delayMs": 1300
+  "delayMs": 1300,
+  "banned": [
+    "signal"
+  ]
 }

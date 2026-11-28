@@ -7,6 +7,20 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
+      "number": 254,
+      "version": "0.43.16",
+      "date": "2026-11-28",
+      "publishedAt": "2026-11-28T18:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "More languages and a translation checker",
+      "body": [
+        "Seven more languages are queued for automatic translation: Italian, Russian, Polish, Turkish, Indonesian, Dutch and Vietnamese. They show up in Settings once they are ready. A new checker now catches translations that lose a name or a number before they ship, and it already fixed LokShop being rewritten in Japanese, Korean, Chinese and Portuguese."
+      ]
+    },
+    {
       "number": 253,
       "version": "0.43.15",
       "date": "2026-11-28",

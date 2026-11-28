@@ -49,6 +49,10 @@ jobs:
       - name: Tests
         run: pnpm test
 
+      - name: Translation quality gate
+        working-directory: .
+        run: node packages/auto-l10n/bin/auto-translate.js lint --config artifacts/survivor-616/l10n.config.json
+
       - name: Install browser for smoke tests
         run: pnpm exec playwright install --with-deps chromium
 
