@@ -95,6 +95,9 @@ import {
 } from './partyNet';
 import { Bit, CREAM, ESPRESSO, Float, HOP_MS, LANE, Props, RIG_SCALE, SeatRole, faceLabel, prefersReducedMotion } from './boardShared';
 import { ItemBadge, PartyButton, drawItemIcon } from './boardUi';
+import { PauseMenu } from './PauseMenu';
+import { PARTY_CONTROLS_EVENT, cyclePath, nextPartyControls, padWanted, pickPath, readPartyControls, writePartyControls, type PartyControlMode } from './partyControls';
+import { lokPad } from '../../../../lib/lok-universe/src/gamepad';
 
 export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioContext, onFinish, onQuit, online }: Props) {
   const t = useT();
@@ -126,6 +129,22 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
   const overviewRef = useRef(false);
   overviewRef.current = overview;
   const actRef = useRef<(a: BoardAction) => void>(() => {});
+  // Controls and pause (offline only): the mode, the selected path, and the geometry the pad needs.
+  const [mode, setMode] = useState<PartyControlMode>(readPartyControls);
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+  const padSelRef = useRef('');
+  const arrowsRef = useRef<{ id: string; dx: number; dy: number }[]>([]);
+  const [paused, setPaused] = useState(false);
+  const pausedRef = useRef(false);
+  pausedRef.current = paused;
+  const [customSel, setCustomSel] = useState(3);
+  const [padOn, setPadOn] = useState(false);
+  useEffect(() => {
+    const sync = () => setMode(readPartyControls());
+    window.addEventListener(PARTY_CONTROLS_EVENT, sync);
+    return () => window.removeEventListener(PARTY_CONTROLS_EVENT, sync);
+  }, []);
   const finishRef = useRef(onFinish);
   finishRef.current = onFinish;
   const minigameDoneRef = useRef<(res: { characterId: string; placement: number; banked: number }[]) => void>(() => {});
@@ -239,7 +258,7 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
     let raf = 0;
     let waitUntil = 600;
     let dice: { label: string; color: string; spinning: boolean; until: number; sq: Squash } | null = null;
-    let arrows: { id: string; x: number; y: number }[] = [];
+    let arrows: { id: string; x: number; y: number; dx: number; dy: number }[] = [];
     const cam = { x: disp[0].x, y: disp[0].y - 60, zoom: 1.25 };
     let bonusShown = 0;
     let minigameQueued = false;
@@ -658,6 +677,7 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
     // Pace the game.
     const tick = () => {
       presence();
+      if (pausedRef.current && !online) return;
       if (now < waitUntil || banner) return;
       if (minigameQueued) {
         minigameQueued = false;
@@ -1169,7 +1189,7 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
           const bob = Math.sin(now / 150) * 4;
           const ax = sx + Math.cos(ang) * bob;
           const ay = sy + Math.sin(ang) * bob;
-          arrows.push({ id, x: ax, y: ay });
+          arrows.push({ id, x: ax, y: ay, dx: sx - hx, dy: sy - hy });
           ctx.save();
           ctx.translate(ax, ay);
           ctx.rotate(ang);
@@ -1192,6 +1212,23 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
           ctx.restore();
         }
       }
+      arrowsRef.current = arrows.map((a) => ({ id: a.id, dx: a.dx, dy: a.dy }));
+      if (arrows.length && modeRef.current !== 'touch') {
+        if (!arrows.some((a) => a.id === padSelRef.current)) padSelRef.current = arrows[0].id;
+        const sel = arrows.find((a) => a.id === padSelRef.current);
+        if (sel) {
+          const wob = 1 + Math.sin(now / 120) * 0.12;
+          ctx.save();
+          ctx.strokeStyle = '#ffd23f';
+          ctx.lineWidth = 6;
+          ctx.shadowColor = '#ffd23f';
+          ctx.shadowBlur = 18;
+          ctx.beginPath();
+          ctx.arc(sel.x, sel.y, 44 * wob, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      } else if (!arrows.length) padSelRef.current = '';
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       drawRefractionRings(ctx, canvas, juice.waves, now, dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1408,6 +1445,53 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
   const compact = typeof window !== 'undefined' && window.innerHeight < 520 && window.innerWidth > window.innerHeight;
   void ui;
 
+  // Controller (and keyboard) driving the board: choose a path with the stick or d-pad, A to go, LB/RB or X for
+  // the next path, Start to pause. In Touch mode none of this runs; in Auto it runs while a controller is connected.
+  useEffect(() => {
+    if (mode === 'touch') { setPadOn(false); return; }
+    const release = lokPad.claim('party-board');
+    const off = lokPad.subscribe((f) => {
+      const on = padWanted(modeRef.current, f.connected);
+      setPadOn((v) => (v === on ? v : on));
+      if (!on) return;
+      if (f.pressed.has('menu') && !online) { setPaused((v) => !v); return; }
+      if (pausedRef.current) return;
+      const st = stateRef.current;
+      if (!(st.turnOf === localSeat && st.pending && st.phase !== 'minigame') || sentRef.current) return;
+      const p = st.pending;
+      const dx = (f.down.has('right') ? 1 : 0) - (f.down.has('left') ? 1 : 0);
+      const dy = (f.down.has('down') ? 1 : 0) - (f.down.has('up') ? 1 : 0);
+      if (p.type === 'junction') {
+        const cur = padSelRef.current;
+        let next = pickPath(arrowsRef.current, f.lx + dx, f.ly + dy, cur);
+        if (f.pressed.has('rb') || f.pressed.has('x')) next = cyclePath(arrowsRef.current, cur, 1);
+        if (f.pressed.has('lb')) next = cyclePath(arrowsRef.current, cur, -1);
+        padSelRef.current = next;
+        if (f.pressed.has('a') && next) actRef.current({ type: 'junction', to: next });
+      } else if (p.type === 'roll') {
+        const sig = SIGNATURE_DICE[st.players[localSeat].characterId];
+        if (f.pressed.has('a')) actRef.current({ type: 'roll', signature: false });
+        else if ((f.pressed.has('x') || f.pressed.has('y')) && sig && st.players[localSeat].customValue === null) actRef.current({ type: 'roll', signature: true });
+      } else if (p.type === 'custom-dice') {
+        if (f.pressed.has('left') || f.pressed.has('lb')) setCustomSel((v) => (v + 4) % 6 + 1);
+        else if (f.pressed.has('right') || f.pressed.has('rb')) setCustomSel((v) => (v % 6) + 1);
+        else if (f.pressed.has('a')) setCustomSel((v) => { actRef.current({ type: 'custom', value: v }); return v; });
+      } else if (p.type === 'crown') {
+        if (f.pressed.has('a')) actRef.current({ type: 'crown', buy: true });
+        else if (f.pressed.has('b')) actRef.current({ type: 'crown', buy: false });
+      }
+    });
+    return () => { off(); release(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refs carry the live game
+  }, [mode]);
+  // Offline pause with Escape / P as well.
+  useEffect(() => {
+    if (online) return;
+    const key = (e: KeyboardEvent) => { if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && !pausedRef.current) setPaused(true); };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [online]);
+
   return (
     <div className="fixed inset-0 select-none overflow-hidden bg-[#05041a]" style={{ touchAction: 'none' }}>
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" role="img" aria-label={t('lokParty.board.canvasLabel')} />
@@ -1450,7 +1534,7 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
                 <div className="mb-2 text-xs font-black uppercase tracking-widest">{t('lokParty.board.custom')}</div>
                 <div className="grid grid-cols-6 gap-2">
                   {[1, 2, 3, 4, 5, 6].map((v) => (
-                    <PartyButton key={v} tone="gold" onPress={() => act({ type: 'custom', value: v })}>
+                    <PartyButton key={v} tone={padOn && customSel === v ? 'lane' : 'gold'} onPress={() => act({ type: 'custom', value: v })}>
                       {v}
                     </PartyButton>
                   ))}
@@ -1471,7 +1555,16 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
                 </div>
               </>
             ) : null}
-            {pend.type === 'junction' ? <div className="text-center text-sm font-black uppercase tracking-widest">{t('lokParty.board.junction')}</div> : null}
+            {pend.type === 'junction' ? (
+              <div className="space-y-2 text-center">
+                <div className="text-sm font-black uppercase tracking-widest">{t('lokParty.board.junction')}</div>
+                <div className="flex justify-center gap-2">
+                  <PartyButton tone="plain" onPress={() => { padSelRef.current = cyclePath(arrowsRef.current, padSelRef.current, 1); }}>{t('lokParty.board.nextPath')}</PartyButton>
+                  <PartyButton tone="gold" onPress={() => { if (padSelRef.current) act({ type: 'junction', to: padSelRef.current }); }}>{t('lokParty.board.goPath')}</PartyButton>
+                </div>
+                {padOn ? <div className="text-[11px] font-bold opacity-70">{t('lokParty.board.padHint')}</div> : null}
+              </div>
+            ) : null}
           </div>
         </div>
       ) : null}
@@ -1479,10 +1572,19 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
         <button type="button" {...press(() => setOverview((v) => !v))} className="rounded-full border-[3px] px-4 py-2 text-xs font-black uppercase" style={{ background: CREAM, borderColor: ESPRESSO, color: ESPRESSO, display: pend ? 'none' : undefined }}>
           {overview ? t('lokParty.board.follow') : t('lokParty.board.map')}
         </button>
+        <button type="button" {...press(() => writePartyControls(nextPartyControls(mode)))} className="rounded-full border-[3px] px-4 py-2 text-xs font-black uppercase" style={{ background: CREAM, borderColor: ESPRESSO, color: ESPRESSO }} data-testid="button-party-controls">
+          {t('lokParty.controls.label')}: {t(`lokParty.controls.${mode}`)}
+        </button>
+        {!online ? (
+          <button type="button" {...press(() => setPaused(true))} className="rounded-full border-[3px] px-4 py-2 text-xs font-black uppercase" style={{ background: CREAM, borderColor: ESPRESSO, color: ESPRESSO }} data-testid="button-party-pause">
+            {t('lokParty.pause.title')}
+          </button>
+        ) : null}
         <button type="button" {...press(onQuit)} className="rounded-full border-[3px] px-4 py-2 text-xs font-black uppercase" style={{ background: 'transparent', borderColor: CREAM, color: CREAM, display: pend ? 'none' : undefined }}>
           {t('lokParty.drop.back')}
         </button>
       </div>
+      {paused && !online ? <PauseMenu mode={mode} onResume={() => setPaused(false)} onQuit={onQuit} /> : null}
       {waitingOthers && minigame === null ? (
         <div className="absolute inset-x-0 top-1/3 flex justify-center">
           <div className="rounded-2xl border-[3px] px-5 py-3 text-sm font-black" style={{ background: CREAM, borderColor: ESPRESSO, color: ESPRESSO }}>
@@ -1515,6 +1617,8 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
               seed={minigame.seed}
               seats={seatOrder(s.players[localSeat].characterId).map((id, i) => ({ characterId: id, bot: i !== 0, botSkill: [0, ...botSkillsForTier(ladderTier)][i] }))}
               getAudioContext={getAudioContext}
+              canPause={!online}
+              onQuit={onQuit}
               onDone={(res) => {
                 setMinigame(null);
                 minigameDoneRef.current(res);

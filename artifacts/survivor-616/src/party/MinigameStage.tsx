@@ -8,7 +8,10 @@ import './partyHaptics';
 import { setPadGameplay } from '@/lib/consolePad';
 import { lokPad } from '../../../../lib/lok-universe/src/gamepad';
 import { isSavingPower } from '@/lib/powerSaver';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { CREAM, ESPRESSO } from './boardShared';
+import { PauseMenu } from './PauseMenu';
+import { PARTY_CONTROLS_EVENT, readPartyControls, type PartyControlMode } from './partyControls';
 import { useT } from '@/lib/i18n';
 import { createJuice, drawRefractionRings, impact, juiceHaptic } from './juiceEngine';
 import { ENTRANCE, PODIUM_MS, SEAT_COLORS, type MinigameCartridge, type MinigameResult, type MinigameSeat, type RenderInfo, type StageFx, type StageInput, type StageView } from './minigameKit';
@@ -23,6 +26,9 @@ interface Props<S> {
   seed: number;
   seats: MinigameSeat[];
   onDone: (results: MinigameResult[]) => void;
+  /** Offline matches can pause; online ones share one clock and cannot. */
+  canPause?: boolean;
+  onQuit?: () => void;
   getAudioContext: () => AudioContext | null;
 }
 
@@ -48,8 +54,24 @@ interface Toast {
   born: number;
 }
 
-export function MinigameStage<S>({ cartridge, seed, seats, onDone, getAudioContext }: Props<S>) {
+export function MinigameStage<S>({ cartridge, seed, seats, onDone, getAudioContext, canPause = false, onQuit }: Props<S>) {
   const t = useT();
+  const [paused, setPaused] = useState(false);
+  const pausedRef = useRef(false);
+  pausedRef.current = paused;
+  const [mode, setMode] = useState<PartyControlMode>(readPartyControls);
+  useEffect(() => {
+    const sync = () => setMode(readPartyControls());
+    window.addEventListener(PARTY_CONTROLS_EVENT, sync);
+    return () => window.removeEventListener(PARTY_CONTROLS_EVENT, sync);
+  }, []);
+  useEffect(() => {
+    if (!canPause) return;
+    const key = (e: KeyboardEvent) => { if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && !pausedRef.current) setPaused(true); };
+    window.addEventListener('keydown', key);
+    const off = lokPad.subscribe((f) => { if (f.pressed.has('menu') && !pausedRef.current) setPaused(true); });
+    return () => { window.removeEventListener('keydown', key); off(); };
+  }, [canPause]);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
@@ -401,7 +423,7 @@ export function MinigameStage<S>({ cartridge, seed, seats, onDone, getAudioConte
         }
       }
       lastBeat = beat;
-      if (intro >= ENTRANCE.playAt && !game.isOver(state)) {
+      if (intro >= ENTRANCE.playAt && !game.isOver(state) && !pausedRef.current) {
         acc += juice.hitStop.simDt(clock, dt);
         while (acc >= STEP && !game.isOver(state)) {
           acc -= STEP;
@@ -458,5 +480,13 @@ export function MinigameStage<S>({ cartridge, seed, seats, onDone, getAudioConte
     };
   }, [seed, getAudioContext]);
 
-  return <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" style={{ touchAction: 'none' }} aria-label={labels.title} />;
+  return (
+    <>
+      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" style={{ touchAction: 'none' }} aria-label={labels.title} />
+      {canPause && !paused ? (
+        <button type="button" onClick={() => setPaused(true)} className="absolute right-3 top-3 z-40 rounded-full border-[3px] px-3 py-1 text-[11px] font-black uppercase" style={{ background: CREAM, borderColor: ESPRESSO, color: ESPRESSO }} data-testid="button-minigame-pause">{t('lokParty.pause.title')}</button>
+      ) : null}
+      {canPause && paused ? <PauseMenu mode={mode} onResume={() => setPaused(false)} onQuit={() => onQuit?.()} /> : null}
+    </>
+  );
 }
