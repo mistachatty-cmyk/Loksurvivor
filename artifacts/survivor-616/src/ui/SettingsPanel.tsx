@@ -50,6 +50,7 @@ import { TiltReadout } from './TiltReadout';
 import { ScreenLayout } from './ScreenLayout';
 import { UiTransparencyControls } from './UiTransparencyControls';
 import { MotionSetting, ShakeSetting } from './MotionToggle';
+import { BassShakeSetting } from './BassShakeSetting';
 import { ScrollbarSetting } from './ScrollbarSetting';
 import { TextSizeSetting } from './TextSizeSetting';
 import { JukeboxSettings } from './JukeboxSettings';
@@ -78,6 +79,7 @@ import {
 } from '@/lib/i18n';
 import { BUILDING_ENTRY_STYLES, getBuildingEntryStyle, setBuildingEntryStyle, type BuildingEntryStyle } from '@/game/state/buildingEntrySetting';
 import { getOfferNextMap, setOfferNextMap } from '@/game/state/runFlowSettings';
+import { BackdropSetting } from '@/ui/backdrop/BackdropSetting';
 import {
   getAmbienceVolumePercent,
   getSfxVolumePercent,
@@ -99,7 +101,7 @@ const SETTINGS_DESTINATIONS = [
   { id: 'settings-display', label: 'Display and performance', terms: 'graphics frame rate fog zoom fullscreen' },
   { id: 'settings-power', label: 'Power, storage and data', terms: 'battery saver power frame rate storage space data network crash playtime lock screen' },
   { id: 'settings-ui-layout', label: 'UI layout', terms: 'new dock classic corners music mission briefing looks companion' },
-  { id: 'settings-audio', label: 'Audio and atmosphere', terms: 'music sound effects ambience weather footsteps birds enemy voices world sound' },
+  { id: 'settings-audio', label: 'Audio and atmosphere', terms: 'music sound effects ambience weather footsteps birds enemy voices world sound backdrop background scene skyline grid aurora swarm' },
   { id: 'settings-jukebox', label: 'Jukebox and soundtracks', terms: 'music disc pulse theater volume soundtrack jukebox room library' },
   { id: 'settings-gameplay', label: 'Gameplay', terms: 'travel encounter fight style live mode building entrances next map replay summary' },
   { id: 'settings-hideout', label: 'Hideout and intro', terms: 'hideout arrival weather pets events notices sticky splash title intro physics' },
@@ -556,6 +558,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
             <h2 className="text-xl font-black uppercase text-white">Motion</h2>
             <MotionSetting />
             <ShakeSetting />
+            <BassShakeSetting />
           </section>
           <section id="settings-scrollbar" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6">
             <h2 className="text-xl font-black uppercase text-white">Scrollbar</h2>
@@ -903,6 +906,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
                 testId="input-sfx-volume"
               />
               <WorldSoundSetting />
+              <BackdropSetting />
               <div className="mt-3 border border-border/70 bg-background/50 p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>

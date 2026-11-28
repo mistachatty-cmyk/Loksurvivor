@@ -14,6 +14,8 @@ import { drawRescue, drawRescuePointer } from './rescueArt';
 import { drawDungeonChest, drawDungeonEntrances, drawDungeonExit } from './objectiveArt';
 import type { LokGlyphKey } from '../../ui/lokGlyphs.generated';
 import { shakeScale } from '@/anim/motion';
+import { bassShakeAmount, bassShakeThreshold, runBassShaker } from '@/anim/bassShake';
+import { beatBus } from '@/game/audio/beatBus';
 import { ENEMY_QUIRKS_BY_ID } from '@/game/data/enemyQuirks';
 import { drawStyledPickup } from './pickupArtStyles';
 import { KEY_STACK_LIFE_MS, LANDED_HEAT_RADIUS, fogAt, type FluidKind, type Pickup, type Popup, type World } from '@/game/engine/world';
@@ -7465,9 +7467,16 @@ export function renderWorld(ctx: CanvasRenderingContext2D, w: World, view: Viewp
   const shakeX = shakeAmp > 0 ? (Math.random() - 0.5) * shakeAmp : 0;
   const shakeY = shakeAmp > 0 ? (Math.random() - 0.5) * shakeAmp : 0;
 
+  // Bass shake: the camera kicks with the music's low end (render-only; see anim/bassShake.ts).
+  // Reduced motion turns it off along with every other shake.
+  const bass = !overlay && shakeScale() > 0
+    ? runBassShaker.update(beatBus.read(), w.now, bassShakeAmount() * shakeScale(), bassShakeThreshold())
+    : null;
+
   ctx.save();
-  ctx.translate(width / 2 + shakeX, height / 2 + shakeY);
-  ctx.scale(zoom, zoom);
+  ctx.translate(width / 2 + shakeX + (bass?.x ?? 0), height / 2 + shakeY + (bass?.y ?? 0));
+  if (bass && bass.roll !== 0) ctx.rotate(bass.roll);
+  ctx.scale(zoom * (bass?.zoom ?? 1), zoom * (bass?.zoom ?? 1));
   ctx.translate(-w.camera.x, -w.camera.y);
 
   const halfViewW = width / 2 / zoom;

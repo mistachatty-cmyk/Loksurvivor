@@ -9,7 +9,7 @@ import type { WalletStripManifest } from "./wallet";
 import type { WelcomeCardManifest } from "./welcome";
 import type { StorefrontManifest } from "./store";
 
-export const SDK_VERSION = "1.11.0";
+export const SDK_VERSION = "1.12.0";
 /** Bump on a breaking change to the registry row / recipe shape. Stored in lok_cards.schema_version. */
 export const SCHEMA_VERSION = 1;
 

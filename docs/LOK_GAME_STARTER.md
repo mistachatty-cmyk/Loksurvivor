@@ -49,7 +49,8 @@ At every end point, offer a way forward next to the repeat, never only the repea
 ## 4. Settings every Lok game ships with
 
 - Music volume and on/off; effects on/off plus volume; ambience volume; world sound on/off.
-- Haptics (Off, Light, Normal, Strong).
+- Haptics: strength, phone, controller, impulse triggers, and the five kinds of moment, each with a Try button.
+- Bass shake (Amount, Threshold) for games with a camera; a music backdrop for menus (on by default).
 - Next step offers (section 3).
 - Reduced motion, power save, Calm theme.
 - Language ("Match my device" by default).
@@ -97,5 +98,11 @@ Everything done to this standard, across the whole app, kept in one place.
 - 2026-11-28, Survivor 616: hideout room sound moved onto `@lok/sound` (rooms as places in the dead city,
   weather overlays, music-box line that steps aside when music plays, real-clock night); the bed's low cut is
   now two-stage for every game.
+- 2026-11-28, Survivor 616 (v0.43.21): haptics v2 from the shared SDK (categories, phone/controller/impulse
+  triggers, authored rumble, iPhone Taptic fallback) fed from every SFX cue; bass shake in runs (Amount and
+  Threshold); music backdrop behind every menu screen (four scenes, on by default, theme-coloured), also in the
+  ecosystem component library (`components/music-backdrop`).
+- Planned, not built: classic map overhaul (`docs/CLASSIC_MAPS_OVERHAUL_PLAN.md`) and Wall Rules
+  (`docs/WALL_RULES_PLAN.md`).
 - Not yet checked across the app: Lok Party minigames, arcade, LokPet battles, the Studio, menus. Each should
   move onto `@lok/sound` next.

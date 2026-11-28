@@ -7,6 +7,22 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
+      "number": 259,
+      "version": "0.43.21",
+      "date": "2026-11-28",
+      "publishedAt": "2026-11-28T23:55:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Feel it: controller rumble, phone buzz, bass shake and a living backdrop",
+      "body": [
+        "Every sound in the game now has a matching feel. Phones buzz, and controllers rumble with real weight: hits thump the big motor, pickups buzz the small one, and on an Xbox controller in Edge the impulse triggers kick under your fingers when you dash, use your ultimate or drop a boss. Plain hits stay light so a crowd never turns into a constant buzz. Settings, Haptics: pick the strength, turn phone, controller and triggers on or off, and choose what you feel (menus, combat, getting hurt, rewards, big moments) with a Try button for each. On iPhone you feel a crisp tick on iOS 18 and later.",
+        "Bass shake: in a run the camera kicks with your music. A soft kick barely nudges, a heavy drop really lands, and a deep bassline keeps the frame gently moving. Tune the Amount and Threshold in Settings.",
+        "Music backdrop: the menus now sit on a living scene that moves with your music, on by default. Neon Skyline turns the dead city into an equalizer, Pulse Grid rolls toward you at the song's tempo under a striped sun, Aurora Static is the calm one, and Data Swarm pulls into a ring on the bass. It takes your theme's colour, breathes on its own when no music plays, and goes still if your device asks for reduced motion. Pick one in Settings, Music backdrop."
+      ]
+    },
+    {
       "number": 258,
       "version": "0.43.20",
       "date": "2026-11-28",

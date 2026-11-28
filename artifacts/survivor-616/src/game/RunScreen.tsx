@@ -15,6 +15,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { beatBus, SILENT_FRAME } from '@/game/audio/beatBus';
 import { useMusicPlayer } from '@/game/audio/musicPlayer';
 import { WorldSoundDirector } from '@/game/audio/worldSoundDirector';
+import { stopHaptics } from '../../../../lib/lok-universe/src/haptics';
 import { useSfxPlayer } from '@/game/audio/useSfxPlayer';
 import { runPowerScale } from '@/game/engine/petExpCurve';
 import { getArea } from '@/game/data/areas';
@@ -474,7 +475,11 @@ export function RunScreen({
       setRunSettingsOpen(false);
       setPauseSoundtrackOpen(false);
     }
-    if (next !== 'playing') setLiveDashboardOpen(false);
+    if (next !== 'playing') {
+      setLiveDashboardOpen(false);
+      // A rumble left running into a pause menu feels broken; cut it.
+      stopHaptics();
+    }
     setLootTrayOpen(false);
     setHudIntelOpen(false);
     phaseRef.current = next;

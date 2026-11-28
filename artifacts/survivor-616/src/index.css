@@ -1472,3 +1472,19 @@ html[data-power-save] .lok-glyph { filter: none !important; transition: none; }
   .training-hud [class*='text-[7px]'], .training-hud [class*='text-[8px]'], .training-hud [class*='text-[9px]'] { font-size: 10px !important; line-height: 1.25; }
   .training-hud button { min-height: 36px; }
 }
+
+/* Music backdrop (ui/backdrop): while it is showing, the outer layer of each menu screen
+   turns translucent so the living page shows through. Cards and panels keep their own
+   solid backgrounds, so text never sits directly on moving light. */
+html[data-lok-backdrop] body {
+  background-color: transparent;
+}
+html[data-lok-backdrop] {
+  background-color: hsl(var(--background));
+}
+html[data-lok-backdrop] [data-testid='screen-slide'] > .bg-background,
+html[data-lok-backdrop] [data-testid='screen-slide'] > * > .bg-background:first-child,
+html[data-lok-backdrop] [data-testid='screen-slide'] .min-h-\[100dvh\].bg-background,
+html[data-lok-backdrop] [data-testid='screen-slide'] .min-h-screen.bg-background {
+  background-color: hsl(var(--background) / 0.42);
+}

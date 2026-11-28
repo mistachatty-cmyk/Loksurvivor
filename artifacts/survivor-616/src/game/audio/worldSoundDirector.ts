@@ -14,6 +14,7 @@
 import { createSoundscapeEngine, WORLD_STYLES, type CreatureVoice, type SoundscapeEngine } from '@lok/sound';
 import type { EnemyActor, World } from '@/game/engine/world';
 import { ambienceVolumeGain, getWorldSoundEnabled, sfxVolumeGain } from '@/game/state/audioLevelSettings';
+import { haptic } from '../../../../../lib/lok-universe/src/haptics';
 import { beatBus } from './beatBus';
 import type { SfxEvent } from './sfxCues';
 import { publishWorldSoundStatus } from './worldSoundStatus';
@@ -187,6 +188,8 @@ export class WorldSoundDirector {
       if (!e.dying && Math.hypot(e.vx, e.vy) > 4) {
         const { gain, pan } = spatialize(e.x - p.x, e.y - p.y);
         engine.heavyStep(gain * 0.8, pan);
+        // You feel a giant walking before you see it.
+        haptic('heavy', { intensity: gain * 0.7 });
       }
     }
   }

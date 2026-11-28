@@ -1,5 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AREAS } from '@/game/data/areas';
+import { MusicBackdrop } from '@/ui/backdrop/MusicBackdrop';
+import { backdropVisibleOn } from '@/ui/backdrop/backdropPrefs';
 import { nextMapAfter } from '@/game/data/nextMap';
 import { getOfferNextMap } from '@/game/state/runFlowSettings';
 import { AttractMode } from '@/ui/AttractMode';
@@ -994,6 +996,7 @@ function Game() {
 
   return (
     <>
+      <MusicBackdrop visible={backdropVisibleOn(screen.name)} />
       <ScreenSlide
         screenName={screen.name}
         dockVisible={!DOCK_HIDDEN_SCREENS.includes(screen.name)}
