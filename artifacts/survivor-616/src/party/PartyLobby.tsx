@@ -292,6 +292,9 @@ export function PartyLobby({ characterId, rounds, joinCode, onStart, onBack }: P
           <div className="text-sm font-black leading-tight">{t('lokParty.online.qrTitle')}</div>
           <div className="mt-1 text-xs leading-snug opacity-75">{t('lokParty.online.qrHelp')}</div>
           <div className="mt-1 text-[11px] font-bold opacity-60">{t('lokParty.online.seated', { count: humans || 1 })}</div>
+          {mode === 'host' && crewLaunch && (social?.crew.members.length ?? 0) >= 2 ? (
+            <div className="mt-1 text-[11px] font-black" role="status" data-testid="crew-in-count">{t('crew.follow.inCount', { inCount: Math.min(humans || 1, social?.crew.members.length ?? 1), total: social?.crew.members.length ?? 1 })}</div>
+          ) : null}
         </div>
       </div>
       <OptionsDrawer mode={mode} code={roundsCode} onChange={setOptions} t={t} />
