@@ -30,3 +30,6 @@ export * from "./gamepad";
 export * from "./haptics";
 export * from "./gameDirectory";
 export * from "./crewFollow";
+export * from "./partnership";
+export * from "./collectibleBook";
+export * from "./welcome";

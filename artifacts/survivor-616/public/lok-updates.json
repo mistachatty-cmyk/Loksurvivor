@@ -7,6 +7,20 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
+      "number": 255,
+      "version": "0.43.17",
+      "date": "2026-11-28",
+      "publishedAt": "2026-11-28T22:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Welcome back card",
+      "body": [
+        "When you sign in to your Lok account, the main menu now greets you with a small card: your Lok number, your LokTokens, the games you play and for how long, your achievements and any unread Lok mail. It shows once per visit, never in the middle of a run, and never for guests."
+      ]
+    },
+    {
       "number": 254,
       "version": "0.43.16",
       "date": "2026-11-28",

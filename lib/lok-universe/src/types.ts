@@ -6,6 +6,7 @@
 
 import type { SupporterBarManifest } from "./supporters";
 import type { WalletStripManifest } from "./wallet";
+import type { WelcomeCardManifest } from "./welcome";
 import type { StorefrontManifest } from "./store";
 
 export const SDK_VERSION = "1.11.0";
@@ -127,6 +128,8 @@ export interface PlatformManifest {
   supporterBar?: SupporterBarManifest;
   /** REQUIRED for any platform with a shop: every shop shows the LokToken balance or a sign-in offer. */
   walletStrip?: WalletStripManifest;
+  /** Greets a sign-in with the shared account card (Lok number, balance, games, mail). Every platform with sign-in should declare it. */
+  welcomeCard?: WelcomeCardManifest;
   /** Shared visual shop frame; apps provide game-specific item cards and account actions. */
   storefront?: StorefrontManifest;
   sdkVersion: string;

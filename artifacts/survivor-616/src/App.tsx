@@ -11,6 +11,7 @@ import { useUiChromeLayout } from '@/game/state/uiChromeLayoutSetting';
 import { Sparkles } from 'lucide-react';
 import { getActiveSoundPackStyle } from '@/game/data/soundPacks';
 import { AuthProvider } from '@/state/authStore';
+import { LokWelcomeMount } from '@/components/LokWelcomeMount';
 import { ListenTogetherProvider } from '@/state/listenTogether';
 import { SocialProvider, useSocial, type Doing } from '@/state/socialStore';
 import { CrewOverlay } from '@/ui/CrewOverlay';
@@ -996,6 +997,7 @@ function Game() {
       <SaveGuardBanner />
       <ListeningTracker />
       <CrewPresenceSync screenName={screen.name} />
+      <LokWelcomeMount screenName={screen.name} onOpenAccount={() => setScreen({ name: 'account' })} />
       <CrewRunController screenName={screen.name} onLaunch={(launch) => setScreen({ name: 'crew-run', ...launch })} />
       <LokChatHost />
       {!(screen.name === 'hub' && chromeLayout === 'new') && screen.name !== 'jukebox' && screen.name !== 'photosensitivity-notice' && screen.name !== 'weapon-training-arena' && screen.name !== 'lok-party' && <MusicNowPlaying placement={['intro', 'hub', 'run', 'arena', 'crew-run'].includes(screen.name) ? 'default' : 'menu'} onOpenMusic={['music', 'run', 'arena', 'crew-run'].includes(screen.name) ? undefined : () => goToScreen('music')} />}
