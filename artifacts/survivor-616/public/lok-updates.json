@@ -7,6 +7,20 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
+      "number": 256,
+      "version": "0.43.18",
+      "date": "2026-11-28",
+      "publishedAt": "2026-11-28T22:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "More of the game is translatable",
+      "body": [
+        "Settings, the Hideout, Run Summary, the Archive, the Bestiary, the Card Shop, the Music panel, the Operator Forge and the Character Studio now take their words from the translation files, so they follow your language once the translations land (about 380 more lines). Also fixed the automatic translator losing its work when a long run finished after other changes were merged."
+      ]
+    },
+    {
       "number": 255,
       "version": "0.43.17",
       "date": "2026-11-28",
