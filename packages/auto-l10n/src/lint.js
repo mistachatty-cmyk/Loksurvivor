@@ -20,6 +20,8 @@ import { samePlaceholders } from './core.js';
  * }} LintOptions
  */
 
+/** Arrows, dingbats, music notes, emoji: symbols a machine translator sometimes invents from "*" or "-". */
+const SYMBOLS = /[\u2190-\u21FF\u2300-\u23FF\u2600-\u27BF\u2B00-\u2BFF\u266A\u266B\u{1F000}-\u{1FAFF}]/u;
 const LEFTOVER = /ZQ(?:SEP)?\d*ZQ|ZQSEPZQ/;
 /** Short strings legitimately grow a lot in other languages ("OK" -> "D'accord"), so ratios need length. */
 const DEFAULT_RATIO = 2.4;
@@ -47,6 +49,7 @@ export function lintLocale({ source, target, locale, options = {} }) {
     const add = (/** @type {'error' | 'warning'} */ level, /** @type {string} */ code, /** @type {string} */ message) => issues.push({ key, level, code, message });
 
     if (!text.trim()) { add('error', 'empty', 'translation is empty'); continue; }
+    if (SYMBOLS.test(text) && !SYMBOLS.test(en)) add('error', 'invented-symbol', 'translation added a symbol or emoji that English does not have');
     if (LEFTOVER.test(text)) add('error', 'leftover-token', 'a masking token leaked into the text');
     if (!samePlaceholders(en, text)) add('error', 'placeholders', 'placeholders do not match English');
     for (const re of bannedRes) if (re.test(text)) { add('error', 'banned', `contains a banned word (${re.source})`); break; }

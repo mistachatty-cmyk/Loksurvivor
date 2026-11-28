@@ -801,7 +801,7 @@
   "sleeve.kind.cardFrame": "Kart çerçeveleri",
   "sleeve.kind.cardFrame.hint": "Nasıl toplanan kartlarınız ortaya çıkar ve sınırlandırılmıştır.",
   "sleeve.equip": "Equip",
-  "sleeve.equipped": "",
+  "sleeve.equipped": "Equipped",
   "sleeve.buy": "· {{cost}} CC",
   "settings.cardMotion.title": "Kart hareketi",
   "settings.cardMotion.body": "Paket sarmalayıcıları, kart gerileri ve kart çerçeveleri, cursor ve shimmer'e doğru kaybolabilir. Tam her ikisini de yapar, Subtle sadece odaklandığınızda tepki verir, Off hala her şeyi tutar. Hareketin azaltılması için oluşturulan cihazlar hala otomatik olarak kalır.",

@@ -7,6 +7,20 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
+      "number": 258,
+      "version": "0.43.20",
+      "date": "2026-11-28",
+      "publishedAt": "2026-11-28T23:50:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Tap phones to join, and a crowd in Red Light",
+      "body": [
+        "On Android phones with NFC, the Crew menu can now share your crew link by touching phones back to back, and the other phone can join the same way (the QR code and share link still work everywhere). Red Light, Green Light also has a crowd of small runners racing beside you, and the ones who gamble on red get blown up too."
+      ]
+    },
+    {
       "number": 257,
       "version": "0.43.19",
       "date": "2026-11-28",
