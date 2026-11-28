@@ -119,6 +119,37 @@ export const SFX_CUE_BASE: Record<SfxCueId, SfxCueBaseParams> = {
   lowHealth: { wave: 'sine', freqStart: 220, freqEnd: 220, durationMs: 90, gain: 0.13 },
 };
 
+/**
+ * Extra weight under impact cues. A single oscillator reads as a blip; a hit
+ * needs a body (a short sine thump that drops in pitch) and a transient (a
+ * tick of high noise) to feel like something connected -- the same layering
+ * Loks Queens N Kings uses for its hits and clashes. Pack styles still apply:
+ * the thump follows `pitchMult`, both layers follow `brightnessMult`.
+ */
+export interface SfxImpactLayer {
+  /** Thump start frequency, Hz; it falls to ~40% over `thumpMs`. */
+  thumpHz: number;
+  thumpMs: number;
+  thumpGain: number;
+  /** High-passed noise tick at the very start, 0 = none. */
+  clickGain: number;
+}
+
+export const SFX_IMPACT_LAYERS: Partial<Record<SfxCueId, SfxImpactLayer>> = {
+  hit: { thumpHz: 150, thumpMs: 70, thumpGain: 0.2, clickGain: 0.07 },
+  critHit: { thumpHz: 175, thumpMs: 100, thumpGain: 0.26, clickGain: 0.12 },
+  kill: { thumpHz: 120, thumpMs: 150, thumpGain: 0.24, clickGain: 0.06 },
+  bossKill: { thumpHz: 85, thumpMs: 650, thumpGain: 0.42, clickGain: 0.1 },
+  stomp: { thumpHz: 95, thumpMs: 320, thumpGain: 0.4, clickGain: 0.04 },
+  playerHurt: { thumpHz: 115, thumpMs: 150, thumpGain: 0.28, clickGain: 0.05 },
+  playerDown: { thumpHz: 72, thumpMs: 620, thumpGain: 0.36, clickGain: 0 },
+  obstacleBreak: { thumpHz: 105, thumpMs: 190, thumpGain: 0.26, clickGain: 0.09 },
+  glassShatter: { thumpHz: 140, thumpMs: 90, thumpGain: 0.14, clickGain: 0.14 },
+  iceShatter: { thumpHz: 110, thumpMs: 180, thumpGain: 0.22, clickGain: 0.1 },
+  tokenBlast: { thumpHz: 90, thumpMs: 380, thumpGain: 0.3, clickGain: 0.05 },
+  ultimate: { thumpHz: 70, thumpMs: 500, thumpGain: 0.34, clickGain: 0.06 },
+};
+
 /** The small, fixed set of knobs a purchasable sound pack varies. */
 export interface SfxStyleDef {
   /** Overrides every cue's base waveform when set (e.g. an all-square "8-bit" pack). */

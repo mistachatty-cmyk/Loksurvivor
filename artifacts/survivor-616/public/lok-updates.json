@@ -7,6 +7,22 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
+      "number": 256,
+      "version": "0.43.18",
+      "date": "2026-11-28",
+      "publishedAt": "2026-11-28T23:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "The world makes sound now",
+      "body": [
+        "Every map has its own living sound: wind that rises and falls, rain and drips, river water lapping, city hum and passing cars, gulls at the docks, sparks and digital ticks in the Null Sector. By day birds chirp and fly past from one side to the other; at night crickets and owls take over.",
+        "You hear your own footsteps, and they change with the ground: concrete, grass, wet street, dock boards, stone, or a digital click. Nearby enemies make noise as they close in: beasts growl, bats screech, blobs gurgle, machines whir, ghouls moan, swarms buzz, giants thud as they walk and bosses roar, all placed left or right where they are.",
+        "Hits land harder: every hit, crit, kill, break and stomp now has a body thump and a crack on top, styled by your sound pack. The ambience gets a little louder when no music is playing so a quiet run is never dead air. Turn it off or down in Settings under World sound in runs."
+      ]
+    },
+    {
       "number": 255,
       "version": "0.43.17",
       "date": "2026-11-28",

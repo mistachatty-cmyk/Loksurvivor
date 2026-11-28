@@ -14,6 +14,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { beatBus, SILENT_FRAME } from '@/game/audio/beatBus';
 import { useMusicPlayer } from '@/game/audio/musicPlayer';
+import { WorldSoundDirector } from '@/game/audio/worldSoundDirector';
 import { useSfxPlayer } from '@/game/audio/useSfxPlayer';
 import { runPowerScale } from '@/game/engine/petExpCurve';
 import { getArea } from '@/game/data/areas';
@@ -258,6 +259,22 @@ export function RunScreen({
   } = useMeta();
   const music = useMusicPlayer();
   const sfx = useSfxPlayer(getActiveSoundPackStyle(meta.activeSoundPackId), meta.sfxEnabled);
+  // World sound (map ambience, footsteps, enemy voices) reads these from the
+  // frame loop, so they live in refs rather than closing over stale values.
+  const worldSoundRef = useRef<WorldSoundDirector | null>(null);
+  const musicPlayingRef = useRef(music.isPlaying);
+  musicPlayingRef.current = music.isPlaying;
+  const sfxEnabledRef = useRef(meta.sfxEnabled);
+  sfxEnabledRef.current = meta.sfxEnabled;
+  const ensureAudioContextRef = useRef(music.ensureAudioContext);
+  ensureAudioContextRef.current = music.ensureAudioContext;
+  useEffect(
+    () => () => {
+      worldSoundRef.current?.dispose();
+      worldSoundRef.current = null;
+    },
+    [],
+  );
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [tutorialOver, setTutorialOver] = useState(false);
   const endTutorial = useCallback(() => {
@@ -1113,6 +1130,14 @@ export function RunScreen({
           const events = world.sfxEvents.splice(0);
           for (const event of events) sfx.play(event.cue, event.onBeat);
         }
+
+        // World sound: footsteps, enemy voices and the map's ambience bed.
+        worldSoundRef.current ??= new WorldSoundDirector(world, () => ensureAudioContextRef.current());
+        worldSoundRef.current.update({
+          playing: phaseRef.current === 'playing' && world.outcome === 'running',
+          musicPlaying: musicPlayingRef.current,
+          sfxEnabled: sfxEnabledRef.current,
+        });
 
         // Detect dungeon room transitions and briefly flash the screen.
         if (world.endless?.pendingTransition) {
