@@ -20,6 +20,7 @@ import { getArea } from '@/game/data/areas';
 import { getCharacter } from '@/game/data/characters';
 import { getActiveSoundPackStyle } from '@/game/data/soundPacks';
 import { DEFAULT_PALETTE_ID, getActivePalette, getThemePalette } from '@/game/data/themedPalettes';
+import { seasonalOverlay } from '@/game/data/seasonalPalette';
 import { getCharacterSkin, resolveCharacterCosmeticPalette } from '@/game/data/characterSkins';
 import { getRunAuraStyle } from '@/game/data/runAuras';
 import { getCelebrationStyle } from '@/game/data/celebrations';
@@ -416,7 +417,9 @@ export function RunScreen({
   const area = missionArea ?? areaOverride ?? getArea(areaId);
   const baseCharacter = getCharacter(characterId);
   const activeCharacterSkin = getCharacterSkin(baseCharacter, meta.characterSkinByCharacterId[baseCharacter.id]);
-  const activeWorldPalette = meta.activePaletteId === DEFAULT_PALETTE_ID ? undefined : getActivePalette(meta.activePaletteId);
+  const activeWorldPalette = meta.activePaletteId === DEFAULT_PALETTE_ID
+    ? undefined
+    : seasonalOverlay(meta.activePaletteId, meta.seasonMode, new Date().getMonth() + 1) ?? getActivePalette(meta.activePaletteId);
   const character = {
     ...baseCharacter,
     palette: resolveCharacterCosmeticPalette(

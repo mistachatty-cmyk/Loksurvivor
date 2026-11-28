@@ -51,7 +51,7 @@ How much of each there is right now.
 | Ambient kinds | 4 |
 | Hats | 20 |
 | Celebrations | 8 |
-| Themed palettes | 400 |
+| Themed palettes | 447 |
 | Cards | 347 |
 | Lok glyph icons | 82 |
 | Sound cues | 38 |
@@ -910,12 +910,6 @@ Non-combat background actors (`src/game/data/ambient.ts`).
 | cinder-choir | Cinder Choir |
 | orbit-wedding | Orbit Wedding |
 | storm-drain-sunrise | Storm Drain Sunrise |
-| gr-01 | Crash the Net |
-| gr-01_midnight | Crash the Net Midnight |
-| gr-01_retro16 | Crash the Net Retro16 |
-| gr-02 | Van Andel Ice |
-| gr-02_midnight | Van Andel Ice Midnight |
-| gr-02_retro16 | Van Andel Ice Retro16 |
 | gr-03 | Calder Plaza |
 | gr-03_midnight | Calder Plaza Midnight |
 | gr-03_retro16 | Calder Plaza Retro16 |
@@ -943,33 +937,15 @@ Non-combat background actors (`src/game/data/ambient.ts`).
 | gr-11 | Blandford Trail |
 | gr-11_midnight | Blandford Trail Midnight |
 | gr-11_retro16 | Blandford Trail Retro16 |
-| gr-12 | ArtPrize Sept |
-| gr-12_midnight | ArtPrize Sept Midnight |
-| gr-12_retro16 | ArtPrize Sept Retro16 |
 | gr-13 | Medical Mile |
 | gr-13_midnight | Medical Mile Midnight |
 | gr-13_retro16 | Medical Mile Retro16 |
-| gr-14 | Founders Barrel |
-| gr-14_midnight | Founders Barrel Midnight |
-| gr-14_retro16 | Founders Barrel Retro16 |
-| gr-15 | Amway Grand Gold |
-| gr-15_midnight | Amway Grand Gold Midnight |
-| gr-15_retro16 | Amway Grand Gold Retro16 |
 | gr-16 | John Ball Canopy |
 | gr-16_midnight | John Ball Canopy Midnight |
 | gr-16_retro16 | John Ball Canopy Retro16 |
 | gr-17 | 131 Gridlock |
 | gr-17_midnight | 131 Gridlock Midnight |
 | gr-17_retro16 | 131 Gridlock Retro16 |
-| gr-18 | Yesterdog Chili |
-| gr-18_midnight | Yesterdog Chili Midnight |
-| gr-18_retro16 | Yesterdog Chili Retro16 |
-| gr-19 | Bissell Mint |
-| gr-19_midnight | Bissell Mint Midnight |
-| gr-19_retro16 | Bissell Mint Retro16 |
-| gr-20 | Wolverine Boot |
-| gr-20_midnight | Wolverine Boot Midnight |
-| gr-20_retro16 | Wolverine Boot Retro16 |
 | gr-21 | Cascade Rapids |
 | gr-21_midnight | Cascade Rapids Midnight |
 | gr-21_retro16 | Cascade Rapids Retro16 |
@@ -991,33 +967,24 @@ Non-combat background actors (`src/game/data/ambient.ts`).
 | gr-27 | Tulip Time |
 | gr-27_midnight | Tulip Time Midnight |
 | gr-27_retro16 | Tulip Time Retro16 |
+| gr-29 | Monroe North |
+| gr-29_midnight | Monroe North Midnight |
+| gr-29_retro16 | Monroe North Retro16 |
+| gr-30 | Reeds Lake Dawn |
+| gr-30_midnight | Reeds Lake Dawn Midnight |
+| gr-30_retro16 | Reeds Lake Dawn Retro16 |
+| gr-31 | Ah-Nab-Awen Dusk |
+| gr-31_midnight | Ah-Nab-Awen Dusk Midnight |
+| gr-31_retro16 | Ah-Nab-Awen Dusk Retro16 |
+| gr-32 | Lowell Showboat |
+| gr-32_midnight | Lowell Showboat Midnight |
+| gr-32_retro16 | Lowell Showboat Retro16 |
+| gr-33 | Grandville Orchard |
+| gr-33_midnight | Grandville Orchard Midnight |
+| gr-33_retro16 | Grandville Orchard Retro16 |
 | gr-28 | Paczki Day |
 | gr-28_midnight | Paczki Day Midnight |
 | gr-28_retro16 | Paczki Day Retro16 |
-| mi-01 | Honolulu Silver |
-| mi-01_midnight | Honolulu Silver Midnight |
-| mi-01_retro16 | Honolulu Silver Retro16 |
-| mi-02 | Spartan Gruff |
-| mi-02_midnight | Spartan Gruff Midnight |
-| mi-02_retro16 | Spartan Gruff Retro16 |
-| mi-03 | Big House Maize |
-| mi-03_midnight | Big House Maize Midnight |
-| mi-03_retro16 | Big House Maize Retro16 |
-| mi-04 | Bad Boy Teal |
-| mi-04_midnight | Bad Boy Teal Midnight |
-| mi-04_retro16 | Bad Boy Teal Retro16 |
-| mi-05 | Hockeytown Octo |
-| mi-05_midnight | Hockeytown Octo Midnight |
-| mi-05_retro16 | Hockeytown Octo Retro16 |
-| mi-06 | Olde English D |
-| mi-06_midnight | Olde English D Midnight |
-| mi-06_retro16 | Olde English D Retro16 |
-| mi-07 | Row the Boat |
-| mi-07_midnight | Row the Boat Midnight |
-| mi-07_retro16 | Row the Boat Retro16 |
-| mi-08 | Fire Up Maroon |
-| mi-08_midnight | Fire Up Maroon Midnight |
-| mi-08_retro16 | Fire Up Maroon Retro16 |
 | mi-09 | Sleeping Bear |
 | mi-09_midnight | Sleeping Bear Midnight |
 | mi-09_retro16 | Sleeping Bear Retro16 |
@@ -1033,9 +1000,6 @@ Non-combat background actors (`src/game/data/ambient.ts`).
 | mi-13 | Motor City Chrome |
 | mi-13_midnight | Motor City Chrome Midnight |
 | mi-13_retro16 | Motor City Chrome Retro16 |
-| mi-14 | Vernors Ginger |
-| mi-14_midnight | Vernors Ginger Midnight |
-| mi-14_retro16 | Vernors Ginger Retro16 |
 | mi-15 | Pictured Rocks |
 | mi-15_midnight | Pictured Rocks Midnight |
 | mi-15_retro16 | Pictured Rocks Retro16 |
@@ -1054,27 +1018,21 @@ Non-combat background actors (`src/game/data/ambient.ts`).
 | mi-20 | Great Lakes Freighter |
 | mi-20_midnight | Great Lakes Freighter Midnight |
 | mi-20_retro16 | Great Lakes Freighter Retro16 |
+| mi-22 | Keweenaw Snow Pile |
+| mi-22_midnight | Keweenaw Snow Pile Midnight |
+| mi-22_retro16 | Keweenaw Snow Pile Retro16 |
+| mi-23 | Isle Royale Wolf Moon |
+| mi-23_midnight | Isle Royale Wolf Moon Midnight |
+| mi-23_retro16 | Isle Royale Wolf Moon Retro16 |
+| mi-24 | Thumb Wheat Field |
+| mi-24_midnight | Thumb Wheat Field Midnight |
+| mi-24_retro16 | Thumb Wheat Field Retro16 |
+| mi-25 | Riverwalk Lights |
+| mi-25_midnight | Riverwalk Lights Midnight |
+| mi-25_retro16 | Riverwalk Lights Retro16 |
 | mi-21 | Soo Locks |
 | mi-21_midnight | Soo Locks Midnight |
 | mi-21_retro16 | Soo Locks Retro16 |
-| mw-01 | Sandy's Penny |
-| mw-01_midnight | Sandy's Penny Midnight |
-| mw-01_retro16 | Sandy's Penny Retro16 |
-| mw-02 | Cereal City |
-| mw-02_midnight | Cereal City Midnight |
-| mw-02_retro16 | Cereal City Retro16 |
-| mw-03 | Carhartt Duck |
-| mw-03_midnight | Carhartt Duck Midnight |
-| mw-03_retro16 | Carhartt Duck Retro16 |
-| mw-04 | Faygo Pop |
-| mw-04_midnight | Faygo Pop Midnight |
-| mw-04_retro16 | Faygo Pop Retro16 |
-| mw-05 | Better Made |
-| mw-05_midnight | Better Made Midnight |
-| mw-05_retro16 | Better Made Retro16 |
-| mw-06 | Superman Scoop |
-| mw-06_midnight | Superman Scoop Midnight |
-| mw-06_retro16 | Superman Scoop Retro16 |
 | mw-07 | Coney Island |
 | mw-07_midnight | Coney Island Midnight |
 | mw-07_retro16 | Coney Island Retro16 |
@@ -1093,12 +1051,6 @@ Non-combat background actors (`src/game/data/ambient.ts`).
 | mw-12 | Cornfield Dusk |
 | mw-12_midnight | Cornfield Dusk Midnight |
 | mw-12_retro16 | Cornfield Dusk Retro16 |
-| mw-13 | Culver's Butter |
-| mw-13_midnight | Culver's Butter Midnight |
-| mw-13_retro16 | Culver's Butter Retro16 |
-| mw-14 | Menards Rebate |
-| mw-14_midnight | Menards Rebate Midnight |
-| mw-14_retro16 | Menards Rebate Retro16 |
 | mw-15 | Rust Belt Rivet |
 | mw-15_midnight | Rust Belt Rivet Midnight |
 | mw-15_retro16 | Rust Belt Rivet Retro16 |
@@ -1117,6 +1069,15 @@ Non-combat background actors (`src/game/data/ambient.ts`).
 | mw-20 | Hotdish Potluck |
 | mw-20_midnight | Hotdish Potluck Midnight |
 | mw-20_retro16 | Hotdish Potluck Retro16 |
+| mw-22 | Prairie Thunderhead |
+| mw-22_midnight | Prairie Thunderhead Midnight |
+| mw-22_retro16 | Prairie Thunderhead Retro16 |
+| mw-23 | Grain Elevator Gold |
+| mw-23_midnight | Grain Elevator Gold Midnight |
+| mw-23_retro16 | Grain Elevator Gold Retro16 |
+| mw-24 | Sugar Maple Syrup |
+| mw-24_midnight | Sugar Maple Syrup Midnight |
+| mw-24_retro16 | Sugar Maple Syrup Retro16 |
 | mw-21 | Corn Maze Night |
 | mw-21_midnight | Corn Maze Night Midnight |
 | mw-21_retro16 | Corn Maze Night Retro16 |
@@ -1129,9 +1090,6 @@ Non-combat background actors (`src/game/data/ambient.ts`).
 | us-03 | Route 66 Neon |
 | us-03_midnight | Route 66 Neon Midnight |
 | us-03_retro16 | Route 66 Neon Retro16 |
-| us-04 | Apollo Saturn |
-| us-04_midnight | Apollo Saturn Midnight |
-| us-04_retro16 | Apollo Saturn Retro16 |
 | us-05 | National Park |
 | us-05_midnight | National Park Midnight |
 | us-05_retro16 | National Park Retro16 |
@@ -1168,9 +1126,98 @@ Non-combat background actors (`src/game/data/ambient.ts`).
 | us-16 | Porch Fireflies |
 | us-16_midnight | Porch Fireflies Midnight |
 | us-16_retro16 | Porch Fireflies Retro16 |
+| us-18 | Drive-Thru Midnight |
+| us-18_midnight | Drive-Thru Midnight Midnight |
+| us-18_retro16 | Drive-Thru Midnight Retro16 |
+| us-19 | Desert Highway Dusk |
+| us-19_midnight | Desert Highway Dusk Midnight |
+| us-19_retro16 | Desert Highway Dusk Retro16 |
 | us-17 | Roadside Diner Pie |
 | us-17_midnight | Roadside Diner Pie Midnight |
 | us-17_retro16 | Roadside Diner Pie Retro16 |
+| gr-01 | Crash the Net |
+| gr-01_midnight | Crash the Net Midnight |
+| gr-01_retro16 | Crash the Net Retro16 |
+| gr-02 | Van Andel Ice |
+| gr-02_midnight | Van Andel Ice Midnight |
+| gr-02_retro16 | Van Andel Ice Retro16 |
+| gr-12 | ArtPrize Sept |
+| gr-12_midnight | ArtPrize Sept Midnight |
+| gr-12_retro16 | ArtPrize Sept Retro16 |
+| gr-14 | Founders Barrel |
+| gr-14_midnight | Founders Barrel Midnight |
+| gr-14_retro16 | Founders Barrel Retro16 |
+| gr-15 | Amway Grand Gold |
+| gr-15_midnight | Amway Grand Gold Midnight |
+| gr-15_retro16 | Amway Grand Gold Retro16 |
+| gr-18 | Yesterdog Chili |
+| gr-18_midnight | Yesterdog Chili Midnight |
+| gr-18_retro16 | Yesterdog Chili Retro16 |
+| gr-19 | Bissell Mint |
+| gr-19_midnight | Bissell Mint Midnight |
+| gr-19_retro16 | Bissell Mint Retro16 |
+| gr-20 | Wolverine Boot |
+| gr-20_midnight | Wolverine Boot Midnight |
+| gr-20_retro16 | Wolverine Boot Retro16 |
+| mi-01 | Honolulu Silver |
+| mi-01_midnight | Honolulu Silver Midnight |
+| mi-01_retro16 | Honolulu Silver Retro16 |
+| mi-02 | Spartan Gruff |
+| mi-02_midnight | Spartan Gruff Midnight |
+| mi-02_retro16 | Spartan Gruff Retro16 |
+| mi-03 | Big House Maize |
+| mi-03_midnight | Big House Maize Midnight |
+| mi-03_retro16 | Big House Maize Retro16 |
+| mi-04 | Bad Boy Teal |
+| mi-04_midnight | Bad Boy Teal Midnight |
+| mi-04_retro16 | Bad Boy Teal Retro16 |
+| mi-05 | Hockeytown Octo |
+| mi-05_midnight | Hockeytown Octo Midnight |
+| mi-05_retro16 | Hockeytown Octo Retro16 |
+| mi-06 | Olde English D |
+| mi-06_midnight | Olde English D Midnight |
+| mi-06_retro16 | Olde English D Retro16 |
+| mi-07 | Row the Boat |
+| mi-07_midnight | Row the Boat Midnight |
+| mi-07_retro16 | Row the Boat Retro16 |
+| mi-08 | Fire Up Maroon |
+| mi-08_midnight | Fire Up Maroon Midnight |
+| mi-08_retro16 | Fire Up Maroon Retro16 |
+| mi-14 | Vernors Ginger |
+| mi-14_midnight | Vernors Ginger Midnight |
+| mi-14_retro16 | Vernors Ginger Retro16 |
+| mw-01 | Sandy's Penny |
+| mw-01_midnight | Sandy's Penny Midnight |
+| mw-01_retro16 | Sandy's Penny Retro16 |
+| mw-02 | Cereal City |
+| mw-02_midnight | Cereal City Midnight |
+| mw-02_retro16 | Cereal City Retro16 |
+| mw-03 | Carhartt Duck |
+| mw-03_midnight | Carhartt Duck Midnight |
+| mw-03_retro16 | Carhartt Duck Retro16 |
+| mw-04 | Faygo Pop |
+| mw-04_midnight | Faygo Pop Midnight |
+| mw-04_retro16 | Faygo Pop Retro16 |
+| mw-05 | Better Made |
+| mw-05_midnight | Better Made Midnight |
+| mw-05_retro16 | Better Made Retro16 |
+| mw-06 | Superman Scoop |
+| mw-06_midnight | Superman Scoop Midnight |
+| mw-06_retro16 | Superman Scoop Retro16 |
+| mw-13 | Culver's Butter |
+| mw-13_midnight | Culver's Butter Midnight |
+| mw-13_retro16 | Culver's Butter Retro16 |
+| mw-14 | Menards Rebate |
+| mw-14_midnight | Menards Rebate Midnight |
+| mw-14_retro16 | Menards Rebate Retro16 |
+| us-04 | Apollo Saturn |
+| us-04_midnight | Apollo Saturn Midnight |
+| us-04_retro16 | Apollo Saturn Retro16 |
+| pool-001 | Quiet Hours |
+| pool-002 | Cellar Door |
+| pool-003 | Pastel Arcade Carpet |
+| pool-004 | Pixel Sunset Overdrive |
+| pool-005 | Tidewrack Clay |
 
 ## Cards
 

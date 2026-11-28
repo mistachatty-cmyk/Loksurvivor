@@ -1,6 +1,6 @@
 import { CELEBRATIONS } from '@/game/data/celebrations';
 import { HATS } from '@/game/data/hats';
-import { THEMED_PALETTES } from '@/game/data/themedPalettes';
+import { SHOP_PALETTES } from '@/game/data/themedPalettes';
 import type { ActiveSupporterTier } from '@/game/data/lokShopPerks';
 
 /**
@@ -15,7 +15,7 @@ import type { ActiveSupporterTier } from '@/game/data/lokShopPerks';
 export type TierIncludedCatalog = 'palettes' | 'hats' | 'celebrations';
 
 const CATALOGS: Record<TierIncludedCatalog, readonly { id: string; tier?: string }[]> = {
-  palettes: THEMED_PALETTES,
+  palettes: SHOP_PALETTES,
   hats: HATS,
   celebrations: CELEBRATIONS,
 };

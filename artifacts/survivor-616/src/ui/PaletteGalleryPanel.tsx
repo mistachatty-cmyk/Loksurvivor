@@ -144,11 +144,12 @@ export function PaletteGalleryPanel({ onBack, onSignIn }: Props) {
   const [paletteTierFilter, setPaletteTierFilter] = useState('all');
   const filteredPalettes = useMemo(
     () => THEMED_PALETTES.filter((palette) => (
-      (paletteFamily === 'all' || (paletteFamily === 'original' ? !palette.family : palette.family === paletteFamily))
+      (!palette.availability || hasCatalogItem(meta, 'palettes', palette.id, meta.ownedPaletteIds))
+      && (paletteFamily === 'all' || (paletteFamily === 'original' ? !palette.family : palette.family === paletteFamily))
       && (paletteVariant === 'all' || (palette.variant ?? 'base') === paletteVariant)
       && (paletteTierFilter === 'all' || (palette.tier ?? 'standard') === paletteTierFilter)
     )),
-    [paletteFamily, paletteVariant, paletteTierFilter],
+    [paletteFamily, paletteVariant, paletteTierFilter, meta],
   );
   const [reactAnim, setReactAnim] = useState<AnimName>('idle');
   const [line, setLine] = useState(VENDOR_QUIPS[0]);
@@ -391,7 +392,7 @@ export function PaletteGalleryPanel({ onBack, onSignIn }: Props) {
               {category === 'palettes' ? (
                 <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Filter themes" data-testid="palette-filters">
                   {([
-                    ['Theme family', paletteFamily, setPaletteFamily, [['all', 'All families'], ['original', 'Original 616'], ['gr', 'Grand Rapids (616)'], ['mi', 'Michigan'], ['mw', 'Midwest'], ['us', 'Americana']]],
+                    ['Theme family', paletteFamily, setPaletteFamily, [['all', 'All families'], ['original', 'Original 616'], ['gr', 'Grand Rapids (616)'], ['mi', 'Michigan'], ['mw', 'Midwest'], ['us', 'Americana'], ['pool', 'Reserve pool']]],
                     ['Remix', paletteVariant, setPaletteVariant, [['all', 'All remixes'], ['base', 'Base'], ['midnight', 'Midnight'], ['retro16', 'Retro16']]],
                     ['Tier', paletteTierFilter, setPaletteTierFilter, [['all', 'All tiers'], ['standard', 'Standard'], ['uncommon', 'Uncommon'], ['rare', 'Rare'], ['legendary', 'Legendary']]],
                   ] as const).map(([label, value, setValue, options]) => (

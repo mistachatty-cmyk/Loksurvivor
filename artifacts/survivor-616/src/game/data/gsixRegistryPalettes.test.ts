@@ -13,7 +13,7 @@ test('the shared registry adds at least 225 unlockable themes with unique ids th
 });
 
 test('the four starter themes are free and owned; every remix and other theme costs something', () => {
-  assert.deepEqual([...GSIX_STARTER_IDS].sort(), ['gr-01', 'gr-03', 'mi-01', 'us-01']);
+  assert.deepEqual([...GSIX_STARTER_IDS].sort(), ['gr-03', 'gr-04', 'gr-05', 'us-01']);
   for (const p of GSIX_REGISTRY_PALETTES) assert.equal(p.cost === 0, GSIX_STARTER_IDS.includes(p.id), p.id);
 });
 
@@ -38,5 +38,25 @@ test('free shelf stays deep: the standard registry themes are still, uncommon an
 
 test('a new save owns the starters and nothing else from the registry', () => {
   const owned = effectiveCatalogIds({ devModeAllUnlocks: false }, 'palettes', ['default', ...GSIX_STARTER_IDS]);
-  assert.ok(owned.includes('gr-03') && !owned.includes('gr-04'));
+  assert.ok(owned.includes('gr-03') && !owned.includes('gr-06'));
+});
+
+test('brand themes and pool items are resolvable but never sold, exported or tier-included', async () => {
+  const { THEMED_PALETTES, THEMED_PALETTES_BY_ID, SHOP_PALETTES } = await import('./themedPalettes');
+  const { tierIncludedIds } = await import('./tierIncluded');
+  const hidden = THEMED_PALETTES.filter((p) => p.availability);
+  assert.ok(hidden.filter((p) => p.availability === 'brand').length >= 60);
+  assert.ok(hidden.filter((p) => p.availability === 'pool').length >= 5);
+  for (const p of hidden) {
+    assert.ok(THEMED_PALETTES_BY_ID[p.id], p.id);
+    assert.ok(!SHOP_PALETTES.some((s) => s.id === p.id), p.id);
+    assert.ok(!p.owned, p.id);
+    assert.ok(!tierIncludedIds('lifetime', 'palettes').includes(p.id), p.id);
+  }
+});
+
+test('Dev Mode exposes every palette, including brand registry and reserve pool themes', () => {
+  const ids = effectiveCatalogIds({ devModeAllUnlocks: true }, 'palettes', ['default']);
+  for (const p of THEMED_PALETTES) assert.ok(ids.includes(p.id), p.id);
+  assert.ok(ids.includes('pool-001') && ids.includes('gr-01'));
 });

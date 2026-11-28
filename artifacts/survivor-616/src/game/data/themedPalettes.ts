@@ -1,5 +1,5 @@
 import type { ThemedPaletteDef } from '@/game/types';
-import { GSIX_REGISTRY_PALETTES } from './gsixRegistryPalettes';
+import { BRAND_REGISTRY_PALETTES, GSIX_REGISTRY_PALETTES, POOL_PALETTES } from './gsixRegistryPalettes';
 
 /**
  * Purchasable character/world color palettes for cosmetic customization.
@@ -495,7 +495,12 @@ export const THEMED_PALETTES: ThemedPaletteDef[] = [
   { id: 'storm-drain-sunrise', name: 'Storm Drain Sunrise', description: 'The same gutter, but the rain is gold and every drop is a small sun.', cost: 4, tier: 'legendary', effect: { kind: 'rain', label: 'Golden rain', speed: 0.9, intensity: 0.9 }, palette: { ink: '#18100b', body: '#5a3a2a', bodyDark: '#322017', accent: '#ffd24a', accentBright: '#ffebae', skin: '#c9a88d', glow: '#ffa070' } },
   // The shared GSIX registry: Grand Rapids, Michigan, Midwest and Americana themes plus their midnight and retro16 remixes.
   ...GSIX_REGISTRY_PALETTES,
+  ...BRAND_REGISTRY_PALETTES,
+  ...POOL_PALETTES,
 ];
+
+/** Everyday shop catalog: excludes the brand registry and the reserve pool (they stay resolvable by id). */
+export const SHOP_PALETTES: ThemedPaletteDef[] = THEMED_PALETTES.filter((palette) => !palette.availability);
 
 export const THEMED_PALETTES_BY_ID: Record<string, ThemedPaletteDef> = Object.fromEntries(
   THEMED_PALETTES.map((palette) => [palette.id, palette]),

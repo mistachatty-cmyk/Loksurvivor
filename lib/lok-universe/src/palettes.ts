@@ -161,6 +161,11 @@ const GR: readonly Row[] = [
   ["gr-25", "Silver Line", "The Rapid's Silver Line: brushed steel, route blue & stop-lamp white", "#94A3B8", "#1D4ED8", "#F8FAFC", "#0E131B"],
   ["gr-26", "Pier Lighthouse", "Grand Haven red pier light, harbor teal & sunset peach", "#DC2626", "#0E7490", "#FDBA74", "#0F1620"],
   ["gr-27", "Tulip Time", "Holland tulip rows, Delft blue & clog yellow", "#E11D48", "#1D4ED8", "#FDE047", "#150C14"],
+  ["gr-29", "Monroe North", "Warehouse-district brick, rail-yard slate & loading-dock amber", "#9B5B3C", "#5B6B78", "#F2C078", "#15110F"],
+  ["gr-30", "Reeds Lake Dawn", "Cold lake blue, peach horizon & boathouse cream", "#3A86A8", "#F4B6A6", "#FFF1D6", "#0D1820"],
+  ["gr-31", "Ah-Nab-Awen Dusk", "Riverbank earth, spruce teal & a pale evening path", "#8B6F47", "#3F6F6B", "#E9D8A6", "#12140F"],
+  ["gr-32", "Lowell Showboat", "Paddle-wheel brass, river green & a string of porch bulbs", "#B8863B", "#2E5E4E", "#F7E7B4", "#101612"],
+  ["gr-33", "Grandville Orchard", "Cider-press copper, orchard sage & a warm paper bag", "#C0582B", "#A3B18A", "#FFE5B4", "#17110C"],
   ["gr-28", "Paczki Day", "Hamtramck powdered sugar, plum filling & fryer gold", "#7E22CE", "#F8FAFC", "#F59E0B", "#150B1E"],
 ];
 const MI: readonly Row[] = [
@@ -184,6 +189,10 @@ const MI: readonly Row[] = [
   ["mi-18", "8 Mile Wax", "Detroit hip-hop & Motown gold record vinyl", "#EAB308", "#1E293B", "#EF4444", "#09090B"],
   ["mi-19", "Lilac Festival", "Mackinac Island lilac purple, carriage-lantern brass & ferry white", "#9333EA", "#D4AF37", "#F5F3FF", "#140B1F"],
   ["mi-20", "Great Lakes Freighter", "Iron-ore hull red, pilothouse white & deep fresh water", "#B91C1C", "#F1F5F9", "#0EA5E9", "#0B1018"],
+  ["mi-22", "Keweenaw Snow Pile", "Ten-foot drifts, lake-steel blue & a single orange plow light", "#DCE6EE", "#5B7C99", "#F2994A", "#0B1219"],
+  ["mi-23", "Isle Royale Wolf Moon", "Granite grey, moonlit shoreline & a pale yellow howl", "#6C7A89", "#C9D6DF", "#F4D35E", "#0A0F14"],
+  ["mi-24", "Thumb Wheat Field", "Late-July wheat gold, fence-post brown & a bleached sky", "#D4A72C", "#7A5C2E", "#FFF3C4", "#17130B"],
+  ["mi-25", "Riverwalk Lights", "Detroit riverfront teal, deep violet water & a gold ferry lamp", "#2EC4B6", "#3A0CA3", "#FFBF69", "#0A0F1E"],
   ["mi-21", "Soo Locks", "Lock-gate rust, canal water & pass-through floodlight", "#78716C", "#0369A1", "#FDE68A", "#0E0F12"],
 ];
 const MW: readonly Row[] = [
@@ -207,6 +216,9 @@ const MW: readonly Row[] = [
   ["mw-18", "Barn Quilt", "Painted red barn wood, hex star blue & cream", "#991B1B", "#1D4ED8", "#FEF3C7", "#180E0E"],
   ["mw-19", "Cheese Curd Squeak", "Supper-club cheddar orange, brick-cellar red & fryer basket steel", "#F59E0B", "#B91C1C", "#FEF9C3", "#1A1209"],
   ["mw-20", "Hotdish Potluck", "Church-basement casserole tan, tater-tot gold & folding-table green", "#B08968", "#E9C46A", "#52796F", "#17130F"],
+  ["mw-22", "Prairie Thunderhead", "Indigo storm cell, slate underbelly & a yellow wedge of sun", "#5C6AC4", "#2B2D42", "#FFD166", "#0B0C16"],
+  ["mw-23", "Grain Elevator Gold", "Concrete silo grey, harvest gold & a long afternoon shadow", "#C9A227", "#8D99AE", "#EDF2F4", "#14120A"],
+  ["mw-24", "Sugar Maple Syrup", "Amber tap-line, birch cream & a bright red sap bucket", "#B5651D", "#F5DEB3", "#E4572E", "#17100A"],
   ["mw-21", "Corn Maze Night", "Stalk-wall green, flashlight beam & October moon", "#4D7C0F", "#FDE68A", "#FB923C", "#0C1408"],
 ];
 const US: readonly Row[] = [
@@ -226,15 +238,17 @@ const US: readonly Row[] = [
   ["us-14", "Varsity Letterman", "Wool chenille scarlet, cream sleeve & gold pin", "#B91C1C", "#FEF3C7", "#EAB308", "#1A0C0C"],
   ["us-15", "Heartland Vinyl", "Classic rock stereo VU amber, walnut & brushed steel", "#D97706", "#78350F", "#38BDF8", "#14100C"],
   ["us-16", "Porch Fireflies", "Mason-jar glow, screen-door green & July-night navy", "#A3E635", "#1E3A5F", "#FEF08A", "#080E18"],
+  ["us-18", "Drive-Thru Midnight", "Late-night menu coral, fryer yellow & a mint receipt", "#FF5A5F", "#FFD23F", "#3BCEAC", "#0E0E12"],
+  ["us-19", "Desert Highway Dusk", "Brake-light rose, sodium amber & a deep teal horizon", "#D1495B", "#EDAE49", "#00798C", "#1B1424"],
   ["us-17", "Roadside Diner Pie", "Lattice-crust gold, berry filling & pie-case chrome", "#D4A24C", "#9D174D", "#E2E8F0", "#1A1210"],
 ];
 
-const STARTERS = new Set(["gr-01", "gr-03", "mi-01", "us-01"]);
+const STARTERS = new Set(["gr-03", "gr-04", "gr-05", "us-01"]);
 const TIER_OF: Record<string, PaletteTier> = {};
 const tier = (t: PaletteTier, ids: string) => ids.split(" ").forEach((id) => (TIER_OF[id] = t));
-tier("standard", "gr-01 gr-03 mi-01 us-01 gr-05 gr-07 gr-08 gr-09 gr-11 gr-12 gr-14 gr-17 gr-21 gr-24 mi-02 mi-03 mi-06 mi-07 mi-08 mi-10 mw-01 mw-02 mw-06 mw-07 mw-10 mw-11 mw-14 mw-17 mw-18 us-02 us-05 us-07 us-14");
-tier("uncommon", "gr-02 gr-06 gr-16 gr-18 gr-20 gr-22 gr-25 gr-26 mi-04 mi-05 mi-09 mi-11 mi-12 mi-14 mi-16 mi-17 mi-21 mw-03 mw-04 mw-05 mw-08 mw-09 mw-13 mw-15 mw-16 mw-20 us-03 us-06 us-08 us-10 us-11 us-13 us-16 us-17");
-tier("rare", "gr-04 gr-10 gr-13 gr-15 gr-19 gr-27 gr-28 mi-13 mi-15 mi-19 mi-20 mw-12 mw-19 mw-21 us-09 us-12 us-15");
+tier("standard", "gr-29 gr-30 gr-32 gr-33 mi-24 mw-24 gr-01 gr-03 gr-04 mi-01 us-01 gr-05 gr-07 gr-08 gr-09 gr-11 gr-12 gr-14 gr-17 gr-21 gr-24 mi-02 mi-03 mi-06 mi-07 mi-08 mi-10 mw-01 mw-02 mw-06 mw-07 mw-10 mw-11 mw-14 mw-17 mw-18 us-02 us-05 us-07 us-14");
+tier("uncommon", "gr-31 mi-22 mi-23 mw-23 us-19 gr-02 gr-06 gr-16 gr-18 gr-20 gr-22 gr-25 gr-26 mi-04 mi-05 mi-09 mi-11 mi-12 mi-14 mi-16 mi-17 mi-21 mw-03 mw-04 mw-05 mw-08 mw-09 mw-13 mw-15 mw-16 mw-20 us-03 us-06 us-08 us-10 us-11 us-13 us-16 us-17");
+tier("rare", "mi-25 mw-22 us-18 gr-10 gr-13 gr-15 gr-19 gr-27 gr-28 mi-13 mi-15 mi-19 mi-20 mw-12 mw-19 mw-21 us-09 us-12 us-15");
 tier("legendary", "gr-23 mi-18 us-04");
 
 const GROUP_OF: Record<string, PaletteGroup> = { gr: "gr", mi: "mi", mw: "mw", us: "us" };
@@ -277,13 +291,24 @@ function build(row: Row): BasePaletteDef {
     // Derived, never hand-tuned: the glow is the primary lifted toward white, the HUD border is the primary, particles use the accent.
     fx: { glow: mixHex(primary, "#FFFFFF", 0.22), hudBorder: primary, particleTint: accent },
     tier: TIER_OF[id] ?? "uncommon",
-    starter: STARTERS.has(id),
+    starter: STARTERS.has(id) && !BRAND_PALETTE_IDS.has(id),
     unlock: hintsFor(group, name),
   };
 }
 
-export const BASE_PALETTES: readonly BasePaletteDef[] = [...GR, ...MI, ...MW, ...US].map(build);
-export const BASE_PALETTES_BY_ID: Readonly<Record<string, BasePaletteDef>> = Object.fromEntries(BASE_PALETTES.map((p) => [p.id, p]));
+/**
+ * Themes whose name or reference is a company, product, team, school or event brand. They are kept out of the everyday library
+ * and live in a separate brand registry for limited-time modes, partnerships or a later brand pack. Their ids still resolve.
+ */
+export const BRAND_PALETTE_IDS: ReadonlySet<string> = new Set(
+  "gr-01 gr-02 gr-12 gr-14 gr-15 gr-18 gr-19 gr-20 mi-01 mi-02 mi-03 mi-04 mi-05 mi-06 mi-07 mi-08 mi-14 mw-01 mw-02 mw-03 mw-04 mw-05 mw-06 mw-13 mw-14 us-04".split(" "),
+);
+const ALL_ROWS: readonly BasePaletteDef[] = [...GR, ...MI, ...MW, ...US].map(build);
+/** The everyday library: no brand references. */
+export const BASE_PALETTES: readonly BasePaletteDef[] = ALL_ROWS.filter((p) => !BRAND_PALETTE_IDS.has(p.id));
+/** The brand registry (limited-time modes and future brand packs). Never sold in the everyday shop. */
+export const BRAND_PALETTES: readonly BasePaletteDef[] = ALL_ROWS.filter((p) => BRAND_PALETTE_IDS.has(p.id));
+export const BASE_PALETTES_BY_ID: Readonly<Record<string, BasePaletteDef>> = Object.fromEntries(ALL_ROWS.map((p) => [p.id, p]));
 
 // ------------------------------------------------------------- remix rules
 
@@ -373,9 +398,9 @@ export function makeVariant(base: BasePaletteDef, variant: PaletteVariant): Them
 }
 
 /** Every theme, one entry per (base, variant), in a stable order. */
-export function expandPalettes(variants: readonly PaletteVariant[] = ALL_VARIANTS): ThemePalette[] {
+export function expandPalettes(variants: readonly PaletteVariant[] = ALL_VARIANTS, source: readonly BasePaletteDef[] = BASE_PALETTES): ThemePalette[] {
   const out: ThemePalette[] = [];
-  for (const base of BASE_PALETTES) for (const v of variants) out.push(makeVariant(base, v));
+  for (const base of source) for (const v of variants) out.push(makeVariant(base, v));
   return out;
 }
 
@@ -399,6 +424,11 @@ export function seasonForMonth(month: number): Season {
 /** The unlockable library: base + midnight + retro16 for every theme (the seasonal overlays are free on top). */
 export function unlockableLibrary(): ThemePalette[] {
   return expandPalettes(UNLOCKABLE_VARIANTS);
+}
+
+/** The brand registry expanded the same way (base + midnight + retro16). Reserved for limited-time modes. */
+export function brandLibrary(): ThemePalette[] {
+  return expandPalettes(UNLOCKABLE_VARIANTS, BRAND_PALETTES);
 }
 
 // --------------------------------------------------------- game-side mapping

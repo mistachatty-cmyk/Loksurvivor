@@ -1,6 +1,9 @@
 import type { PaletteEffectDef, PaletteEffectKind, ThemedPaletteDef } from '@/game/types';
+import { POOL } from '../../../../../lib/lok-universe/src/customizationPool';
 import {
   PALETTE_GROUP_LABEL,
+  brandLibrary,
+  mixHex,
   toSevenSlot,
   unlockableLibrary,
   type PaletteTier,
@@ -20,7 +23,7 @@ const COST_BY_TIER: Record<PaletteTier, number> = { standard: 1, uncommon: 2, ra
 
 /** Hand-picked effect per base theme where one clearly fits; free-shelf themes stay still, the rest fall back by tier. */
 const EFFECT_BY_BASE: Record<string, [PaletteEffectKind, string]> = {
-  'gr-02': ['prism', 'Rink glass'], 'gr-04': ['glow', 'Bridge LEDs'], 'gr-10': ['flicker', 'Marquee buzz'],
+  'gr-02': ['prism', 'Rink glass'], 'gr-10': ['flicker', 'Marquee buzz'],
   'gr-13': ['pulse', 'Monitor pulse'], 'gr-15': ['prism', 'Chandelier'], 'gr-18': ['flicker', 'Neon sign'],
   'gr-19': ['wave', 'Chrome ripple'], 'gr-22': ['constellation', 'Rink sparkle'], 'gr-23': ['echo', 'Cypher echo'],
   'gr-26': ['cycle', 'Harbor light'], 'gr-27': ['bloom', 'Tulip rows'], 'gr-28': ['ember', 'Fryer warmth'],
@@ -62,8 +65,9 @@ function describe(theme: ThemePalette): string {
   return `${theme.reference}.`;
 }
 
-export function toThemedPalette(theme: ThemePalette): ThemedPaletteDef {
+export function toThemedPalette(theme: ThemePalette, availability?: 'brand'): ThemedPaletteDef {
   return {
+    ...(availability ? { availability } : {}),
     id: theme.id,
     name: theme.name,
     description: describe(theme),
@@ -79,6 +83,30 @@ export function toThemedPalette(theme: ThemePalette): ThemedPaletteDef {
 }
 
 /** Base + midnight + retro16 of every registry theme: the unlockable library. */
-export const GSIX_REGISTRY_PALETTES: ThemedPaletteDef[] = unlockableLibrary().map(toThemedPalette);
+export const GSIX_REGISTRY_PALETTES: ThemedPaletteDef[] = unlockableLibrary().map((t) => toThemedPalette(t));
+/** Brand registry: company/team/product themes. Resolvable and grantable, never sold in the everyday shop. */
+export const BRAND_REGISTRY_PALETTES: ThemedPaletteDef[] = brandLibrary().map((t) => toThemedPalette(t, 'brand'));
+
+const POOL_EFFECT: Record<string, [PaletteEffectKind, string]> = {
+  'pool-002': ['glow', 'Candle glow'], 'pool-003': ['constellation', 'Arcade sparkle'], 'pool-004': ['cycle', 'Pixel sunset'], 'pool-005': ['wave', 'Tide line'],
+};
+/** Reserve pool (giveaways, limited-time events, slow building). Rotating quality; each item carries its research in the SDK. */
+export const POOL_PALETTES: ThemedPaletteDef[] = POOL.map((item) => {
+  const picked = POOL_EFFECT[item.id];
+  const fx = { glow: mixHex(item.tokens.primary, '#FFFFFF', 0.22), hudBorder: item.tokens.primary, particleTint: item.tokens.accent };
+  return {
+    id: item.id,
+    name: item.name,
+    description: `${item.story}`,
+    cost: 0,
+    tier: item.tier,
+    availability: 'pool' as const,
+    effect: picked ? { kind: picked[0], label: picked[1], speed: 0.6, intensity: 0.7 } : undefined,
+    palette: toSevenSlot({ tokens: item.tokens, fx }),
+    family: 'pool',
+    familyLabel: 'Reserve pool',
+    variant: 'base',
+  };
+});
 /** The free starter pack, owned from the first launch. */
 export const GSIX_STARTER_IDS: string[] = GSIX_REGISTRY_PALETTES.filter((p) => p.owned).map((p) => p.id);

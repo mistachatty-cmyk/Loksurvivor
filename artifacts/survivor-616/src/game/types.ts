@@ -2272,6 +2272,8 @@ export interface PaletteEffectDef {
   intensity: number;
 }
 
+export type SeasonMode = 'off' | 'auto' | 'winter' | 'autumn';
+
 export interface ThemedPaletteDef {
   id: string;
   name: string;
@@ -2286,6 +2288,12 @@ export interface ThemedPaletteDef {
   familyLabel?: string;
   /** Registry remix: `base`, `midnight` or `retro16`. */
   variant?: string;
+  /**
+   * Absent = sold in the everyday shop. `brand` = company/team/product-referencing theme kept in the brand registry
+   * (limited-time modes, a later brand pack). `pool` = reserve pool item for giveaways and events. Neither is shown in the
+   * shop, store exports or tier-included grants unless the player already owns it.
+   */
+  availability?: 'brand' | 'pool';
   /** Optional procedural glow/animation applied around the player. */
   effect?: PaletteEffectDef;
   /** Color palette to apply to sprites and world when active. */
@@ -2527,6 +2535,8 @@ export interface MetaState {
   paletteAnimationsEnabled: boolean;
   /** Blends the global Artisan world palette over each character's personal skin. */
   worldPaletteBlendEnabled: boolean;
+  /** Seasonal overlay on registry themes: off, follow the calendar (auto), or pin winter or autumn. Cosmetic only. */
+  seasonMode: SeasonMode;
   /** Extends the active world palette to recolor enemies and environment accents too, not just the player. Off by default to preserve the original look. */
   worldColorFullRecolorEnabled: boolean;
   /** Sector Command missions cleared at least once. */

@@ -6,6 +6,7 @@
  * mirrored into localStorage so a refresh does not wipe the hideout.
  */
 
+import { SEASON_MODES } from '@/game/data/seasonalPalette';
 import { saveGuard } from '@/lib/saveGuard';
 import { ENEMY_QUIRKS, ENEMY_QUIRKS_BY_ID } from '@/game/data/enemyQuirks';
 import {
@@ -151,6 +152,7 @@ import type {
   DigiTowerPetCondition,
   TrainingArenaLoadoutGroup,
   LokPetTrainingStat,
+  SeasonMode,
 } from '@/game/types';
 
 export const DEFAULT_THREAT_CALIBRATIONS: ThreatCalibrations = {
@@ -418,6 +420,7 @@ export function createInitialMeta(): MetaState {
     travelEncountersEnabled: true,
     paletteAnimationsEnabled: true,
     worldPaletteBlendEnabled: true,
+    seasonMode: 'auto',
     worldColorFullRecolorEnabled: false,
     gyroEnabled: false,
     studioPluginsEnabled: false,
@@ -1536,6 +1539,7 @@ export function normalizeMeta(parsed: Partial<MetaState>): MetaState {
     travelEncountersEnabled: parsed.travelEncountersEnabled !== false,
     paletteAnimationsEnabled: parsed.paletteAnimationsEnabled !== false,
     worldPaletteBlendEnabled: parsed.worldPaletteBlendEnabled !== false,
+    seasonMode: SEASON_MODES.includes(parsed.seasonMode as SeasonMode) ? (parsed.seasonMode as SeasonMode) : 'auto',
     // Opt-in: recoloring enemies/environment is a bigger visual change than
     // the player-only blend, so a returning save keeps the original look
     // until the player turns this on deliberately.
@@ -2318,6 +2322,7 @@ type Action =
   | { type: 'setTravelEncountersEnabled'; enabled: boolean }
   | { type: 'setPaletteAnimations'; enabled: boolean }
   | { type: 'setWorldPaletteBlend'; enabled: boolean }
+  | { type: 'setSeasonMode'; mode: SeasonMode }
   | { type: 'setWorldColorFullRecolor'; enabled: boolean }
   | { type: 'setGyroEnabled'; enabled: boolean }
   | { type: 'setStudioPlugins'; enabled: boolean }
@@ -4121,6 +4126,8 @@ function coreReducer(state: StoreState, action: Action): StoreState {
     case 'setPaletteAnimations':
       return { ...state, meta: { ...state.meta, paletteAnimationsEnabled: action.enabled } };
 
+    case 'setSeasonMode':
+      return { ...state, meta: { ...state.meta, seasonMode: action.mode } };
     case 'setWorldPaletteBlend':
       return { ...state, meta: { ...state.meta, worldPaletteBlendEnabled: action.enabled } };
 
@@ -4910,6 +4917,7 @@ export interface MetaContextValue {
   setTravelEncountersEnabled: (enabled: boolean) => void;
   setPaletteAnimations: (enabled: boolean) => void;
   setWorldPaletteBlend: (enabled: boolean) => void;
+  setSeasonMode: (mode: SeasonMode) => void;
   setWorldColorFullRecolor: (enabled: boolean) => void;
   setGyroEnabled: (enabled: boolean) => void;
   setStudioPlugins: (enabled: boolean) => void;
@@ -5215,6 +5223,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
   );
   const setPaletteAnimations = useCallback((enabled: boolean) => dispatch({ type: 'setPaletteAnimations', enabled }), []);
   const setWorldPaletteBlend = useCallback((enabled: boolean) => dispatch({ type: 'setWorldPaletteBlend', enabled }), []);
+  const setSeasonMode = useCallback((mode: SeasonMode) => dispatch({ type: 'setSeasonMode', mode }), []);
   const setWorldColorFullRecolor = useCallback((enabled: boolean) => dispatch({ type: 'setWorldColorFullRecolor', enabled }), []);
   const setStudioPlugins = useCallback(
     (enabled: boolean) => dispatch({ type: 'setStudioPlugins', enabled }),
@@ -5499,6 +5508,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
       setTravelEncountersEnabled,
       setPaletteAnimations,
       setWorldPaletteBlend,
+      setSeasonMode,
       setWorldColorFullRecolor,
       setGyroEnabled,
       setStudioPlugins,
@@ -5692,6 +5702,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
     setTravelEncountersEnabled,
     setPaletteAnimations,
     setWorldPaletteBlend,
+    setSeasonMode,
     setWorldColorFullRecolor,
     setGyroEnabled,
     setStudioLayout,
