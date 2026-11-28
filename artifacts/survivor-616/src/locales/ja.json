@@ -1390,6 +1390,7 @@
   "crew.games.sizeNote": "別の人数の乗組員が必要です",
   "crew.follow.going": "{名前}をフォローしています。すぐに参加します。",
   "crew.follow.inCount": "{inCount} / {total} 乗組員",
+  "crew.snap.connected": "Lokサーバーが接続されました",
   "crew.follow.stay": "ここにいてください",
   "social.tab.crew": "乗組員",
   "social.tab.friends": "友達",

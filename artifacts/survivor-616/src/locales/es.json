@@ -1390,6 +1390,7 @@
   "crew.games.sizeNote": "necesita un tamaño de tripulación diferente",
   "crew.follow.going": "Siguiendo a {nombre}. Uniéndose en un momento.",
   "crew.follow.inCount": "{inCount} de {total} tripulación en",
+  "crew.snap.connected": "Servidor Lok conectado",
   "crew.follow.stay": "quédate aquí",
   "social.tab.crew": "Tripulación",
   "social.tab.friends": "Amigos",
