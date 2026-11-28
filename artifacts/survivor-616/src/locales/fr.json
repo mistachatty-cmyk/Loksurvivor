@@ -1390,6 +1390,7 @@
   "crew.games.sizeNote": "a besoin d'une taille d'équipage différente",
   "crew.follow.going": "Suite à {nom}. Rejoindre dans un instant.",
   "crew.follow.inCount": "{inCount} sur {total} équipage dans",
+  "crew.snap.connected": "Serveur Lok connecté",
   "crew.follow.stay": "Reste ici",
   "social.tab.crew": "Équipage",
   "social.tab.friends": "Amis",

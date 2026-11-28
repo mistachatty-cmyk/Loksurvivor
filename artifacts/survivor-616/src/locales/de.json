@@ -1390,6 +1390,7 @@
   "crew.games.sizeNote": "braucht eine andere Besatzungsgröße",
   "crew.follow.going": "Folgt {Name}. Ich schließe mich gleich an.",
   "crew.follow.inCount": "{inCount} von {total} Besatzungsmitgliedern",
+  "crew.snap.connected": "Lok-Server verbunden",
   "crew.follow.stay": "Bleib hier",
   "social.tab.crew": "Besatzung",
   "social.tab.friends": "Freunde",
