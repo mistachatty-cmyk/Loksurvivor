@@ -7,6 +7,21 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
+      "number": 259,
+      "version": "0.43.21",
+      "date": "2026-11-29",
+      "publishedAt": "2026-11-29T01:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Lok Party: controller paths and pause",
+      "body": [
+        "Picking a path on the Lok Party board now works with a controller: stick or d-pad chooses, A goes, LB and RB step to the next path. There are also Next path and Go buttons, and a Controls switch (Auto, Gamepad, Touch) in the match and in Settings.",
+        "Offline matches can now be paused from the board or any minigame with the Pause button, Start or Escape. Online matches still cannot pause."
+      ]
+    },
+    {
       "number": 258,
       "version": "0.43.20",
       "date": "2026-11-28",
