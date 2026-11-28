@@ -234,6 +234,8 @@ export interface CardCosmeticMeta {
   selectedCardBack: string;
   ownedPackSkinIds: string[];
   selectedPackSkin: string;
+  /** Dev Mode: every card cosmetic counts as owned (never saved into the owned lists). */
+  devModeAllUnlocks?: boolean;
 }
 
 type OwnedKey = 'cardFrameSleeves' | 'ownedCardBackIds' | 'ownedPackSkinIds';
@@ -246,7 +248,7 @@ const KEYS: Record<CardCosmeticKind, { owned: OwnedKey; selected: SelectedKey; f
 };
 
 export function isCardCosmeticOwned(meta: CardCosmeticMeta, item: CardCosmeticDef): boolean {
-  return item.cost === 0 || meta[KEYS[item.kind].owned].includes(item.id);
+  return meta.devModeAllUnlocks === true || item.cost === 0 || meta[KEYS[item.kind].owned].includes(item.id);
 }
 
 export function selectedCardCosmeticId(meta: CardCosmeticMeta, kind: CardCosmeticKind): string {

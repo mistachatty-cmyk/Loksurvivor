@@ -20,6 +20,7 @@ import { getArea } from '@/game/data/areas';
 import { getCharacter } from '@/game/data/characters';
 import { getActiveSoundPackStyle } from '@/game/data/soundPacks';
 import { DEFAULT_PALETTE_ID, getActivePalette, getThemePalette } from '@/game/data/themedPalettes';
+import { EVOLUTIONS } from '@/game/data/evolutions';
 import { seasonalOverlay } from '@/game/data/seasonalPalette';
 import { getCharacterSkin, resolveCharacterCosmeticPalette } from '@/game/data/characterSkins';
 import { getRunAuraStyle } from '@/game/data/runAuras';
@@ -479,7 +480,7 @@ export function RunScreen({
       physicsObjectClicksEnabled,
       meta.activeCrewRumor,
       {
-        unlockedEvolutionIds: meta.unlockedEvolutionIds,
+        unlockedEvolutionIds: meta.devModeAllUnlocks ? EVOLUTIONS.map((evolution) => evolution.id) : meta.unlockedEvolutionIds,
         knownRelicIds: meta.knownRelicIds,
         ownedKeyItemIds: meta.ownedKeyItemIds,
         craftedRelicIds: meta.craftedRelicIds,
