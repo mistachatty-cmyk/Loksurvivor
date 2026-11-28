@@ -1265,7 +1265,7 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
                     <ArrowRight className="h-3.5 w-3.5 text-amber-200/70" />
                   </button>
                 )}
-                {activeRoom.id === 'main-floor' && onOpenLokParty && (
+                {onOpenLokParty && (
                   <button
                     type="button"
                     onClick={onOpenLokParty}

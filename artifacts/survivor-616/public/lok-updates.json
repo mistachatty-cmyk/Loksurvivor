@@ -7,6 +7,20 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
+      "number": 257,
+      "version": "0.43.19",
+      "date": "2026-11-28",
+      "publishedAt": "2026-11-28T23:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Lok Party door in every hideout room",
+      "body": [
+        "The Lok Party door is no longer only on the main floor. It now shows in every hideout room, so you can start or join a party from wherever you are standing."
+      ]
+    },
+    {
       "number": 256,
       "version": "0.43.18",
       "date": "2026-11-28",
