@@ -16,6 +16,7 @@ import { SocialProvider, useSocial, type Doing } from '@/state/socialStore';
 import { CrewOverlay } from '@/ui/CrewOverlay';
 import { PartyInviteToast } from '@/party/PartyLobby';
 import { ListenInviteBanner } from '@/ui/ListenTogether';
+import { SnapMoment } from '@/ui/SnapMoment';
 import { CloudSyncProvider } from '@/state/cloudSyncStore';
 import { PlaylistCloudSync } from '@/ui/PlaylistCloudSync';
 import { CrewToasts } from '@/ui/CrewChat';
@@ -1083,6 +1084,7 @@ function Providers({ children }: { children: ReactNode }) {
                       <CrewOverlay />
                       <PartyInviteToast />
                       <ListenInviteBanner />
+                      <SnapMoment />
                       <CrewToasts />
                     </CrewChatProvider>
                   </ListenTogetherProvider>
