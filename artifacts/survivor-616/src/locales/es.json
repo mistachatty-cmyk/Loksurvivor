@@ -1389,6 +1389,7 @@
   "crew.games.players": "{min} a {max} jugadores",
   "crew.games.sizeNote": "necesita un tamaño de tripulación diferente",
   "crew.follow.going": "Siguiendo a {nombre}. Uniéndose en un momento.",
+  "crew.follow.inCount": "{inCount} de {total} tripulación en",
   "crew.follow.stay": "quédate aquí",
   "social.tab.crew": "Tripulación",
   "social.tab.friends": "Amigos",

@@ -1389,6 +1389,7 @@
   "crew.games.players": "{min} 到 {max} 名玩家",
   "crew.games.sizeNote": "需要不同的船员规模",
   "crew.follow.going": "正在关注{name}。一会儿就加入了。",
+  "crew.follow.inCount": "{inCount}（共 {total} 名）人员",
   "crew.follow.stay": "留在这里",
   "social.tab.crew": "全体人员",
   "social.tab.friends": "朋友们",
