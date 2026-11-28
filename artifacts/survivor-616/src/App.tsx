@@ -1,4 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AREAS } from '@/game/data/areas';
+import { nextMapAfter } from '@/game/data/nextMap';
+import { getOfferNextMap } from '@/game/state/runFlowSettings';
 import { AttractMode } from '@/ui/AttractMode';
 import { CheatFxLayer } from '@/ui/CheatFxLayer';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -957,9 +960,15 @@ function Game() {
       // If the run unlocked the next district, retry should still work.
       const canRetry = unlockedAreas.some((a) => a.id === screen.result.areaId) ||
         meta.customMaps.some((map) => map.id === screen.result.areaId);
+      // Offer the next map beside Run it back (toggle: Settings > Gameplay > Next map offer).
+      const nextMap =
+        getOfferNextMap() && !screen.result.missionId && !screen.result.episode && !meta.customMaps.some((map) => map.id === screen.result.areaId)
+          ? nextMapAfter(screen.result.areaId, AREAS, unlockedAreas, meta.clearedAreaIds)
+          : null;
       return (
         <RunSummary
           result={screen.result}
+          nextMap={nextMap ? { name: nextMap.name, onPlay: () => prepareRun({ areaId: nextMap.id }) } : undefined}
           areaOverride={meta.customMaps.find((map) => map.id === screen.result.areaId) ? customMapToArea(meta.customMaps.find((map) => map.id === screen.result.areaId)!) : undefined}
           onReturnToHub={goHub}
           onOpenArchive={(variantId) => setScreen({ name: 'archive', variantId })}

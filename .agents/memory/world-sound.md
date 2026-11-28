@@ -5,7 +5,20 @@ the hideout had an optional room bed but runs had no ambience, footsteps or enem
 Loks Queens N Kings already had layered hits, a wind/bird/bell bed and surface footsteps
 (`apps/v2/audio/ambience.ts`, `sfx.ts`), so this brings 616 up to parity and past it.
 
-Files (same pure/live split as `sfxCues.ts` / `sfxEngine.ts`):
+UPDATE 2026-11-28 (v0.43.19): the engine moved to the shared package `packages/lok-sound` (`@lok/sound`):
+tokens, world styles, pure planner, engine. `src/game/audio/worldSound.ts` is gone; 616 keeps only its content
+(`worldSoundPlan.ts`: area -> soundscape, enemy -> voice, VOICE_DIGITIZE) and the director. 616 uses the
+`digital-dystopia` style: no crowds or traffic (few people left), data wind, grid hum, patrol drones, a PA
+loop for nobody, nature and creatures bit-crushed. Music coupling reads `beatBus` only: bed follows energy,
+voices and digital accents snap to half beats (confidence >= 0.5), gridPulse on loud downbeats, duck on
+bossKill/ultimate/playerDown. `worldSoundStatus.ts` is the React bridge (useSyncExternalStore, notifies only on
+visible change); the music bar shows "World: Empty downtown, night, on the beat".
+Bugs caught by offline render + spectrogram: tremolo was ADDED to envelopes (growl/drone ~15x too loud) --
+modulation must scale through its own gain node; crushing quiet signals makes loud steps -- drive in, restore out.
+Also shipped: Next map offer on RunSummary (`data/nextMap.ts`, toggle `survivor616.offerNextMap`).
+Practices for new games: `docs/LOK_GAME_STARTER.md`.
+
+Original files (same pure/live split as `sfxCues.ts` / `sfxEngine.ts`):
 - `src/game/audio/worldSoundPlan.ts` -- pure, tested: area -> soundscape (from endlessTheme, sky,
   landmark and words in the area's own id/name/district; descriptions only feed the water check
   because 616 lore says "data" everywhere), seeded accent plans, day/night from `cycle.phase`,

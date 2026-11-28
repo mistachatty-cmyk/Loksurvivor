@@ -1126,10 +1126,8 @@ export function RunScreen({
         // Drain gameplay-SFX cues once per rendered frame, same reasoning as
         // reading `audio` once above: draining inside the substep loop would
         // let a slow frame retrigger the same cue several times.
-        if (world.sfxEvents.length > 0) {
-          const events = world.sfxEvents.splice(0);
-          for (const event of events) sfx.play(event.cue, event.onBeat);
-        }
+        const frameSfx = world.sfxEvents.length > 0 ? world.sfxEvents.splice(0) : undefined;
+        if (frameSfx) for (const event of frameSfx) sfx.play(event.cue, event.onBeat);
 
         // World sound: footsteps, enemy voices and the map's ambience bed.
         worldSoundRef.current ??= new WorldSoundDirector(world, () => ensureAudioContextRef.current());
@@ -1137,6 +1135,7 @@ export function RunScreen({
           playing: phaseRef.current === 'playing' && world.outcome === 'running',
           musicPlaying: musicPlayingRef.current,
           sfxEnabled: sfxEnabledRef.current,
+          events: frameSfx,
         });
 
         // Detect dungeon room transitions and briefly flash the screen.

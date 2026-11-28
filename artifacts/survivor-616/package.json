@@ -17,6 +17,7 @@
     "@hookform/resolvers": "^3.10.0",
     "@lok/auto-l10n": "workspace:*",
     "@lok/jukebox": "workspace:*",
+    "@lok/sound": "workspace:*",
     "@lok/recap": "workspace:*",
     "@playwright/test": "^1.62.1",
     "@radix-ui/react-accordion": "^1.2.4",

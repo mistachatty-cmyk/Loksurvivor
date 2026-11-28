@@ -29,7 +29,9 @@ Draft contract to confirm, not yet binding:
 - Success, failure and cost are each shown, never silent (a purchase shows the price leaving; a failed action says why).
 - Shared timing tokens (hover 140 ms, press 60 ms, pop 260 ms) so both games feel like one family.
 - Reduced-motion, power-save and Calm theme variants are mandatory.
-- Open questions: haptic patterns, sound cue set, loading skeletons versus spinners, replay-friendly feedback (speed-run splits, streak flair).
+- Open questions: haptic patterns, loading skeletons versus spinners, replay-friendly feedback (speed-run splits, streak flair).
+- Sound is settled: the shared `@lok/sound` design system (`packages/lok-sound/README.md`) is the standard sound layer for every Lok game. Every impact has tone + thump + click; footsteps follow the ground; the world is never silent.
+- Flow is settled: every end point offers the next step beside the repeat (Next map beside Run it back), as a toggle that is on by default. Full new-game practices: `docs/LOK_GAME_STARTER.md`.
 
 ## 4. Parity plan: Survivor 616 and Loks Queens N Kings
 Goal: both lead products meet the same bar and keep leveling each other up.
@@ -46,3 +48,5 @@ Goal: both lead products meet the same bar and keep leveling each other up.
 ## 6. Passed list (art pass, 2026-11-22)
 Done in Survivor 616: HUD and level-up cards, run screen particles and celebrations, minimap legend, card shop and rarity legend, deck cards and collection, wardrobe cosmetics (hats and celebrations), character studio, hideout emotes and props, threat matrix and sandbox modes, pet battle and evolution screens, supporter bar (public script included), pickups and canvas effects, alerts and popups.
 Not yet checked: other repos in the ecosystem (see section 4).
+
+Sound and flow pass (2026-11-28): see the passed list in `docs/LOK_GAME_STARTER.md` section 8.

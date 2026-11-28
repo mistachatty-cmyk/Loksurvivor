@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AREAS } from '@/game/data/areas';
 import { ENEMIES } from '@/game/data/enemies';
+import { BUDGET, TIMING } from '@lok/sound';
 import {
-  MAX_ACCENTS_PER_WINDOW,
-  STRIDE_UNITS,
+  VOICE_DIGITIZE,
   advanceStride,
   isNightPhase,
   nextChatterDelaySec,
@@ -43,7 +43,7 @@ test('accent plans are deterministic, capped and in the window', () => {
   assert.deepEqual(a, b);
   for (let i = 0; i < 50; i += 1) {
     const plan = planAccents(s, 1, i, 4, i % 2 === 0, 0.5);
-    assert.ok(plan.length <= MAX_ACCENTS_PER_WINDOW);
+    assert.ok(plan.length <= BUDGET.maxAccentsPerWindow);
     for (const e of plan) assert.ok(e.at >= 0 && e.at < 4 && e.pan >= -1 && e.pan <= 1);
   }
 });
@@ -68,10 +68,10 @@ test('night is around midnight on the cycle clock', () => {
 test('stride lands a step per stride and ignores standing still and teleports', () => {
   const st = { travelled: 0, foot: 0 as 0 | 1 };
   let steps = 0;
-  for (let i = 0; i < 100; i += 1) if (advanceStride(st, STRIDE_UNITS / 4)) steps += 1;
+  for (let i = 0; i < 100; i += 1) if (advanceStride(st, TIMING.strideUnits / 4)) steps += 1;
   assert.equal(steps, 25);
   assert.equal(advanceStride(st, 0), false);
-  assert.equal(advanceStride(st, STRIDE_UNITS * 10), false);
+  assert.equal(advanceStride(st, TIMING.strideUnits * 10), false);
 });
 
 test('every enemy has a voice and bosses roar', () => {
@@ -92,4 +92,21 @@ test('chatter never floods and falls off with distance', () => {
   assert.ok(near.gain > far.gain);
   assert.ok(far.pan > 0 && spatialize(-200, 0).pan < 0);
   assert.equal(spatialize(5000, 0).gain, 0);
+});
+
+test('616 is a digital dystopia: no crowds, digitized nature, drones and a PA for nobody', () => {
+  for (const area of AREAS) {
+    const s = soundscapeForArea(area);
+    assert.equal(s.style, 'digital-dystopia', area.id);
+    assert.ok((s.digitize ?? 0) > 0, `${area.id} sounds organic`);
+    assert.equal(s.day.murmur, undefined, `${area.id} has a crowd`);
+  }
+  const streets = soundscapeForArea(AREAS.find((a) => a.endlessTheme === 'streets')!);
+  assert.ok((streets.day.drone ?? 0) > 0 && (streets.day.broadcast ?? 0) > 0);
+  assert.ok(streets.bed.data > 0);
+});
+
+test('people are the least digitized voices, glitch-born ones carry it in the recipe', () => {
+  assert.ok(VOICE_DIGITIZE.grunt < VOICE_DIGITIZE.growl);
+  assert.equal(VOICE_DIGITIZE.glitch, 0);
 });

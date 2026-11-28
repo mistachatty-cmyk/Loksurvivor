@@ -7,6 +7,23 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
+      "number": 257,
+      "version": "0.43.19",
+      "date": "2026-11-28",
+      "publishedAt": "2026-11-28T23:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "A world that sounds like 616, and a Next map button",
+      "body": [
+        "The world sound now fits what 616 became: a city turned to data with almost no one left. Data wind and a power grid humming for nobody, patrol drones crossing overhead, a public-address chime echoing over empty plazas, and nature rebuilt from data: birds chirp through static, crickets tick like clocks, and the creatures hunting you growl, screech and moan with a digital edge.",
+        "The world listens to your music. It drops back when a song is loud and comes forward in quiet parts and between tracks, creature sounds and digital ticks land on the beat, the city gives a soft pulse on big downbeats, and everything holds its breath for a moment when a boss falls. The music bar shows which world sound you are hearing.",
+        "After a run, the summary now offers the Next map beside Run it back: the map this one unlocks, or the next one in the same set you can play. Prefer to pick every map yourself? Turn it off in Settings under Gameplay, Next map offer.",
+        "Fixed: some creature growls were far louder than intended."
+      ]
+    },
+    {
       "number": 256,
       "version": "0.43.18",
       "date": "2026-11-28",

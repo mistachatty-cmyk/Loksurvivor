@@ -77,6 +77,7 @@ import {
   useT,
 } from '@/lib/i18n';
 import { BUILDING_ENTRY_STYLES, getBuildingEntryStyle, setBuildingEntryStyle, type BuildingEntryStyle } from '@/game/state/buildingEntrySetting';
+import { getOfferNextMap, setOfferNextMap } from '@/game/state/runFlowSettings';
 import {
   getAmbienceVolumePercent,
   getSfxVolumePercent,
@@ -100,7 +101,7 @@ const SETTINGS_DESTINATIONS = [
   { id: 'settings-ui-layout', label: 'UI layout', terms: 'new dock classic corners music mission briefing looks companion' },
   { id: 'settings-audio', label: 'Audio and atmosphere', terms: 'music sound effects ambience weather footsteps birds enemy voices world sound' },
   { id: 'settings-jukebox', label: 'Jukebox and soundtracks', terms: 'music disc pulse theater volume soundtrack jukebox room library' },
-  { id: 'settings-gameplay', label: 'Gameplay', terms: 'travel encounter fight style live mode building entrances' },
+  { id: 'settings-gameplay', label: 'Gameplay', terms: 'travel encounter fight style live mode building entrances next map replay summary' },
   { id: 'settings-hideout', label: 'Hideout and intro', terms: 'hideout arrival weather pets events notices sticky splash title intro physics' },
   { id: 'settings-controls', label: 'Controls', terms: 'tilt steering gyro sensitivity touch' },
   { id: 'settings-accessibility', label: 'Accessibility', terms: 'motion animation transparency' },
@@ -979,6 +980,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
                   </button>
                 </div>
               </div>
+              <NextMapSetting />
               <div><FightStyleSetting /></div>
               <BuildingEntrySetting />
             </div>
@@ -2088,6 +2090,38 @@ function WorldSoundSetting() {
           data-testid="button-toggle-world-sound"
         >
           {on ? t('settings.worldSound.on') : t('settings.worldSound.off')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Device-local: whether the run summary offers the next map beside Run it back. */
+function NextMapSetting() {
+  const t = useT();
+  const [on, setOn] = useState(getOfferNextMap);
+  return (
+    <div className="mt-3 border border-border/70 bg-background/50 p-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h3 className="text-sm font-black uppercase tracking-wide text-white">{t('settings.nextMap.title')}</h3>
+          <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">{t('settings.nextMap.description')}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setOfferNextMap(!on);
+            setOn(!on);
+          }}
+          aria-pressed={on}
+          className={`shrink-0 border px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-widest transition-colors ${
+            on
+              ? 'border-fuchsia-300/60 bg-fuchsia-400/15 text-fuchsia-100'
+              : 'border-border bg-background text-muted-foreground hover:border-fuchsia-300/60 hover:text-white'
+          }`}
+          data-testid="button-toggle-next-map"
+        >
+          {on ? t('settings.nextMap.on') : t('settings.nextMap.off')}
         </button>
       </div>
     </div>

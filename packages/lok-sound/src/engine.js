@@ -1,69 +1,37 @@
-/**
- * World sound -- the live half of in-run atmosphere (see `worldSoundPlan.ts`
- * for the pure decisions). Browser-only, not covered by `node:test`.
- *
- * Three things the run never had:
- *  1. A per-map ambience bed (wind, rain, water, hum, room tone) with
- *     scattered accents -- birds and fly-bys by day, crickets and owls at
- *     night, drips, leaves, gulls, creaks, sparks, distant thunder.
- *  2. Footsteps that change with the ground (concrete, grass, wet, wood,
- *     stone, metal, digital).
- *  3. Enemy voices: nearby enemies growl, screech, gurgle, buzz, moan or
- *     whir by family, panned to where they are, and bosses roar.
- *
- * Same rules as `ambience.ts` and `sfxEngine.ts`: reuse the app's one
- * `AudioContext`, synthesize everything (no files), never throw, and a
- * null/closed context means a silent no-op.
- *
- * Mixing: the bed sits under the soundtrack. When no music is playing the
- * bed rises (`setMusicPlaying(false)`), so a silent run is never dead air.
- */
+// The live half of the Lok sound system: Web Audio only, browser only.
+// Everything is synthesized (no files, no network) on the app's ONE shared
+// AudioContext. Every node operation is guarded; a null or closed context
+// gives a silent no-op engine, because sound is decoration, never a hard
+// dependency.
 
-import {
-  CHATTER_RADIUS,
-  MAX_ACCENTS_PER_WINDOW,
-  planAccents,
-  type EnemyVoice,
-  type FootstepSurface,
-  type WorldAccentKind,
-  type WorldSoundscape,
-} from './worldSoundPlan';
-import { ambienceVolumeGain, sfxVolumeGain } from '@/game/state/audioLevelSettings';
+import { BUDGET, FREQ, MIX, TIMING } from './tokens.js';
+import { WORLD_STYLES } from './styles.js';
+import { bedLevelFor, canBeatLock, planAccents, snapToGrid } from './plan.js';
 
-export interface WorldSoundEngine {
-  /** Call every rendered frame. Schedules the next window of accents. */
-  tick(night: boolean, combat: number): void;
-  footstep(surface: FootstepSurface, foot: 0 | 1, speedMult: number): void;
-  enemyVoice(voice: EnemyVoice, gain: number, pan: number, pitch: number): void;
-  /** Heavy enemies landing near the player. */
-  heavyStep(gain: number, pan: number): void;
-  setMusicPlaying(playing: boolean): void;
-  setAmbienceEnabled(enabled: boolean): void;
-  setActionEnabled(enabled: boolean): void;
-  dispose(): void;
-}
+/** Gain into the crusher (and its inverse after it). */
+const CRUSH_DRIVE = 10;
 
-/** Bed levels. Louder with no soundtrack -- that is the whole point. */
-const BED_LEVEL_WITH_MUSIC = 0.14;
-const BED_LEVEL_SOLO = 0.3;
-const ACTION_LEVEL = 0.6;
-const WINDOW_SEC = 4;
-/** Hard ceiling on one-shot world voices at once. */
-const MAX_VOICES = 10;
-
-const NOOP: WorldSoundEngine = {
+const NOOP = Object.freeze({
   tick() {},
+  setMusic() {},
   footstep() {},
-  enemyVoice() {},
+  voice() {},
   heavyStep() {},
-  setMusicPlaying() {},
+  accentNow() {},
+  duck() {},
   setAmbienceEnabled() {},
   setActionEnabled() {},
   dispose() {},
-};
+});
 
-/** Brown-ish noise: a soft rush rather than hiss -- better wind and water. */
-function brownNoise(context: AudioContext, seconds: number): AudioBuffer {
+/** Accents that land on the music grid when the clock is trustworthy. */
+const BEAT_LOCKED = new Set(['glitch', 'spark', 'arc', 'gridPulse', 'drip', 'crackle']);
+/** Accents that are already digital and never get crushed twice. */
+const NATIVE_DIGITAL = new Set(['glitch', 'spark', 'arc', 'gridPulse', 'broadcast', 'drone']);
+/** Living things: they carry the world's full digitize amount. */
+const CREATURE_ACCENTS = new Set(['bird', 'birdFlyby', 'crow', 'gull', 'cricket', 'owl', 'rat']);
+
+function brownNoise(context, seconds) {
   const length = Math.max(1, Math.floor(context.sampleRate * seconds));
   const buffer = context.createBuffer(1, length, context.sampleRate);
   const data = buffer.getChannelData(0);
@@ -75,7 +43,7 @@ function brownNoise(context: AudioContext, seconds: number): AudioBuffer {
   return buffer;
 }
 
-function whiteNoise(context: AudioContext, seconds: number): AudioBuffer {
+function whiteNoise(context, seconds) {
   const length = Math.max(1, Math.floor(context.sampleRate * seconds));
   const buffer = context.createBuffer(1, length, context.sampleRate);
   const data = buffer.getChannelData(0);
@@ -83,55 +51,126 @@ function whiteNoise(context: AudioContext, seconds: number): AudioBuffer {
   return buffer;
 }
 
-export function createWorldSoundEngine(
-  context: AudioContext | null,
-  scape: WorldSoundscape,
-  seed: number,
-): WorldSoundEngine {
+/** A stepped transfer curve: bit-depth reduction, the "made of data" grit. */
+function crushCurve(bits) {
+  const n = 2048;
+  const steps = 2 ** bits / 2;
+  const curve = new Float32Array(n);
+  for (let i = 0; i < n; i += 1) {
+    const x = (i / (n - 1)) * 2 - 1;
+    curve[i] = Math.round(x * steps) / steps;
+  }
+  return curve;
+}
+
+/**
+ * Creates the engine. `options`:
+ * - `seed` reproducible accent plans
+ * - `style` a WORLD_STYLES key; the soundscape's own `digitize` wins when set
+ * - `ambienceGain()` / `actionGain()` the player's volume sliders, 0..1, read live
+ */
+export function createSoundscapeEngine(context, scape, options = {}) {
   if (!context || context.state === 'closed') return NOOP;
   const ac = context;
+  const style = WORLD_STYLES[options.style ?? scape.style ?? 'neutral'] ?? WORLD_STYLES.neutral;
+  const digitize = scape.digitize ?? style.digitize;
+  const ambienceGain = options.ambienceGain ?? (() => 1);
+  const actionGain = options.actionGain ?? (() => 1);
+  const seed = options.seed ?? 1;
 
   let disposed = false;
   let ambienceOn = true;
   let actionOn = true;
-  let musicPlaying = false;
+  let music = { playing: false, energy: 0, bpm: 0, phase: 0, confidence: 0 };
+  let musicReadAt = 0;
+  let appliedBed = -1;
   let windowIndex = 0;
   let nextWindowAt = ac.currentTime + 0.5;
-
-  let bedOut: GainNode;
-  let bedIn: GainNode;
-  let accentOut: GainNode;
-  let actionOut: GainNode;
   const white = whiteNoise(ac, 2);
   const brown = brownNoise(ac, 4);
-  const sources: AudioScheduledSourceNode[] = [];
+  const sources = [];
+  const nodes = [];
 
+  let duckNode, bedOut, bedIn, accentClean, accentDigital, actionOut, voiceClean, voiceDigital;
   try {
+    // world -> duck -> destination. Bed, accents and creatures all dip together on a big moment.
+    duckNode = ac.createGain();
+    duckNode.connect(ac.destination);
     bedOut = ac.createGain();
     bedOut.gain.value = 0;
-    // The bed is air, not rumble: cut the low end so it never muddies the
-    // mix or masks footsteps and hits (the first pass sounded like a cave).
-    // Accents skip this EQ so thunder and heavy creaks keep their weight.
+    bedOut.connect(duckNode);
     bedIn = ac.createGain();
     const bedEq = ac.createBiquadFilter();
     bedEq.type = 'highpass';
-    bedEq.frequency.value = 140;
+    bedEq.frequency.value = FREQ.bedHighpassHz;
     bedEq.Q.value = 0.6;
     bedIn.connect(bedEq).connect(bedOut);
-    bedOut.connect(ac.destination);
-    accentOut = ac.createGain();
-    accentOut.gain.value = 2.2;
-    accentOut.connect(bedOut);
+
+    // Two paths for every living sound: clean, and through the crusher.
+    const digitalChain = (dest, bits, amHz) => {
+      // Drive into the crusher, then back down. Crushing a quiet sound directly
+      // turns it into loud square steps (heard as thumps), so the crusher
+      // always sees a hot signal and the level is restored after it.
+      const input = ac.createGain();
+      input.gain.value = CRUSH_DRIVE;
+      const crush = ac.createWaveShaper();
+      crush.curve = crushCurve(bits);
+      crush.oversample = 'none';
+      const am = ac.createGain();
+      am.gain.value = 0.65 / CRUSH_DRIVE;
+      const mod = ac.createOscillator();
+      mod.type = 'square';
+      mod.frequency.value = amHz;
+      const modDepth = ac.createGain();
+      modDepth.gain.value = 0.35 / CRUSH_DRIVE;
+      mod.connect(modDepth).connect(am.gain);
+      mod.start();
+      sources.push(mod);
+      input.connect(crush).connect(am).connect(dest);
+      nodes.push(input, crush, am, modDepth);
+      return input;
+    };
+
+    const accentBus = ac.createGain();
+    accentBus.gain.value = MIX.accentOverBed;
+    accentBus.connect(bedOut);
+    accentClean = accentBus;
+    accentDigital = digitalChain(accentBus, 6, 61);
+
     actionOut = ac.createGain();
-    actionOut.gain.value = ACTION_LEVEL * sfxVolumeGain();
-    actionOut.connect(ac.destination);
+    actionOut.gain.value = MIX.action * actionGain();
+    actionOut.connect(duckNode);
+    voiceClean = actionOut;
+    voiceDigital = digitalChain(actionOut, 5, 47);
+    nodes.push(duckNode, bedOut, bedIn, bedEq, accentBus, actionOut);
   } catch {
     return NOOP;
   }
 
+  /** A per-sound splitter: `amount` of it goes through the crusher. */
+  const route = (clean, digital, amount) => {
+    const a = Math.max(0, Math.min(1, amount));
+    if (a <= 0.01) return clean;
+    if (a >= 0.99) return digital;
+    const input = ac.createGain();
+    const gc = ac.createGain();
+    gc.gain.value = 1 - a;
+    const gd = ac.createGain();
+    gd.gain.value = a * 1.2;
+    input.connect(gc).connect(clean);
+    input.connect(gd).connect(digital);
+    return input;
+  };
+
+  const accentDigitize = (kind) => {
+    if (NATIVE_DIGITAL.has(kind)) return 0;
+    if (CREATURE_ACCENTS.has(kind)) return digitize;
+    return digitize * 0.3;
+  };
+
   /* ----------------------------- the bed ----------------------------- */
 
-  const loop = (buffer: AudioBuffer, type: BiquadFilterType, freq: number, q: number, level: number) => {
+  const loop = (buffer, type, freq, q, level) => {
     const src = ac.createBufferSource();
     src.buffer = buffer;
     src.loop = true;
@@ -147,8 +186,7 @@ export function createWorldSoundEngine(
     return { f, g };
   };
 
-  /** Slow LFO on a param -- wind swells, water laps. */
-  const lfo = (target: AudioParam, hz: number, depth: number) => {
+  const lfo = (target, hz, depth) => {
     const o = ac.createOscillator();
     o.frequency.value = hz;
     const d = ac.createGain();
@@ -161,10 +199,9 @@ export function createWorldSoundEngine(
   try {
     const b = scape.bed;
     if (b.wind > 0) {
-      const wind = loop(brown, 'bandpass', 520, 1.3, 0.3 * b.wind);
+      const wind = loop(brown, 'bandpass', FREQ.bedCenterHz, 1.3, 0.3 * b.wind);
       lfo(wind.g.gain, 0.07, 0.16 * b.wind);
       lfo(wind.f.frequency, 0.045, 220);
-      // A thin whistle on top of the rush, so wind reads as wind.
       const whistle = loop(white, 'bandpass', 1500, 6, 0.012 * b.wind);
       lfo(whistle.f.frequency, 0.06, 500);
       lfo(whistle.g.gain, 0.09, 0.01 * b.wind);
@@ -179,29 +216,21 @@ export function createWorldSoundEngine(
       const shimmer = loop(white, 'bandpass', 1800, 3, 0.03 * b.water);
       lfo(shimmer.g.gain, 0.31, 0.02 * b.water);
     }
-    if (b.room > 0) {
-      // Still, close air: a soft band where a room resonates, not a sub rumble.
-      loop(brown, 'bandpass', 320, 1.1, 0.12 * b.room);
-    }
+    if (b.room > 0) loop(brown, 'bandpass', 320, 1.1, 0.12 * b.room);
     if (b.hum > 0) {
-      const hum = ac.createOscillator();
-      hum.type = 'sine';
-      hum.frequency.value = 174;
-      const hum2 = ac.createOscillator();
-      hum2.type = 'triangle';
-      hum2.frequency.value = 348;
-      const hg = ac.createGain();
-      hg.gain.value = 0.02 * b.hum;
-      const hg2 = ac.createGain();
-      hg2.gain.value = 0.012 * b.hum;
-      hum.connect(hg).connect(bedIn);
-      hum2.connect(hg2).connect(bedIn);
-      hum.start();
-      hum2.start();
-      sources.push(hum, hum2);
-      // Far-off city traffic wash rides on the hum.
-      const traffic = loop(brown, 'bandpass', 380, 0.9, 0.07 * b.hum);
-      lfo(traffic.g.gain, 0.05, 0.03 * b.hum);
+      // Power grid still running for no one: 174 Hz and its octave.
+      for (const [hz, type, lvl] of [[174, 'sine', 0.02], [348, 'triangle', 0.012]]) {
+        const o = ac.createOscillator();
+        o.type = type;
+        o.frequency.value = hz;
+        const g = ac.createGain();
+        g.gain.value = lvl * b.hum;
+        o.connect(g).connect(bedIn);
+        o.start();
+        sources.push(o);
+      }
+      const far = loop(brown, 'bandpass', 380, 0.9, 0.07 * b.hum);
+      lfo(far.g.gain, 0.05, 0.03 * b.hum);
     }
     if (b.buzz > 0) {
       const buzz = ac.createOscillator();
@@ -218,24 +247,31 @@ export function createWorldSoundEngine(
       sources.push(buzz);
       lfo(bg.gain, 0.23, 0.012 * b.buzz);
     }
+    if (b.data > 0) {
+      // Data wind: the air itself ticking with packets, a dry stochastic hiss.
+      const data = loop(white, 'bandpass', 5200, 2.5, 0.02 * b.data);
+      lfo(data.g.gain, 7.3, 0.018 * b.data);
+      lfo(data.f.frequency, 0.11, 1800);
+    }
   } catch {
     // A partial bed is still better than none.
   }
 
-  const applyBedLevel = () => {
-    const level = ambienceOn ? (musicPlaying ? BED_LEVEL_WITH_MUSIC : BED_LEVEL_SOLO) * ambienceVolumeGain() : 0;
+  const applyBedLevel = (force = false) => {
+    const target = ambienceOn ? bedLevelFor(music.playing, music.energy) * ambienceGain() : 0;
+    if (!force && Math.abs(target - appliedBed) < 0.015) return;
+    appliedBed = target;
     try {
-      bedOut.gain.setTargetAtTime(level, ac.currentTime, 1.2);
+      bedOut.gain.setTargetAtTime(target, ac.currentTime, TIMING.bedGlideSec);
     } catch {
-      bedOut.gain.value = level;
+      bedOut.gain.value = target;
     }
   };
-  applyBedLevel();
+  applyBedLevel(true);
 
   /* ---------------------------- primitives --------------------------- */
 
-  /** Output node with stereo placement. */
-  const panned = (dest: AudioNode, pan: number): AudioNode => {
+  const panned = (dest, pan) => {
     if (typeof ac.createStereoPanner !== 'function') return dest;
     const p = ac.createStereoPanner();
     p.pan.value = Math.max(-1, Math.min(1, pan));
@@ -243,16 +279,7 @@ export function createWorldSoundEngine(
     return p;
   };
 
-  const tone = (
-    dest: AudioNode,
-    type: OscillatorType,
-    f0: number,
-    f1: number,
-    t: number,
-    dur: number,
-    peak: number,
-    attack = 0.006,
-  ) => {
+  const tone = (dest, type, f0, f1, t, dur, peak, attack = 0.006) => {
     const o = ac.createOscillator();
     o.type = type;
     o.frequency.setValueAtTime(Math.max(20, f0), t);
@@ -267,18 +294,7 @@ export function createWorldSoundEngine(
     return o;
   };
 
-  const noise = (
-    dest: AudioNode,
-    type: BiquadFilterType,
-    f0: number,
-    f1: number,
-    t: number,
-    dur: number,
-    peak: number,
-    q = 1,
-    attack = 0.004,
-    buffer: AudioBuffer = white,
-  ) => {
+  const noise = (dest, type, f0, f1, t, dur, peak, q = 1, attack = 0.004, buffer = white) => {
     const src = ac.createBufferSource();
     src.buffer = buffer;
     const f = ac.createBiquadFilter();
@@ -295,24 +311,25 @@ export function createWorldSoundEngine(
     return src;
   };
 
-  /**
-   * Counts a voice in and out so swarms can never pile up nodes. Tracked on
-   * the audio clock, not timers, so a throttled tab can't leak voice slots.
-   */
-  const voiceEnds: number[] = [];
-  const claim = (seconds: number): boolean => {
+  /** Voice slots on the audio clock (not timers), so a throttled tab can't leak them. */
+  const voiceEnds = [];
+  const claim = (seconds, at = ac.currentTime) => {
     const now = ac.currentTime;
-    for (let i = voiceEnds.length - 1; i >= 0; i -= 1) if (voiceEnds[i]! <= now) voiceEnds.splice(i, 1);
-    if (voiceEnds.length >= MAX_VOICES) return false;
-    voiceEnds.push(now + seconds + 0.05);
+    for (let i = voiceEnds.length - 1; i >= 0; i -= 1) if (voiceEnds[i] <= now) voiceEnds.splice(i, 1);
+    if (voiceEnds.length >= BUDGET.maxVoices) return false;
+    voiceEnds.push(at + seconds + 0.05);
     return true;
   };
 
-  /* ----------------------------- accents ----------------------------- */
+  /** Where a beat-lockable sound should start right now. */
+  const lockedStart = (t) => snapToGrid(t, musicReadAt || ac.currentTime, music, 2);
 
-  const accent = (kind: WorldAccentKind, t: number, vel: number, pitch: number, pan: number) => {
-    let outNode: AudioNode | null = null;
-    const out = () => (outNode ??= panned(accentOut, pan));
+  /* ----------------------- accents, steps, voices -------------------- */
+
+  const accent = (kind, t, vel, pitch, pan) => {
+    const accDest = route(accentClean, accentDigital, accentDigitize(kind));
+    let outNode = null;
+    const out = () => (outNode ??= panned(accDest, pan));
     const v = vel;
     switch (kind) {
       case 'bird': {
@@ -332,7 +349,7 @@ export function createWorldSoundEngine(
           const from = pan < 0 ? -0.95 : 0.95;
           p.pan.setValueAtTime(from, t);
           p.pan.linearRampToValueAtTime(-from, t + 1.4);
-          p.connect(accentOut);
+          p.connect(accDest);
           const beats = 9 + Math.floor(pitch * 6);
           for (let i = 0; i < beats; i += 1) {
             const s = t + i * 0.085;
@@ -405,7 +422,7 @@ export function createWorldSoundEngine(
           const from = pan < 0 ? -0.9 : 0.9;
           p.pan.setValueAtTime(from, t);
           p.pan.linearRampToValueAtTime(-from, t + 3);
-          p.connect(accentOut);
+          p.connect(accDest);
           const src = ac.createBufferSource();
           src.buffer = brown;
           const f = ac.createBiquadFilter();
@@ -483,6 +500,91 @@ export function createWorldSoundEngine(
         tone(out(), 'sine', f, f * 2.6, t, 0.08, 0.06 * v, 0.004);
         return 0.12;
       }
+      case 'drone': {
+        // A patrol drone crossing overhead: rotor buzz with a doppler drop.
+        if (typeof ac.createStereoPanner === 'function') {
+          const p = ac.createStereoPanner();
+          const from = pan < 0 ? -0.95 : 0.95;
+          p.pan.setValueAtTime(from, t);
+          p.pan.linearRampToValueAtTime(-from, t + 3.2);
+          p.connect(accDest);
+          const o = ac.createOscillator();
+          o.type = 'sawtooth';
+          const f = 150 + pitch * 60;
+          o.frequency.setValueAtTime(f * 1.06, t);
+          o.frequency.linearRampToValueAtTime(f * 0.94, t + 3.2);
+          const am = ac.createOscillator();
+          am.frequency.value = 38 + pitch * 14;
+          const amg = ac.createGain();
+          amg.gain.value = 0.5;
+          const bp = ac.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.value = 900;
+          bp.Q.value = 1.4;
+          const g = ac.createGain();
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(0.03 * v, t + 1.5);
+          g.gain.linearRampToValueAtTime(0.0001, t + 3.2);
+          // Rotor chop scales the sound; it never adds to the envelope.
+          const trem = ac.createGain();
+          trem.gain.value = 0.5;
+          am.connect(amg).connect(trem.gain);
+          o.connect(bp).connect(trem).connect(g).connect(p);
+          o.start(t);
+          am.start(t);
+          o.stop(t + 3.3);
+          am.stop(t + 3.3);
+        }
+        return 3.3;
+      }
+      case 'broadcast': {
+        // A distant public-address loop with nobody left to hear it:
+        // a two-tone chime, then a wordless voice-shaped murmur through a tin horn.
+        tone(out(), 'sine', 660, 660, t, 0.35, 0.03 * v, 0.01);
+        tone(out(), 'sine', 523, 523, t + 0.38, 0.5, 0.03 * v, 0.01);
+        const n = 4 + Math.floor(pitch * 4);
+        for (let i = 0; i < n; i += 1) {
+          const s = t + 1 + i * 0.22;
+          noise(out(), 'bandpass', 700 + ((i * 137) % 5) * 180, 600, s, 0.18, 0.035 * v, 6, 0.03);
+        }
+        return 1 + n * 0.22 + 0.3;
+      }
+      case 'arc': {
+        // A transformer arcing on a dead grid: a crackling buzz that snaps off.
+        const o = ac.createOscillator();
+        o.type = 'square';
+        o.frequency.value = 120;
+        const hp = ac.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 1800;
+        const g = ac.createGain();
+        const dur = 0.25 + pitch * 0.5;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.025 * v, t + 0.01);
+        g.gain.setValueAtTime(0.025 * v, t + dur);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.02);
+        o.connect(hp).connect(g).connect(out());
+        o.start(t);
+        o.stop(t + dur + 0.05);
+        for (let i = 0; i < 4; i += 1) noise(out(), 'highpass', 5000, 4000, t + Math.random() * dur, 0.012, 0.06 * v, 0.7, 0.001);
+        return dur + 0.1;
+      }
+      case 'gridPulse': {
+        // The city breathing with the music: a soft filtered thump and a data tick.
+        tone(out(), 'sine', 90, 45, t, 0.25, 0.1 * v);
+        tone(out(), 'square', 1760 + pitch * 440, 1760, t + 0.01, 0.03, 0.012 * v, 0.001);
+        return 0.3;
+      }
+      case 'bell': {
+        const f = 196 + Math.floor(pitch * 3) * 49;
+        tone(out(), 'sine', f, f, t, 5, 0.03 * v, 0.02);
+        tone(out(), 'sine', f * 2.4, f * 2.4, t, 4, 0.008 * v, 0.02);
+        return 5.1;
+      }
+      case 'crackle': {
+        noise(out(), 'bandpass', 1500 + pitch * 2500, 1500 + pitch * 2500, t, 0.05 + pitch * 0.04, 0.05 * v, 1.2, 0.003);
+        return 0.1;
+      }
       default:
         return 0.1;
     }
@@ -490,7 +592,7 @@ export function createWorldSoundEngine(
 
   /* -------------------------- action sounds -------------------------- */
 
-  const STEP: Record<FootstepSurface, (d: AudioNode, t: number, v: number, p: number) => void> = {
+  const STEP = {
     concrete: (d, t, v, p) => {
       // Heel then toe: a soft knock and a gritty scuff right behind it.
       tone(d, 'sine', 190 * p, 90, t, 0.05, 0.2 * v);
@@ -526,25 +628,31 @@ export function createWorldSoundEngine(
     },
   };
 
-  const VOICE: Record<EnemyVoice, (d: AudioNode, t: number, v: number, p: number) => number> = {
+  const VOICE = {
     growl: (d, t, v, p) => {
       const o = ac.createOscillator();
       o.type = 'sawtooth';
       o.frequency.setValueAtTime(95 * p, t);
       o.frequency.linearRampToValueAtTime(80 * p, t + 0.45);
+      // Throat flutter: a tremolo that scales the sound (0..1), never adds to it.
+      const trem = ac.createGain();
+      trem.gain.value = 0.5;
       const am = ac.createOscillator();
       am.frequency.value = 28;
       const amg = ac.createGain();
       amg.gain.value = 0.5;
+      am.connect(amg).connect(trem.gain);
       const g = ac.createGain();
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(0.035 * v, t + 0.08);
+      g.gain.linearRampToValueAtTime(0.05 * v, t + 0.08);
       g.gain.linearRampToValueAtTime(0.0001, t + 0.5);
-      am.connect(amg).connect(g.gain);
       const lp = ac.createBiquadFilter();
       lp.type = 'lowpass';
-      lp.frequency.value = 700;
-      o.connect(lp).connect(g).connect(d);
+      lp.frequency.value = 900;
+      const hp = ac.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 70;
+      o.connect(hp).connect(lp).connect(trem).connect(g).connect(d);
       o.start(t);
       am.start(t);
       o.stop(t + 0.52);
@@ -650,46 +758,56 @@ export function createWorldSoundEngine(
     },
   };
 
+
   /* ------------------------------ public ----------------------------- */
 
   return {
     tick(night, combat) {
       if (disposed || !ambienceOn || ac.state !== 'running') return;
       const now = ac.currentTime;
-      if (nextWindowAt < now - 1) nextWindowAt = now + 0.1; // came back from a background tab
+      if (nextWindowAt < now - 1) nextWindowAt = now + 0.1; // back from a background tab
       while (nextWindowAt < now + 1.5) {
         const start = nextWindowAt;
-        const plan = planAccents(scape, seed, windowIndex, WINDOW_SEC, night, combat);
-        for (const e of plan.slice(0, MAX_ACCENTS_PER_WINDOW)) {
+        for (const e of planAccents(scape, seed, windowIndex, BUDGET.windowSec, night, combat)) {
           try {
-            accent(e.kind, start + e.at, e.vel, e.pitch, e.pan * 0.8);
+            let at = start + e.at;
+            if (BEAT_LOCKED.has(e.kind) && canBeatLock(music) && music.playing) at = lockedStart(at);
+            accent(e.kind, at, e.vel, e.pitch, e.pan * 0.8);
           } catch {
             // A dropped accent is not worth tearing the bed down for.
           }
         }
         windowIndex += 1;
-        nextWindowAt += WINDOW_SEC;
+        nextWindowAt += BUDGET.windowSec;
       }
     },
-    footstep(surface, foot, speedMult) {
+    setMusic(next) {
+      music = { playing: !!next.playing, energy: next.energy ?? 0, bpm: next.bpm ?? 0, phase: next.phase ?? 0, confidence: next.confidence ?? 0 };
+      musicReadAt = ac.currentTime;
+      applyBedLevel();
+    },
+    footstep(surface, foot, speedMult = 1) {
       if (disposed || !actionOn || ac.state !== 'running') return;
       if (!claim(0.15)) return;
       try {
-        actionOut.gain.value = ACTION_LEVEL * sfxVolumeGain();
+        actionOut.gain.value = MIX.action * actionGain();
         const t = ac.currentTime + 0.005;
         const pitch = (foot === 0 ? 1 : 0.92) * (0.95 + Math.random() * 0.1);
         const v = Math.min(1.2, 0.65 + speedMult * 0.25);
-        STEP[surface](panned(actionOut, foot === 0 ? -0.08 : 0.08), t, v, pitch);
+        const dest = route(voiceClean, voiceDigital, style.humanDigitize * 0.5);
+        (STEP[surface] ?? STEP.concrete)(panned(dest, foot === 0 ? -0.08 : 0.08), t, v, pitch);
       } catch {
         // Dropped step.
       }
     },
-    enemyVoice(voice, gain, pan, pitch) {
+    voice(kind, gain, pan, pitch = 1, digitizeAmount = style.creatureDigitize, beatLock = true) {
       if (disposed || !actionOn || ac.state !== 'running' || gain < 0.03) return;
-      if (!claim(voice === 'roar' ? 1.6 : voice === 'moan' ? 1 : 0.5)) return;
+      let t = ac.currentTime + 0.01;
+      if (beatLock && music.playing && canBeatLock(music)) t = lockedStart(t);
+      if (!claim(kind === 'roar' ? 1.6 : kind === 'moan' ? 1 : 0.5, t)) return;
       try {
-        actionOut.gain.value = ACTION_LEVEL * sfxVolumeGain();
-        VOICE[voice](panned(actionOut, pan), ac.currentTime + 0.01, gain, pitch);
+        actionOut.gain.value = MIX.action * actionGain();
+        (VOICE[kind] ?? VOICE.grunt)(panned(route(voiceClean, voiceDigital, digitizeAmount), pan), t, gain, pitch);
       } catch {
         // Dropped voice.
       }
@@ -698,7 +816,7 @@ export function createWorldSoundEngine(
       if (disposed || !actionOn || ac.state !== 'running' || gain < 0.05) return;
       if (!claim(0.35)) return;
       try {
-        const d = panned(actionOut, pan);
+        const d = panned(voiceClean, pan);
         const t = ac.currentTime + 0.005;
         tone(d, 'sine', 70, 32, t, 0.3, 0.3 * gain);
         noise(d, 'lowpass', 400, 80, t, 0.25, 0.25 * gain, 0.7, 0.004, brown);
@@ -706,15 +824,31 @@ export function createWorldSoundEngine(
         // Dropped step.
       }
     },
-    setMusicPlaying(playing) {
-      if (playing === musicPlaying) return;
-      musicPlaying = playing;
-      applyBedLevel();
+    accentNow(kind, vel = 0.8, pan = 0) {
+      if (disposed || !ambienceOn || ac.state !== 'running') return;
+      try {
+        accent(kind, ac.currentTime + 0.01, vel, Math.random(), pan);
+      } catch {
+        // Dropped accent.
+      }
+    },
+    duck(amount = MIX.duckDepth, seconds = 1.2) {
+      if (disposed) return;
+      try {
+        const now = ac.currentTime;
+        const g = duckNode.gain;
+        g.cancelScheduledValues(now);
+        g.setValueAtTime(g.value, now);
+        g.setTargetAtTime(Math.max(0.05, 1 - amount), now, 0.03);
+        g.setTargetAtTime(1, now + 0.12, seconds / 3);
+      } catch {
+        // Context gone.
+      }
     },
     setAmbienceEnabled(enabled) {
       if (enabled === ambienceOn) return;
       ambienceOn = enabled;
-      applyBedLevel();
+      applyBedLevel(true);
     },
     setActionEnabled(enabled) {
       actionOn = enabled;
@@ -731,16 +865,14 @@ export function createWorldSoundEngine(
         // Context already gone.
       }
       setTimeout(() => {
-        try {
-          bedOut.disconnect();
-          bedIn.disconnect();
-          actionOut.disconnect();
-        } catch {
-          // Already torn down.
+        for (const n of nodes) {
+          try {
+            n.disconnect();
+          } catch {
+            // Already torn down.
+          }
         }
       }, 1500);
     },
   };
 }
-
-export { CHATTER_RADIUS };

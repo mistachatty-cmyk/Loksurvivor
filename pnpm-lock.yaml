@@ -281,6 +281,9 @@ importers:
       '@lok/recap':
         specifier: workspace:*
         version: link:../../packages/recap
+      '@lok/sound':
+        specifier: workspace:*
+        version: link:../../packages/lok-sound
       '@playwright/test':
         specifier: ^1.62.1
         version: 1.63.0
@@ -548,6 +551,8 @@ importers:
         version: 9.2.1
 
   packages/lok-jukebox: {}
+
+  packages/lok-sound: {}
 
   packages/recap:
     dependencies:

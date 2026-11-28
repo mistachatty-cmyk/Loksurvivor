@@ -49,6 +49,8 @@ export interface RunSummaryProps {
   result: RunResult;
   onReturnToHub: () => void;
   onRetry: () => void;
+  /** The map that naturally comes next, when the player can play it and the offer is switched on. */
+  nextMap?: { name: string; onPlay: () => void };
   onOpenArchive?: (variantId: string) => void;
   onOpenAccount?: () => void;
   /** Opens the Lok Shop (where the Boost Jar is collected). */
@@ -82,7 +84,7 @@ const RUN_HIGHLIGHT_ICONS: Record<RunHighlightKind, typeof Zap> = {
   'run-ended': BatteryLow,
 };
 
-export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOpenAccount, onOpenLokShop, areaOverride }: RunSummaryProps) {
+export function RunSummary({ result, onReturnToHub, onRetry, nextMap, onOpenArchive, onOpenAccount, onOpenLokShop, areaOverride }: RunSummaryProps) {
   const { meta } = useMeta();
   // meta.totalLevelUps already includes this run's contribution (completeRun
   // folds it in before RunSummary mounts) -- subtract it back out to find the
@@ -1015,6 +1017,17 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
           >
             {t('summary.headToHideout')}
           </button>
+          {nextMap ? (
+            <button
+              type="button"
+              onClick={nextMap.onPlay}
+              className="flex min-h-14 w-full flex-col items-center justify-center border border-primary bg-primary/10 px-4 py-3 text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
+              data-testid="button-next-map"
+            >
+              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] opacity-80">{t('summary.nextMap')}</span>
+              <span className="text-sm font-black uppercase tracking-widest">{nextMap.name}</span>
+            </button>
+          ) : null}
           <div className="flex flex-col gap-3 sm:flex-row">
             <button
               type="button"

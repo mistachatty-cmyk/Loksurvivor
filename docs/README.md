@@ -5,6 +5,8 @@ Everything written down about the game, grouped by what you are trying to do. Th
 ## Assets and art
 - [**ASSETS.md**](./ASSETS.md): full catalog of every character, enemy, ally, area, weapon, pet, icon, sound cue, track and picture, plus the code that draws each. Generated from the game; never edit by hand.
 - [LOK_DESIGN_STANDARD.md](./LOK_DESIGN_STANDARD.md): the art, feedback and parity rules (no emoji, no stock icons, original art only).
+- [LOK_GAME_STARTER.md](./LOK_GAME_STARTER.md): design practices for every new Lok game (world sheet, sound, always offer the next step, settings, definition of done, passed list).
+- [Lok sound design system](../packages/lok-sound/README.md): `@lok/sound`, the shared world sound layer (ambience, footsteps, creature voices, music coupling).
 - [DAMAGE_NUMBERS.md](./DAMAGE_NUMBERS.md): how hit numbers look and behave.
 - Rescue cage and dungeon doors: [ASSETS.md objective art](./ASSETS.md#objective-and-world-art-rescue-cage-dungeon-doors-chest). Notes on why: `.agents/memory/rescue-cage.md`.
 
