@@ -94,5 +94,8 @@ Everything done to this standard, across the whole app, kept in one place.
   playing; Next map offer on the run summary with a toggle.
 - Not yet to this standard: Loks Queens N Kings sound (ambience is tied to the music toggle; sparse accents;
   no unit voices in battle). Next step: adopt `@lok/sound` with the `medieval-realm` style.
-- Not yet checked across the app: hideout room ambience (still its own older engine, off by default), Lok
-  Party minigames, arcade, LokPet battles, the Studio. Each should move onto `@lok/sound` next.
+- 2026-11-28, Survivor 616: hideout room sound moved onto `@lok/sound` (rooms as places in the dead city,
+  weather overlays, music-box line that steps aside when music plays, real-clock night); the bed's low cut is
+  now two-stage for every game.
+- Not yet checked across the app: Lok Party minigames, arcade, LokPet battles, the Studio, menus. Each should
+  move onto `@lok/sound` next.

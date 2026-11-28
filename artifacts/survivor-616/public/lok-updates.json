@@ -7,6 +7,21 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
+      "number": 258,
+      "version": "0.43.20",
+      "date": "2026-11-28",
+      "publishedAt": "2026-11-29T00:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "The hideout sounds like the same world",
+      "body": [
+        "Hideout room sound now runs on the same sound system as the streets. Each room has its own place in the dead city: the cellar keeps its pipe hum, slow drips and a crackle from the record grotto; the rooftop perch gets data wind, glitched birds and drones over the skyline; the archive ticks with old machines that never shut off; rain is muffled indoors and loud on the roof, and snow swallows the birds.",
+        "The slow music-box line each room hums now steps aside whenever your music plays, so it never clashes with your song, and the room gets quieter under loud music and comes back between tracks. Night in the hideout follows your real clock. Turn it on in Settings under Hideout ambience."
+      ]
+    },
+    {
       "number": 257,
       "version": "0.43.19",
       "date": "2026-11-28",

@@ -27,6 +27,7 @@ Plain JS with type declarations, no build step, same pattern as `@lok/jukebox`. 
   day: { bird: 1.6, drone: 0.9, broadcast: 0.3 },   // events per minute
   night: { cricket: 2.6, drone: 1.1 },
   footstep: 'concrete',
+  melody: { notes: [220, 261.63, 392], everySec: 5 },  // optional: the place humming to itself, only when no music plays
 }
 ```
 

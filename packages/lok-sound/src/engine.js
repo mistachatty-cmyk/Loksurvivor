@@ -86,6 +86,8 @@ export function createSoundscapeEngine(context, scape, options = {}) {
   let appliedBed = -1;
   let windowIndex = 0;
   let nextWindowAt = ac.currentTime + 0.5;
+  let nextNoteAt = ac.currentTime + 2;
+  let noteIndex = 0;
   const white = whiteNoise(ac, 2);
   const brown = brownNoise(ac, 4);
   const sources = [];
@@ -104,7 +106,14 @@ export function createSoundscapeEngine(context, scape, options = {}) {
     bedEq.type = 'highpass';
     bedEq.frequency.value = FREQ.bedHighpassHz;
     bedEq.Q.value = 0.6;
-    bedIn.connect(bedEq).connect(bedOut);
+    // Two stages (24 dB/octave): brown-noise beds carry so much low end that
+    // one stage still leaves an audible rumble in rooms.
+    const bedEq2 = ac.createBiquadFilter();
+    bedEq2.type = 'highpass';
+    bedEq2.frequency.value = FREQ.bedHighpassHz;
+    bedEq2.Q.value = 0.6;
+    bedIn.connect(bedEq).connect(bedEq2).connect(bedOut);
+    nodes.push(bedEq2);
 
     // Two paths for every living sound: clean, and through the crusher.
     const digitalChain = (dest, bits, amHz) => {
@@ -779,6 +788,26 @@ export function createSoundscapeEngine(context, scape, options = {}) {
         }
         windowIndex += 1;
         nextWindowAt += BUDGET.windowSec;
+      }
+      // The place humming to itself: a sparse music-box line on a random walk.
+      // Only when no music plays -- it would fight the player's song for key.
+      const m = scape.melody;
+      if (m && m.notes.length > 0) {
+        if (music.playing) {
+          nextNoteAt = Math.max(nextNoteAt, now + m.everySec);
+        } else {
+          if (nextNoteAt < now - 1) nextNoteAt = now + 0.3;
+          while (nextNoteAt < now + 1.5) {
+            noteIndex = Math.max(0, Math.min(m.notes.length - 1, noteIndex + Math.floor(Math.random() * 3) - 1));
+            try {
+              const dest = route(accentClean, accentDigital, digitize * 0.5);
+              tone(dest, m.wave ?? 'sine', m.notes[noteIndex], m.notes[noteIndex], nextNoteAt, 1.6, 0.03, 0.03);
+            } catch {
+              // Dropped note.
+            }
+            nextNoteAt += m.everySec * (0.6 + Math.random() * 1.2);
+          }
+        }
       }
     },
     setMusic(next) {

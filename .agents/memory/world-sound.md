@@ -17,6 +17,10 @@ Bugs caught by offline render + spectrogram: tremolo was ADDED to envelopes (gro
 modulation must scale through its own gain node; crushing quiet signals makes loud steps -- drive in, restore out.
 Also shipped: Next map offer on RunSummary (`data/nextMap.ts`, toggle `survivor616.offerNextMap`).
 Practices for new games: `docs/LOK_GAME_STARTER.md`.
+UPDATE v0.43.20: hideout ambience (`audio/ambience.ts`) is now a thin adapter over `@lok/sound` (same
+`startHideoutAmbience` contract; ticks itself every 200 ms; night from the real clock). Room content in
+`hideoutSoundPlan.ts`. Package gained `melody` (plays only while no music, to avoid key clashes) and a
+two-stage bed high-pass.
 
 Original files (same pure/live split as `sfxCues.ts` / `sfxEngine.ts`):
 - `src/game/audio/worldSoundPlan.ts` -- pure, tested: area -> soundscape (from endlessTheme, sky,

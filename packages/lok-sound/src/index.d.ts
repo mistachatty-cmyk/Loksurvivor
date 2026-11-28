@@ -54,6 +54,8 @@ export interface Soundscape {
   /** Events per minute at night; falls back to `day`. */
   night?: AccentRates;
   footstep: FootstepSurface;
+  /** A sparse music-box line the place hums to itself. Plays only while no music does. */
+  melody?: { notes: readonly number[]; everySec: number; wave?: OscillatorType };
 }
 
 /* ------------------------------- plan ------------------------------- */
