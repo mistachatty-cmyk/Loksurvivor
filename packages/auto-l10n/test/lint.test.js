@@ -31,3 +31,8 @@ test('overlong and untranslated text are warnings; dense languages skip the leng
   assert.deepEqual(codes({ b: en.b }, { glossary: ['Start Lok Party now'] }), []);
   assert.deepEqual(codes({ c: 'Back' }, {}).filter((c) => c.includes('too-long')), []);
 });
+
+test('a symbol the translator invented is an error, but one already in English is fine', () => {
+  assert.deepEqual(lintLocale({ source: { a: 'Hit * now' }, target: { a: '♪ Hit now' }, locale: 'id' }).map((i) => i.code), ['invented-symbol']);
+  assert.deepEqual(lintLocale({ source: { a: 'Go → now' }, target: { a: 'Ir → ahora' }, locale: 'es' }).map((i) => i.code), []);
+});

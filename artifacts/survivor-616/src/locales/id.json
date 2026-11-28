@@ -81,7 +81,7 @@
   "lokChat.cmd.help": "Trik: / Gulung 2d6 / salto pertanyaan / 8ball / pilih, b atau c rps rock menilai apapun / keberuntungan / getaran / 616",
   "lokChat.cmd.unknown": "Tidak ada trik yang disebut {{cmd}}. Tipe / bantuan untuk melihat mereka semua.",
   "lokChat.cmd.shrug": "-",
-  "lokChat.cmd.me": "♪ You {{text}} ♪",
+  "lokChat.cmd.me": "* You {{text}} *",
   "lokChat.cmd.me.usage": "Cobalah / aku melakukan sedikit tarian",
   "lokChat.cmd.roll.usage": "Coba / roll, / roll d6 atau / roll 3d8 (hingga 10 dadu, sampai 100 sisi).",
   "lokChat.cmd.roll.many": "Anda digulung {{dice}}: {{rolls}} Total {{total}}.",

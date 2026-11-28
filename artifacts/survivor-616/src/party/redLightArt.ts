@@ -43,7 +43,12 @@ interface Blast {
   born: number;
   color: string;
 }
+/** Cosmetic crowd: a taste of the many-player version. Not scored, not networked; derived from the seed. */
+interface Crowd { side: number; col: number; dist: number; speed: number; alive: boolean; gamble: number; hue: string; deadAt: number }
 interface Art {
+  crowd: Crowd[];
+  crowdPhase: string;
+  crowdRedAt: number;
   lastTap: number[];
   pieces: Piece[];
   blasts: Blast[];
@@ -52,11 +57,20 @@ interface Art {
   lastClock: number;
   taps: number;
 }
+const CROWD_COLORS = ['#f2c14e', '#7ad7f0', '#c792ea', '#9be564', '#f78c6b', '#ffffff'];
+function makeCrowd(s: LightState): Crowd[] {
+  const out: Crowd[] = [];
+  for (let i = 0; i < 28; i += 1) {
+    const h = ((i * 2654435761) ^ (s.runners.length * 40503)) >>> 0;
+    out.push({ side: i % 2 ? 1 : -1, col: (h >> 3) % 4, dist: (h % 9) / 2, speed: 9 + ((h >> 7) % 8), alive: true, gamble: ((h >> 11) % 100) / 100, hue: CROWD_COLORS[h % CROWD_COLORS.length], deadAt: 0 });
+  }
+  return out;
+}
 const arts = new WeakMap<LightState, Art>();
 function artFor(s: LightState): Art {
   let a = arts.get(s);
   if (!a) {
-    a = { lastTap: s.runners.map(() => -1e9), pieces: [], blasts: [], beams: [], scorch: [], lastClock: 0, taps: 0 };
+    a = { crowd: makeCrowd(s), crowdPhase: 'green', crowdRedAt: 0, lastTap: s.runners.map(() => -1e9), pieces: [], blasts: [], beams: [], scorch: [], lastClock: 0, taps: 0 };
     arts.set(s, a);
   }
   return a;
@@ -258,6 +272,57 @@ function drawRunners(ctx: CanvasRenderingContext2D, view: StageView, s: LightSta
   }
 }
 
+function crowdPos(view: StageView, c: Crowd) {
+  const t = Math.min(1, c.dist / LIGHT.track);
+  const y = startY(view) - Math.pow(t, 0.92) * (startY(view) - finishY(view));
+  const x = STAGE_W / 2 + c.side * (150 + c.col * 36) * (1 - 0.45 * t);
+  return { x, y, k: 0.6 * (1 - 0.5 * t) };
+}
+
+function updateCrowd(s: LightState, art: Art, clock: number, dtMs: number) {
+  const dt = Math.min(0.05, Math.max(0, dtMs) / 1000);
+  if (s.phase !== art.crowdPhase) {
+    art.crowdPhase = s.phase;
+    if (s.phase === 'red') art.crowdRedAt = clock;
+  }
+  for (const c of art.crowd) {
+    if (!c.alive) continue;
+    const reds = s.phase === 'red';
+    // A crowd member keeps running through red only if it gambles; the rest freeze, and gamblers get zapped.
+    if (reds && c.gamble > 0.55 && clock - art.crowdRedAt > 260 + c.gamble * 500) {
+      c.alive = false;
+      c.deadAt = clock;
+      continue;
+    }
+    if (!reds && c.dist < LIGHT.track) c.dist += c.speed * dt;
+    if (reds && c.gamble > 0.55) c.dist += c.speed * dt;
+  }
+}
+
+function drawCrowd(ctx: CanvasRenderingContext2D, view: StageView, art: Art, clock: number, calm: boolean) {
+  for (const c of art.crowd) {
+    const p = crowdPos(view, c);
+    if (c.alive) {
+      const bob = calm ? 0 : Math.sin(clock / 90 + c.col * 2 + c.speed) * 1.5 * p.k;
+      ctx.fillStyle = 'rgba(0,0,0,0.25)';
+      ctx.fillRect(p.x - 7 * p.k * 2, p.y - 1, 14 * p.k * 2, 3);
+      ctx.fillStyle = c.hue;
+      ctx.fillRect(p.x - 5 * p.k * 2, p.y - 24 * p.k * 2 + bob, 10 * p.k * 2, 16 * p.k * 2);
+      ctx.fillStyle = '#f2d2b0';
+      ctx.fillRect(p.x - 4 * p.k * 2, p.y - 32 * p.k * 2 + bob, 8 * p.k * 2, 8 * p.k * 2);
+    } else if (clock - c.deadAt < 700) {
+      const age = (clock - c.deadAt) / 700;
+      ctx.fillStyle = `rgba(255,${180 - 120 * age},40,${1 - age})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - 20 * p.k * 2, (10 + 34 * age) * p.k * 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = `rgba(30,24,36,${0.5 * (1 - age)})`;
+      ctx.fillRect(p.x - 12 * p.k * 2 + age * 20, p.y - 40 * p.k * 2 - age * 40, 5, 5);
+      ctx.fillRect(p.x + 8 * p.k * 2 - age * 20, p.y - 34 * p.k * 2 - age * 30, 5, 5);
+    }
+  }
+}
+
 function drawEffects(ctx: CanvasRenderingContext2D, view: StageView, s: LightState, art: Art, clock: number, calm: boolean) {
   for (const sc of art.scorch) {
     ctx.fillStyle = 'rgba(8,6,12,0.55)';
@@ -337,10 +402,12 @@ export const redLight: MinigameCartridge<LightState> = {
 
   render(ctx, s, info) {
     const art = artFor(s);
+    updateCrowd(s, art, info.clock, info.clock - art.lastClock);
     art.lastClock = info.clock;
     drawSky(ctx, info.view, info.clock, info.calm);
     drawTrack(ctx, info.view, s);
     drawOwl(ctx, info.view, s, info.clock, info.calm);
+    drawCrowd(ctx, info.view, art, info.clock, info.calm);
     drawRunners(ctx, info.view, s, art, info);
     drawEffects(ctx, info.view, s, art, info.clock, info.calm);
   },
@@ -425,17 +492,17 @@ export const redLight: MinigameCartridge<LightState> = {
     const red = s.phase === 'red';
     const warn = s.phase === 'warn';
     // The light: three lamps and a word, always readable at a glance.
-    const lampY = 120;
+    const lampY = 34;
     const lamps = ['#ff3b2c', '#ffcf3c', '#5fe36f'];
     const lit = red ? 0 : warn ? 1 : 2;
     lamps.forEach((c, i) => {
       ctx.fillStyle = i === lit ? c : 'rgba(255,255,255,0.12)';
       ctx.beginPath();
-      ctx.arc(STAGE_W / 2 + (i - 1) * 34, lampY, 12, 0, Math.PI * 2);
+      ctx.arc(46 + i * 32, lampY, 11, 0, Math.PI * 2);
       ctx.fill();
     });
     const word = red ? tr('lokParty.redlight.freeze') : warn ? tr('lokParty.redlight.warn') : tr('lokParty.redlight.go');
-    outlined(ctx, word, STAGE_W / 2, lampY + 52, 38, red ? '#ff3b2c' : warn ? '#ffcf3c' : '#5fe36f');
+    outlined(ctx, word, STAGE_W / 2, finishY(view) + 84, 38, red ? '#ff3b2c' : warn ? '#ffcf3c' : '#5fe36f');
     if (!mine) return;
     let line = '';
     let color = '#ffffff';

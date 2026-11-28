@@ -789,7 +789,7 @@
   "hideout.event.ui.gone": "Этот момент уже прошел.",
   "hideout.event.ui.fallbackPet": "Ваш LokPet",
   "sleeve.title": "Рукавный счетчик",
-  "sleeve.intro": "Одевайся в свои рюкзаки. Обертки, спинки карт и каркасы являются только косметическими: они никогда не меняют коэффициенты упаковки, цены или статистику карт.",
+  "sleeve.intro": "Dress up your LokPacks. Wrappers, card backs and card frames are cosmetic only: they never change pack odds, prices or card stats.",
   "sleeve.motion.label": "Карточка движения",
   "sleeve.motion.full": "Полный",
   "sleeve.motion.subtle": "тонкий",
