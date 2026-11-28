@@ -92,8 +92,8 @@ export function MusicPanel({ onBack }: MusicPanelProps) {
 
   return (
     <ScreenLayout
-      title="Soundtrack"
-      subtitle="Albums & playlists"
+      title={t('music.soundtrack')}
+      subtitle={t('music.albumsPlaylists')}
       onBack={onBack}
     >
       <div
@@ -183,15 +183,15 @@ export function MusicPanel({ onBack }: MusicPanelProps) {
 
           {player.lastImport && (
             <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="mb-5 flex items-start justify-between gap-3 border border-primary/30 bg-primary/5 px-3 py-2 text-xs leading-relaxed text-muted-foreground" role="status" data-testid="text-import-report">
-              <p><span className="font-bold uppercase tracking-widest text-primary">Import complete: </span>{player.lastImport.added} added{player.lastImport.duplicates ? `, ${player.lastImport.duplicates} duplicate${player.lastImport.duplicates === 1 ? '' : 's'} skipped` : ''}{player.lastImport.rejected ? `, ${player.lastImport.rejected} unsupported skipped` : ''}.</p>
-              <button type="button" onClick={player.dismissImportReport} className="shrink-0 text-muted-foreground hover:text-white" aria-label="Dismiss import report"><X className="h-4 w-4" /></button>
+              <p><span className="font-bold uppercase tracking-widest text-primary">{t('music.importComplete')} </span>{player.lastImport.added} added{player.lastImport.duplicates ? `, ${player.lastImport.duplicates} duplicate${player.lastImport.duplicates === 1 ? '' : 's'} skipped` : ''}{player.lastImport.rejected ? `, ${player.lastImport.rejected} unsupported skipped` : ''}.</p>
+              <button type="button" onClick={player.dismissImportReport} className="shrink-0 text-muted-foreground hover:text-white" aria-label={t('music.dismissImportReport')}><X className="h-4 w-4" /></button>
             </motion.div>
           )}
 
           <div className="mb-5 border-l-2 border-primary/70 bg-primary/5 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
-            <span className="font-bold uppercase tracking-widest text-primary">iPhone tip: </span>
-            If <span className="font-semibold text-white">Add Tracks</span> does not show a BandLab export in Recents, choose{' '}
-            <span className="font-semibold text-white">Browse Files</span>, open its iCloud Drive folder, and tap the cloud icon first if the song has not downloaded yet.
+            <span className="font-bold uppercase tracking-widest text-primary">{t('music.iphoneTip')} </span>
+            If <span className="font-semibold text-white">{t('music.addTracks')}</span> does not show a BandLab export in Recents, choose{' '}
+            <span className="font-semibold text-white">{t('music.browseFiles')}</span>, open its iCloud Drive folder, and tap the cloud icon first if the song has not downloaded yet.
           </div>
 
           {linkOpen && (
@@ -208,7 +208,7 @@ export function MusicPanel({ onBack }: MusicPanelProps) {
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') void submitLink();
                   }}
-                  placeholder="Paste a file, Spotify, YouTube, SoundCloud, or BandLab link"
+                  placeholder={t('music.pasteAFileSpotifyYoutube')}
                   autoFocus
                   className="w-full border border-border bg-black px-3 py-2 text-sm text-white outline-none focus:border-primary"
                   data-testid="input-track-link"
@@ -235,7 +235,7 @@ export function MusicPanel({ onBack }: MusicPanelProps) {
                 <p id="main-soundtrack-title" className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-primary">
                   <Disc3 className="h-4 w-4" /> Main game soundtrack
                 </p>
-                <p className="mt-1 text-sm font-semibold text-white">Lokifed — Take 1</p>
+                <p className="mt-1 text-sm font-semibold text-white">{t('music.lokifedTake1')}</p>
                 <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground">
                   Tracks release in album order as you finish run objectives. Your own local files and playlists stay separate.
                 </p>
@@ -284,7 +284,7 @@ export function MusicPanel({ onBack }: MusicPanelProps) {
           <section className="mb-5 border border-border bg-card/50 p-4" aria-labelledby="local-soundtrack-title">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p id="local-soundtrack-title" className="text-xs font-bold uppercase tracking-[0.2em] text-white">Local game mix</p>
+                <p id="local-soundtrack-title" className="text-xs font-bold uppercase tracking-[0.2em] text-white">{t('music.localGameMix')}</p>
                 <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground">
                   Your imported files score the run and power beat reactions. They are stored only in this browser on this device—never uploaded or shared.
                 </p>
@@ -301,7 +301,7 @@ export function MusicPanel({ onBack }: MusicPanelProps) {
               </div>
             </div>
             <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground/80">
-              Clearing browser/site data also clears this library. Use <span className="font-semibold text-white">Clear local library</span> when you want to free space.
+              Clearing browser/site data also clears this library. Use <span className="font-semibold text-white">{t('music.clearLocalLibrary')}</span> when you want to free space.
             </p>
           </section>
 
@@ -309,7 +309,7 @@ export function MusicPanel({ onBack }: MusicPanelProps) {
             <section className="mb-6 border border-primary/35 bg-card/70 p-4" aria-labelledby="streaming-shelf-title">
               <div className="mb-3 flex items-start justify-between gap-4">
                 <div>
-                  <p id="streaming-shelf-title" className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Streaming shelf</p>
+                  <p id="streaming-shelf-title" className="text-xs font-bold uppercase tracking-[0.2em] text-primary">{t('music.streamingShelf')}</p>
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                     Official service players. They do not power game beat reactions and follow each service&apos;s playback rules.
                   </p>
@@ -328,7 +328,7 @@ export function MusicPanel({ onBack }: MusicPanelProps) {
                           rel="noreferrer"
                           className="p-1.5 text-muted-foreground transition-colors hover:text-primary"
                           aria-label={`Open this ${embed.service} link`}
-                          title="Open source"
+                          title={t('music.openSource')}
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
                         </a>
@@ -337,7 +337,7 @@ export function MusicPanel({ onBack }: MusicPanelProps) {
                           onClick={() => player.removeStreamingEmbed(embed.id)}
                           className="p-1.5 text-muted-foreground transition-colors hover:text-destructive"
                           aria-label={`Remove this ${embed.service} link`}
-                          title="Remove from streaming shelf"
+                          title={t('music.removeFromStreamingShelf')}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -354,9 +354,9 @@ export function MusicPanel({ onBack }: MusicPanelProps) {
                       />
                     ) : (
                       <div className="flex min-h-[152px] flex-col items-start justify-center gap-2 p-4 text-sm text-muted-foreground">
-                        <p className="font-semibold text-white">BandLab source saved</p>
-                        <p className="max-w-sm text-xs leading-relaxed">Open it in BandLab to listen, download your own export, or return with a direct media file. A verified official BandLab embed is not wired yet.</p>
-                        <a href={embed.sourceUrl} target="_blank" rel="noreferrer" className="text-xs font-bold uppercase tracking-widest text-primary hover:text-white">Open BandLab</a>
+                        <p className="font-semibold text-white">{t('music.bandlabSourceSaved')}</p>
+                        <p className="max-w-sm text-xs leading-relaxed">{t('music.openItInBandlabTo')}</p>
+                        <a href={embed.sourceUrl} target="_blank" rel="noreferrer" className="text-xs font-bold uppercase tracking-widest text-primary hover:text-white">{t('music.openBandlab')}</a>
                       </div>
                     )}
                   </article>
@@ -459,7 +459,7 @@ export function MusicPanel({ onBack }: MusicPanelProps) {
                   if (e.key === 'Enter') finishNewPlaylist();
                   if (e.key === 'Escape') setNewPlaylistDraft(null);
                 }}
-                placeholder="Playlist name"
+                placeholder={t('music.playlistName')}
                 className="w-32 border border-primary bg-black px-2 py-1.5 text-xs font-bold uppercase tracking-widest text-white outline-none"
                 data-testid="input-new-playlist"
               />
@@ -587,7 +587,7 @@ export function MusicPanel({ onBack }: MusicPanelProps) {
                             type="button"
                             onClick={() => void player.convertTrackToMp3(track.id)}
                             className="p-2 text-muted-foreground opacity-0 transition-all group-hover:opacity-100 hover:text-primary"
-                            title="Convert to MP3"
+                            title={t('music.convertToMp3')}
                             aria-label={`Convert ${track.title} to MP3`}
                             data-testid={`button-convert-${track.id}`}
                           >
@@ -624,7 +624,7 @@ export function MusicPanel({ onBack }: MusicPanelProps) {
                           type="button"
                           onClick={() => player.removeFromPlaylist(player.activePlaylist!.id, track.id)}
                           className="text-muted-foreground hover:text-destructive p-2 opacity-0 group-hover:opacity-100 transition-all shrink-0"
-                          aria-label="Remove from playlist"
+                          aria-label={t('music.removeFromPlaylist')}
                           data-testid={`button-remove-from-playlist-${track.id}`}
                         >
                           <X className="w-4 h-4" />
@@ -634,7 +634,7 @@ export function MusicPanel({ onBack }: MusicPanelProps) {
                           type="button"
                           onClick={() => player.removeTrack(track.id)}
                           className="text-muted-foreground hover:text-destructive p-2 opacity-0 group-hover:opacity-100 transition-all shrink-0"
-                          aria-label="Remove track"
+                          aria-label={t('music.removeTrack')}
                           data-testid={`button-remove-${track.id}`}
                         >
                           <Trash2 className="w-4 h-4" />
@@ -678,7 +678,7 @@ export function MusicPanel({ onBack }: MusicPanelProps) {
                   value={player.progressSec}
                   onChange={(e) => player.seek(Number(e.target.value))}
                   className="w-full h-2 bg-black appearance-none cursor-pointer accent-primary border border-border/50 focus:outline-none"
-                  aria-label="Seek"
+                  aria-label={t('music.seek')}
                   data-testid="input-seek"
                 />
               </div>
@@ -717,8 +717,8 @@ export function MusicPanel({ onBack }: MusicPanelProps) {
               {/* Optional advanced playback controls */}
               <details className="group border-t border-border/50 pt-4" data-testid="music-advanced-controls">
                 <summary className="cursor-pointer list-none text-center font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground transition-colors hover:text-primary">
-                  <span className="group-open:hidden">Show advanced controls</span>
-                  <span className="hidden group-open:inline">Hide advanced controls</span>
+                  <span className="group-open:hidden">{t('music.showAdvancedControls')}</span>
+                  <span className="hidden group-open:inline">{t('music.hideAdvancedControls')}</span>
                 </summary>
                 <div className="mt-4 flex items-center justify-between gap-4 border-t border-border/30 pt-4">
                   <div className="flex gap-2">
@@ -727,7 +727,7 @@ export function MusicPanel({ onBack }: MusicPanelProps) {
                     onClick={player.toggleShuffle}
                     className={`p-2 transition-colors ${player.shuffle ? 'text-primary' : 'text-muted-foreground hover:text-white'}`}
                     data-testid="button-shuffle"
-                    title="Shuffle"
+                    title={t('music.shuffle')}
                   >
                     <Shuffle className="w-4 h-4" />
                   </button>
@@ -760,14 +760,14 @@ export function MusicPanel({ onBack }: MusicPanelProps) {
                       value={player.muted ? 0 : player.volume}
                       onChange={(e) => player.setVolume(Number(e.target.value))}
                       className="w-full h-1 bg-black appearance-none cursor-pointer accent-primary focus:outline-none"
-                      aria-label="Volume"
+                      aria-label={t('music.volume')}
                       data-testid="input-volume"
                     />
                   </div>
                 </div>
 
                 <div className="mt-3 flex items-center justify-between border-t border-border/20 pt-3">
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Start on first tap</span>
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">{t('music.startOnFirstTap')}</span>
                   <button
                     type="button"
                     onClick={() => player.setAutoStart(!player.autoStart)}
@@ -782,7 +782,7 @@ export function MusicPanel({ onBack }: MusicPanelProps) {
                 </div>
 
                 <div className="mt-3 flex items-center justify-between border-t border-border/20 pt-3">
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Speed</span>
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">{t('music.speed')}</span>
                   <div className="flex items-center gap-1">
                     {[0.75, 1.0, 1.25, 1.5].map((rate) => (
                       <button
