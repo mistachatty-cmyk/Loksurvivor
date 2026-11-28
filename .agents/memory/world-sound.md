@@ -1,11 +1,11 @@
-# World sound in runs (2026-11-28, v0.43.18)
+# World sound in runs (2026-11-28, v0.43.22)
 
 Why: Eric said runs sounded "dark, dank, nothing" whenever music was off. Only combat blips existed;
 the hideout had an optional room bed but runs had no ambience, footsteps or enemy voices.
 Loks Queens N Kings already had layered hits, a wind/bird/bell bed and surface footsteps
 (`apps/v2/audio/ambience.ts`, `sfx.ts`), so this brings 616 up to parity and past it.
 
-UPDATE 2026-11-28 (v0.43.19): the engine moved to the shared package `packages/lok-sound` (`@lok/sound`):
+UPDATE 2026-11-28 (v0.43.23): the engine moved to the shared package `packages/lok-sound` (`@lok/sound`):
 tokens, world styles, pure planner, engine. `src/game/audio/worldSound.ts` is gone; 616 keeps only its content
 (`worldSoundPlan.ts`: area -> soundscape, enemy -> voice, VOICE_DIGITIZE) and the director. 616 uses the
 `digital-dystopia` style: no crowds or traffic (few people left), data wind, grid hum, patrol drones, a PA
@@ -17,7 +17,7 @@ Bugs caught by offline render + spectrogram: tremolo was ADDED to envelopes (gro
 modulation must scale through its own gain node; crushing quiet signals makes loud steps -- drive in, restore out.
 Also shipped: Next map offer on RunSummary (`data/nextMap.ts`, toggle `survivor616.offerNextMap`).
 Practices for new games: `docs/LOK_GAME_STARTER.md`.
-UPDATE v0.43.20: hideout ambience (`audio/ambience.ts`) is now a thin adapter over `@lok/sound` (same
+UPDATE v0.43.24: hideout ambience (`audio/ambience.ts`) is now a thin adapter over `@lok/sound` (same
 `startHideoutAmbience` contract; ticks itself every 200 ms; night from the real clock). Room content in
 `hideoutSoundPlan.ts`. Package gained `melody` (plays only while no music, to avoid key clashes) and a
 two-stage bed high-pass.

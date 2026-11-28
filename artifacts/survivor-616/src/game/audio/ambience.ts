@@ -1,6 +1,6 @@
 /**
  * Hideout room ambience -- optional (off unless `meta.hideoutAmbienceEnabled`),
- * procedural, asset-free, and since 0.43.20 built on the shared Lok sound
+ * procedural, asset-free, and since 0.43.24 built on the shared Lok sound
  * design system (`@lok/sound`), the same engine as world sound in runs, so the
  * hideout and the streets sound like one world. Room content lives in
  * `hideoutSoundPlan.ts`.

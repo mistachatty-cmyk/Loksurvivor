@@ -98,7 +98,7 @@ Everything done to this standard, across the whole app, kept in one place.
 - 2026-11-28, Survivor 616: hideout room sound moved onto `@lok/sound` (rooms as places in the dead city,
   weather overlays, music-box line that steps aside when music plays, real-clock night); the bed's low cut is
   now two-stage for every game.
-- 2026-11-28, Survivor 616 (v0.43.21): haptics v2 from the shared SDK (categories, phone/controller/impulse
+- 2026-11-28, Survivor 616 (v0.43.25): haptics v2 from the shared SDK (categories, phone/controller/impulse
   triggers, authored rumble, iPhone Taptic fallback) fed from every SFX cue; bass shake in runs (Amount and
   Threshold); music backdrop behind every menu screen (four scenes, on by default, theme-coloured), also in the
   ecosystem component library (`components/music-backdrop`).

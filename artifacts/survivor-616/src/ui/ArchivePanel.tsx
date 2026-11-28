@@ -2,6 +2,7 @@
  * Archive: rescued crew, discovered locations, and everything still locked.
  * Owned by the design pass -- keep the export name and props stable.
  */
+import { useT } from '@/lib/i18n';
 import { useLokEconomy } from '@/state/lokEconomyStore';
 import { useCloudSyncStatus } from '@/state/cloudSyncStore';
 import { ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES, type AchievementCategory } from '@/game/data/achievements';
@@ -76,6 +77,7 @@ const CLOUD_LABEL: Record<ReturnType<typeof useCloudSyncStatus>, string> = {
 };
 
 export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpdateVersion }: ArchivePanelProps) {
+  const t = useT();
   const { meta, resetProgress, claimAchievement, importVisitingLokCard, buyLokPetCardPack } = useMeta();
   const isListView = meta.uiDensity === 'list';
   const { earn: earnLokTokens, balance: lokBalance, rank: lokRank } = useLokEconomy();
@@ -290,8 +292,8 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
 
   return (
     <ScreenLayout 
-      title="Archive" 
-      subtitle="Records & Secrets"
+      title={t('archive.archive')} 
+      subtitle={t('archive.recordsSecrets')}
       onBack={onBack}
       action={
         <button
@@ -350,7 +352,7 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
           <div className="mb-6 flex items-center gap-3 border-b border-border pb-2">
             <Scroll className="h-5 w-5 text-primary" />
             <div>
-              <h2 className="text-2xl font-black uppercase tracking-tight text-white">Chronicles of Sector 616</h2>
+              <h2 className="text-2xl font-black uppercase tracking-tight text-white">{t('archive.chroniclesOfSector616')}</h2>
               <p className="text-[10px] uppercase tracking-widest text-muted-foreground">ARCHON-616 Intel, Soul Siphon Protocols & The Incursion Resistance</p>
             </div>
             <span className="ml-auto font-mono text-sm font-bold text-muted-foreground">
@@ -417,14 +419,14 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
           <div className="mb-6 flex items-center gap-3 border-b border-border pb-2">
             <Trophy className="h-5 w-5 text-yellow-300" />
             <div>
-              <h2 className="text-2xl font-black uppercase tracking-tight text-white">Achievements</h2>
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Lifetime milestones, tallied automatically</p>
+              <h2 className="text-2xl font-black uppercase tracking-tight text-white">{t('archive.achievements')}</h2>
+              <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{t('archive.lifetimeMilestonesTalliedAutomatically')}</p>
             </div>
             <span className="ml-auto font-mono text-sm font-bold text-muted-foreground">
               {completedAchievementCount} / {ACHIEVEMENTS.length}
             </span>
           </div>
-          <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label="Achievement category" data-testid="achievement-filters">
+          <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label={t('archive.achievementCategory')} data-testid="achievement-filters">
             {([{ id: 'all', label: 'All' }, ...ACHIEVEMENT_CATEGORIES] as Array<{ id: AchievementCategory | 'all'; label: string }>).map((cat) => (
               <button
                 key={cat.id}
@@ -506,7 +508,7 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
           <div className="mb-6 flex items-center gap-3 border-b border-border pb-2">
             <CreditCard className="h-5 w-5 text-sky-300" />
             <div>
-              <h2 className="text-2xl font-black uppercase tracking-tight text-white">Card Binder</h2>
+              <h2 className="text-2xl font-black uppercase tracking-tight text-white">{t('archive.cardBinder')}</h2>
               <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
                 Every operative, bestiary entry, crew member and LokPet as a portable Lok Ecosystem card
               </p>
@@ -518,7 +520,7 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
           <section className="mb-6 border border-sky-300/35 bg-sky-300/5 p-4" aria-labelledby="lokpet-card-shop-heading" data-testid="section-lokpet-card-shop">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 id="lokpet-card-shop-heading" className="font-black uppercase text-sky-100">Lock Pack Counter</h3>
+                <h3 id="lokpet-card-shop-heading" className="font-black uppercase text-sky-100">{t('archive.lockPackCounter')}</h3>
                 <p className="text-xs text-muted-foreground">LokPack shortcut · two stackable passive LokPet cards. Visit the hideout counter for every pack type and your deck; companion DigiScope records live in the LokPet Shop.</p>
                 <p className="mt-1 font-mono text-[9px] uppercase tracking-wider text-sky-200">Earn {BASE_CARD_CREDITS_PER_LOOT_BOX} Card Credits per blue box. Collector ranks earn more.</p>
               </div>
@@ -549,8 +551,8 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
           <div className="mb-6 flex items-center gap-3 border-b border-border pb-2">
             <Sparkles className="h-5 w-5 text-pink-300" />
             <div>
-              <h2 className="text-2xl font-black uppercase tracking-tight text-white">LokPet Catalog</h2>
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Temporary companions, permanent discoveries</p>
+              <h2 className="text-2xl font-black uppercase tracking-tight text-white">{t('archive.lokpetCatalog')}</h2>
+              <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{t('archive.temporaryCompanionsPermanentDiscoveries')}</p>
             </div>
             <span className="ml-auto font-mono text-sm font-bold text-muted-foreground">
               {catalogByVariant.size} / {LOKPET_VARIANTS.length}
@@ -594,7 +596,7 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
                     <div className="mt-4 space-y-3 border-t border-white/10 pt-3">
                       <p className="text-xs leading-relaxed text-muted-foreground">{variant.description}</p>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="mr-1 text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Rarity</span>
+                        <span className="mr-1 text-[9px] font-bold uppercase tracking-widest text-muted-foreground">{t('archive.rarity')}</span>
                         {entry.rarities.map((rarity) => (
                           <span
                             key={rarity}
@@ -606,7 +608,7 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
                         ))}
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="mr-1 text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Traits</span>
+                        <span className="mr-1 text-[9px] font-bold uppercase tracking-widest text-muted-foreground">{t('archive.traits')}</span>
                         {entry.traits.map((trait) => (
                           <span
                             key={`${trait.attackKind}:${trait.element}`}
@@ -618,8 +620,8 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
                           </span>
                         ))}
                       </div>
-                      <div className="flex items-center gap-1.5" title="Recorded palette">
-                        <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Palette</span>
+                      <div className="flex items-center gap-1.5" title={t('archive.recordedPalette')}>
+                        <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">{t('archive.palette')}</span>
                         {[variant.palette.body, variant.palette.bodyDark, variant.palette.accent, variant.palette.glow].map((color) => (
                           <span key={color} className="h-3 w-3 border border-white/20" style={{ backgroundColor: color }} />
                         ))}
@@ -647,7 +649,7 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
             <div className="flex items-start gap-3">
               <History className="mt-0.5 h-5 w-5 shrink-0 text-pink-300" />
               <div>
-                <h2 className="text-sm font-black uppercase tracking-widest text-white">Discovery history</h2>
+                <h2 className="text-sm font-black uppercase tracking-widest text-white">{t('archive.discoveryHistory')}</h2>
                 <p className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">
                   {meta.lokPetHistory.length > 0
                     ? `${meta.lokPetHistory.length} run${meta.lokPetHistory.length === 1 ? '' : 's'} logged · first sightings and new intel`
@@ -671,8 +673,8 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
             <div className="mt-3 space-y-3" data-testid="lokpet-history-list">
               {meta.lokPetHistory.length === 0 ? (
                 <div className="border border-dashed border-white/15 bg-black/20 p-5 text-center">
-                  <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">No echoes logged yet</p>
-                  <p className="mt-1 text-xs text-muted-foreground/70">Generated LokPets will appear here after the run ends.</p>
+                  <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{t('archive.noEchoesLoggedYet')}</p>
+                  <p className="mt-1 text-xs text-muted-foreground/70">{t('archive.generatedLokpetsWillAppearHere')}</p>
                 </div>
               ) : (
                 meta.lokPetHistory.map((run) => (
@@ -713,7 +715,7 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
                             </div>
                             <div className="mt-2 flex flex-wrap gap-1.5">
                               {discovery.newVariant && (
-                                <span className="border border-pink-300/40 bg-pink-300/10 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-pink-100">Variant logged</span>
+                                <span className="border border-pink-300/40 bg-pink-300/10 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-pink-100">{t('archive.variantLogged')}</span>
                               )}
                               {discovery.newRarities.map((rarity) => (
                                 <span key={rarity} className="border border-white/10 bg-black/30 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider" style={{ color: LOKPET_RARITY_COLORS[rarity] }}>
@@ -725,7 +727,7 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
                                   New trait: {trait.label}
                                 </span>
                               ))}
-                              {!hasNewData && <span className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">No duplicate discovery</span>}
+                              {!hasNewData && <span className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">{t('archive.noDuplicateDiscovery')}</span>}
                             </div>
                           </div>
                         );
@@ -748,8 +750,8 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
           <div className="mb-6 flex items-center gap-3 border-b border-border pb-2">
             <Globe className="h-5 w-5 text-sky-300" />
             <div>
-              <h2 className="text-2xl font-black uppercase tracking-tight text-white">LOK Universe Exchange</h2>
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Cosmetic collection identity, shared with the rest of G-Six</p>
+              <h2 className="text-2xl font-black uppercase tracking-tight text-white">{t('archive.lokUniverseExchange')}</h2>
+              <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{t('archive.cosmeticCollectionIdentitySharedWith')}</p>
             </div>
             <span className="ml-auto font-mono text-sm font-bold text-muted-foreground">{meta.visitingLokCards.length} visiting</span>
           </div>
@@ -766,15 +768,15 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
               <p className="mt-1 font-mono text-sm font-bold text-white">
                 {lokBalance === null ? 'Sign in to earn' : `${lokBalance}${lokRank?.label ? ` · ${lokRank.label}` : ''}`}
               </p>
-              <p className="mt-1 text-[10px] text-muted-foreground">Exchanging cards and claiming achievements earns them.</p>
+              <p className="mt-1 text-[10px] text-muted-foreground">{t('archive.exchangingCardsAndClaimingAchievements')}</p>
             </div>
             <div className="border border-border bg-card p-3">
-              <p className="text-[9px] font-black uppercase tracking-widest text-sky-300">Cloud save</p>
+              <p className="text-[9px] font-black uppercase tracking-widest text-sky-300">{t('archive.cloudSave')}</p>
               <p className="mt-1 font-mono text-sm font-bold text-white">{CLOUD_LABEL[cloudSyncStatus]}</p>
-              <p className="mt-1 text-[10px] text-muted-foreground">Visiting cards travel with your save across devices.</p>
+              <p className="mt-1 text-[10px] text-muted-foreground">{t('archive.visitingCardsTravelWithYour')}</p>
             </div>
             <div className="border border-border bg-card p-3">
-              <p className="text-[9px] font-black uppercase tracking-widest text-emerald-300">Collection</p>
+              <p className="text-[9px] font-black uppercase tracking-widest text-emerald-300">{t('archive.collection')}</p>
               <p className="mt-1 font-mono text-sm font-bold text-white">
                 {meta.savedLokPets.length} kennel · {meta.visitingLokCards.length} visiting
               </p>
@@ -784,9 +786,9 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
 
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="border border-border bg-card p-4">
-              <p className="mb-3 text-[10px] font-black uppercase tracking-widest text-white">Send a companion out</p>
+              <p className="mb-3 text-[10px] font-black uppercase tracking-widest text-white">{t('archive.sendACompanionOut')}</p>
               {meta.savedLokPets.length === 0 ? (
-                <p className="text-xs italic text-muted-foreground/70">Capture a companion from a blue loot box first.</p>
+                <p className="text-xs italic text-muted-foreground/70">{t('archive.captureACompanionFromA')}</p>
               ) : (
                 <>
                   <select
@@ -795,7 +797,7 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
                     onChange={(event) => { setExchangePetId(event.target.value); setExchangeOutput(''); }}
                     className="w-full border border-border bg-black/30 px-2 py-2 text-xs text-white"
                   >
-                    <option value="">Choose a kennel companion…</option>
+                    <option value="">{t('archive.chooseAKennelCompanion')}</option>
                     {meta.savedLokPets.map((pet) => (
                       <option key={pet.id} value={pet.id}>{pet.roll.name} · {pet.roll.rarityLabel}</option>
                     ))}
@@ -830,11 +832,11 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
             </div>
 
             <div className="border border-border bg-card p-4">
-              <p className="mb-3 text-[10px] font-black uppercase tracking-widest text-white">Bring one in</p>
+              <p className="mb-3 text-[10px] font-black uppercase tracking-widest text-white">{t('archive.bringOneIn')}</p>
               <textarea
                 value={importInput}
                 onChange={(event) => setImportInput(event.target.value)}
-                placeholder="Paste a LOK card export here…"
+                placeholder={t('archive.pasteALokCardExport')}
                 className="h-32 w-full border border-border bg-black/40 p-2 font-mono text-[10px] text-white/80"
               />
               <button
@@ -855,9 +857,9 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
           )}
 
           <div className="mt-6 border-t border-border pt-4">
-            <p className="mb-3 text-[10px] font-black uppercase tracking-widest text-white">Visiting cards</p>
+            <p className="mb-3 text-[10px] font-black uppercase tracking-widest text-white">{t('archive.visitingCards')}</p>
             {meta.visitingLokCards.length === 0 ? (
-              <p className="text-xs italic text-muted-foreground/70">No visiting cards yet. Import one from another LOK game above.</p>
+              <p className="text-xs italic text-muted-foreground/70">{t('archive.noVisitingCardsYetImport')}</p>
             ) : (
               <div className={`grid gap-3 ${isListView ? 'grid-cols-1' : 'sm:grid-cols-2 xl:grid-cols-3'}`}>
                 {meta.visitingLokCards.map((card) => (
@@ -885,15 +887,15 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
           <div className="mb-6 flex items-center gap-3 border-b border-border pb-2">
             <TrendingUp className="h-5 w-5 text-sky-300" />
             <div>
-              <h2 className="text-2xl font-black uppercase tracking-tight text-white">All-Time Stats</h2>
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Everything you've done, across every run, forever</p>
+              <h2 className="text-2xl font-black uppercase tracking-tight text-white">{t('archive.alltimeStats')}</h2>
+              <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{t('archive.everythingYouveDoneAcrossEvery')}</p>
             </div>
           </div>
 
           <div className="mb-6 border border-l-4 border-border border-l-sky-300 bg-card p-5" data-testid="card-player-level">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-sky-300">Player Level</p>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-sky-300">{t('archive.playerLevel')}</p>
                 <p className="text-3xl font-black text-white">
                   <AnimatedNumber value={playerLevel.level} data-testid="text-archive-player-level" />
                 </p>
@@ -951,8 +953,8 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
           <div className="mb-6 flex items-center gap-3 border-b border-border pb-2">
             <Award className="h-5 w-5 text-sky-300" />
             <div>
-              <h2 className="text-2xl font-black uppercase tracking-tight text-white">Mastery</h2>
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Every operative's own persistent level, from playing them specifically</p>
+              <h2 className="text-2xl font-black uppercase tracking-tight text-white">{t('archive.mastery')}</h2>
+              <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{t('archive.everyOperativesOwnPersistentLevel')}</p>
             </div>
           </div>
 
@@ -1000,7 +1002,7 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
           <div className="mb-6 flex items-center gap-3 border-b border-border pb-2">
             <Megaphone className="h-5 w-5 text-cyan-300" />
             <div>
-              <h2 className="text-2xl font-black uppercase tracking-tight text-white">Updates</h2>
+              <h2 className="text-2xl font-black uppercase tracking-tight text-white">{t('archive.updates')}</h2>
               <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
                 {CHANGELOG.length} updates and counting, straight from {updatesCredit}
               </p>

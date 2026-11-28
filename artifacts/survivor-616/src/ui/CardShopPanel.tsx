@@ -1,4 +1,5 @@
 import { ViewportOverlay } from './ViewportOverlay';
+import { useT } from '@/lib/i18n';
 import { SupporterBar } from './SupporterBar';
 import { GameIcon, RankMarks } from './GameIcon';
 import { LokWalletStrip } from './LokWalletStrip';
@@ -89,6 +90,7 @@ const SHOP_TABS: { id: ShopTab; label: string; icon: typeof PackageOpen }[] = [
 ];
 
 export function CardShopPanel({ onBack, initialTab, onSignIn }: { onBack: () => void; initialTab?: ShopTab; onSignIn?: () => void }) {
+  const t = useT();
   const {
     meta,
     buyCardPack,
@@ -331,8 +333,8 @@ export function CardShopPanel({ onBack, initialTab, onSignIn }: { onBack: () => 
         {effects.packDropBonus > 0 && (
           <span>Pack odds +{(effects.packDropBonus * 100).toFixed(2)}%</span>
         )}
-        {effects.allElementLokPets && <span>All-element cycle</span>}
-        {!meta.activePassiveCardIds.length && <span>No passive cards equipped yet.</span>}
+        {effects.allElementLokPets && <span>{t('cardShop.allelementCycle')}</span>}
+        {!meta.activePassiveCardIds.length && <span>{t('cardShop.noPassiveCardsEquippedYet')}</span>}
       </div>
       <div className="mt-4 grid gap-2 md:grid-cols-2 xl:grid-cols-3">
         {PASSIVE_CARDS.map((card) => {
@@ -515,7 +517,7 @@ export function CardShopPanel({ onBack, initialTab, onSignIn }: { onBack: () => 
       <div className="mb-5 flex items-center justify-between border-b border-white/10 pb-3">
         <div className="flex items-center gap-2">
           <PackageOpen className="h-5 w-5 text-fuchsia-200" />
-          <h2 className="font-black uppercase text-white">Lock Deck Binder</h2>
+          <h2 className="font-black uppercase text-white">{t('cardShop.lockDeckBinder')}</h2>
         </div>
         <span className="font-mono text-xs text-white/55">
           {CARD_MANIFESTS.filter((card) => isCardOwned(card, meta)).length}/{CARD_MANIFESTS.length} subjects ·{' '}
@@ -527,7 +529,7 @@ export function CardShopPanel({ onBack, initialTab, onSignIn }: { onBack: () => 
   );
 
   return (
-    <ScreenLayout title="Lock Pack Counter" subtitle="The Neon Sleeve · Hideout location" onBack={onBack}>
+    <ScreenLayout title={t('cardShop.lockPackCounter')} subtitle={t('cardShop.theNeonSleeveHideoutLocation')} onBack={onBack}>
       <SupporterBar variant="inline" />
       <LokWalletStrip onSignIn={onSignIn} />
       {/* Hero Banner with Card Credits & Action buttons */}
@@ -541,7 +543,7 @@ export function CardShopPanel({ onBack, initialTab, onSignIn }: { onBack: () => 
               <Sparkles className="h-4 w-4" />
               Card shop · Cyber Deck & Collector Arena
             </p>
-            <h2 className="mt-3 text-3xl font-black uppercase text-white">Lock Pack Bar</h2>
+            <h2 className="mt-3 text-3xl font-black uppercase text-white">{t('cardShop.lockPackBar')}</h2>
             <p className="mt-2 max-w-2xl text-sm text-white/65">
               Trading Cards feature authentic 3D holographic foil physics, multi-element & hybrid fighting style affinities, and tactical battle deck compatibility.
             </p>
@@ -636,7 +638,7 @@ export function CardShopPanel({ onBack, initialTab, onSignIn }: { onBack: () => 
         {collectorMastery.nextRank && (
           <div className="mt-3">
             <div className="flex justify-between font-mono text-[8px] uppercase tracking-wider text-white/40 mb-1">
-              <span>Tier Progress</span>
+              <span>{t('cardShop.tierProgress')}</span>
               <span>{collectorMastery.progressPercent}%</span>
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
@@ -706,7 +708,7 @@ export function CardShopPanel({ onBack, initialTab, onSignIn }: { onBack: () => 
         data-testid="section-pack-auto-open"
       >
         <div>
-          <p className="font-display text-sm font-black uppercase text-white">Auto-open packs</p>
+          <p className="font-display text-sm font-black uppercase text-white">{t('cardShop.autoopenPacks')}</p>
           <p className="mt-1 text-[10px] uppercase tracking-widest text-white/45">
             {meta.autoOpenPacksEnabled
               ? 'Bought and found packs rip open instantly.'
@@ -736,7 +738,7 @@ export function CardShopPanel({ onBack, initialTab, onSignIn }: { onBack: () => 
         <section className="mb-8 border border-sky-300/30 bg-sky-300/[.04] p-4" data-testid="section-pack-storage">
           <div className="mb-3 flex items-center gap-2">
             <Package className="h-4 w-4 text-sky-200" />
-            <p className="font-display text-sm font-black uppercase text-white">Sealed Packs in Storage</p>
+            <p className="font-display text-sm font-black uppercase text-white">{t('cardShop.sealedPacksInStorage')}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {(Object.entries(meta.unopenedCardPacks) as [CardPackId, number][])
@@ -954,50 +956,50 @@ export function CardShopPanel({ onBack, initialTab, onSignIn }: { onBack: () => 
                 </select>
 
                 <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[9px] font-mono border-t border-white/10 pt-2 text-white/70">
-                  <span>Cards / Pull: <strong className="text-white">{selectedPackDef.cards}</strong></span>
-                  <span>Target Pool: <strong className="text-cyan-300 uppercase">{selectedPackDef.pool}</strong></span>
-                  <span>Rarity Boost: <strong className="text-amber-300">+{Math.round(selectedPackDef.rarityBoost * 100)}%</strong></span>
-                  <span>Standard Cost: <strong className="text-white">{selectedPackDef.cost} CC</strong></span>
+                  <span>{t('cardShop.cardsPull')} <strong className="text-white">{selectedPackDef.cards}</strong></span>
+                  <span>{t('cardShop.targetPool')} <strong className="text-cyan-300 uppercase">{selectedPackDef.pool}</strong></span>
+                  <span>{t('cardShop.rarityBoost')} <strong className="text-amber-300">+{Math.round(selectedPackDef.rarityBoost * 100)}%</strong></span>
+                  <span>{t('cardShop.standardCost')} <strong className="text-white">{selectedPackDef.cost} CC</strong></span>
                 </div>
               </div>
 
               {/* Probabilities Tables */}
               <div className="mt-4 grid gap-3 sm:grid-cols-2 font-mono text-[9px]">
                 <div className="border border-white/10 bg-white/[.02] p-3">
-                  <p className="font-bold uppercase text-white/50 mb-2">Subject Rarity Odds:</p>
+                  <p className="font-bold uppercase text-white/50 mb-2">{t('cardShop.subjectRarityOdds')}</p>
                   <div className="space-y-1">
                     <div className="flex justify-between border-b border-white/5 py-0.5">
-                      <span className="text-slate-300">Common <RankMarks rank={1} /></span>
+                      <span className="text-slate-300">{t('cardShop.common')} <RankMarks rank={1} /></span>
                       <span className="font-bold text-white">{Math.max(10, Math.round((0.58 - selectedPackDef.rarityBoost) * 100))}%</span>
                     </div>
                     <div className="flex justify-between border-b border-white/5 py-0.5">
-                      <span className="text-emerald-300">Uncommon <RankMarks rank={2} /></span>
+                      <span className="text-emerald-300">{t('cardShop.uncommon')} <RankMarks rank={2} /></span>
                       <span className="font-bold text-white">26%</span>
                     </div>
                     <div className="flex justify-between border-b border-white/5 py-0.5">
-                      <span className="text-sky-300">Rare <RankMarks rank={3} /></span>
+                      <span className="text-sky-300">{t('cardShop.rare')} <RankMarks rank={3} /></span>
                       <span className="font-bold text-white">{Math.round((0.105 + selectedPackDef.rarityBoost * 0.4) * 100)}%</span>
                     </div>
                     <div className="flex justify-between border-b border-white/5 py-0.5">
-                      <span className="text-purple-300">Epic <RankMarks rank={4} /></span>
+                      <span className="text-purple-300">{t('cardShop.epic')} <RankMarks rank={4} /></span>
                       <span className="font-bold text-white">{Math.round((0.042 + selectedPackDef.rarityBoost * 0.3) * 100)}%</span>
                     </div>
                     <div className="flex justify-between border-b border-white/5 py-0.5">
-                      <span className="text-amber-300">Legendary <RankMarks rank={5} /></span>
+                      <span className="text-amber-300">{t('cardShop.legendary')} <RankMarks rank={5} /></span>
                       <span className="font-bold text-white">{Math.round((0.01 + selectedPackDef.rarityBoost * 0.2) * 100)}%</span>
                     </div>
                     <div className="flex justify-between py-0.5">
-                      <span className="text-yellow-200">Mythic / Secret <RankMarks rank={6} /></span>
+                      <span className="text-yellow-200">{t('cardShop.mythicSecret')} <RankMarks rank={6} /></span>
                       <span className="font-bold text-amber-300">{Math.round((0.003 + selectedPackDef.rarityBoost * 0.1) * 1000) / 10}%</span>
                     </div>
                   </div>
                 </div>
 
                 <div className="border border-white/10 bg-white/[.02] p-3">
-                  <p className="font-bold uppercase text-white/50 mb-2">Holographic Variant Rates:</p>
+                  <p className="font-bold uppercase text-white/50 mb-2">{t('cardShop.holographicVariantRates')}</p>
                   <div className="space-y-1">
                     <div className="flex justify-between border-b border-white/5 py-0.5">
-                      <span className="text-slate-300">Standard Finish</span>
+                      <span className="text-slate-300">{t('cardShop.standardFinish')}</span>
                       <span className="text-white">66.0%</span>
                     </div>
                     <div className="flex justify-between border-b border-white/5 py-0.5">

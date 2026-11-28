@@ -5,7 +5,7 @@ import { overlayContainer } from './ViewportOverlay';
  * document.body so no screen's own stacking can cover it.
  */
 import { Check, Copy, Share2, UserPlus, Users, X } from 'lucide-react';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useT } from '@/lib/i18n';
@@ -21,6 +21,7 @@ import { requestHostCrewRun } from './CrewRunSetup';
 import { ListenTogetherBar } from './ListenTogether';
 import { PlayerAvatar } from './PlayerAvatar';
 import { QrCode } from './QrCode';
+import { nfcListen, nfcShare, nfcSupported } from '@/lib/nfcSnap';
 import { buildInviteUrl } from '../../../../lib/lok-universe/src/invite';
 
 const TAB_KEYS: CrewTab[] = ['crew', 'games', 'friends', 'recent', 'add'];
@@ -96,6 +97,19 @@ function CrewLinkPanel() {
       else { await navigator.clipboard.writeText(link); setNote(t('social.add.copied')); }
     } catch { /* cancelled */ }
   };
+  const [tapping, setTapping] = useState(false);
+  const nfcRef = useRef<AbortController | null>(null);
+  const tap = async () => {
+    if (tapping) { nfcRef.current?.abort(); setTapping(false); return; }
+    nfcRef.current = new AbortController();
+    setTapping(true);
+    setNote(t('crew.snap.nfcHold'));
+    try {
+      await nfcShare(link, nfcRef.current.signal);
+      setNote(t('crew.snap.nfcSent'));
+    } catch { setNote(t('crew.snap.nfcFailed')); }
+    setTapping(false);
+  };
   return (
     <section className="space-y-2 border border-border/70 bg-background/50 p-3" data-testid="crew-link">
       <h3 className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-white/60">{t('social.crew.link.title')}</h3>
@@ -105,7 +119,32 @@ function CrewLinkPanel() {
         {link ? <button type="button" className={BTN} onClick={() => void share()} data-testid="button-crew-link-share"><Share2 className="mr-1 inline h-3.5 w-3.5" />{t('social.add.share')}</button> : null}
         {link ? <button type="button" className={qr ? BTN_ON : BTN} aria-pressed={qr} onClick={() => setQr(!qr)} data-testid="button-crew-link-qr">{qr ? t('social.add.hideQr') : t('social.add.showQr')}</button> : null}
       </div>
+      {link && nfcSupported() ? <button type="button" className={tapping ? BTN_ON : BTN} aria-pressed={tapping} onClick={() => void tap()} data-testid="button-crew-link-nfc">{tapping ? t('crew.snap.nfcStop') : t('crew.snap.nfcTap')}</button> : null}
       {qr && link ? <QrCode value={link} label={t('social.crew.link.qrLabel')} /> : null}
+      {note ? <p className="text-sm text-fuchsia-100" role="status">{note}</p> : null}
+    </section>
+  );
+}
+
+/** Android: hold phones together to join the other player's crew. Shown only where Web NFC exists. */
+function NfcReceive() {
+  const t = useT();
+  const [on, setOn] = useState(false);
+  const [note, setNote] = useState('');
+  const stop = useRef<(() => void) | null>(null);
+  useEffect(() => () => stop.current?.(), []);
+  if (!nfcSupported()) return null;
+  const toggle = async () => {
+    if (on) { stop.current?.(); setOn(false); setNote(''); return; }
+    try {
+      stop.current = await nfcListen((link) => { stop.current?.(); window.location.assign(link); }, () => setNote(t('crew.snap.nfcFailed')));
+      setOn(true);
+      setNote(t('crew.snap.nfcHold'));
+    } catch { setNote(t('crew.snap.nfcFailed')); }
+  };
+  return (
+    <section className="space-y-2" data-testid="crew-nfc-receive">
+      <button type="button" className={on ? BTN_ON : BTN} aria-pressed={on} onClick={() => void toggle()} data-testid="button-crew-nfc-receive">{on ? t('crew.snap.nfcStop') : t('crew.snap.nfcJoin')}</button>
       {note ? <p className="text-sm text-fuchsia-100" role="status">{note}</p> : null}
     </section>
   );
@@ -307,6 +346,7 @@ function AddTabView() {
 
   return (
     <div className="space-y-5 p-4">
+      <NfcReceive />
       <section className="space-y-2">
         <h3 className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-emerald-200">{t('social.add.mine')}</h3>
         <p className="font-mono text-2xl font-black tracking-widest text-white" data-testid="crew-my-code">{mine || '...'}</p>

@@ -1,4 +1,5 @@
 import { ViewportOverlay } from './ViewportOverlay';
+import { useT } from '@/lib/i18n';
 import { GameIcon } from './GameIcon';
 /**
  * Bestiary. Entries reveal themselves as the player defeats each enemy.
@@ -32,7 +33,7 @@ function EnemyPreview({ enemy }: { enemy: (typeof ENEMIES)[number] }) {
   return (
     <div className="relative grid h-28 w-24 shrink-0 place-items-center overflow-hidden border border-white/10 bg-[radial-gradient(circle_at_center,rgba(255,255,255,.08),transparent_62%)]" role="img" aria-label={`Animated pixel model of ${enemy.name}`}>
       <RigPortrait rig={enemy.rig} palette={enemy.palette} anim={activeAnim} size={94} />
-      <span className="absolute inset-x-1 bottom-1 text-center font-mono text-[8px] uppercase tracking-widest text-white/35">live specimen</span>
+      <span className="absolute inset-x-1 bottom-1 text-center font-mono text-[8px] uppercase tracking-widest text-white/35">{t('bestiary.liveSpecimen')}</span>
     </div>
   );
 }
@@ -276,7 +277,7 @@ function EnemyIntelModal({
             type="button"
             onClick={onClose}
             className="grid h-8 w-8 place-items-center border border-white/20 text-white/70 hover:border-white/50 hover:text-white"
-            aria-label="Close dossier"
+            aria-label={t('bestiary.closeDossier')}
           >
             <X className="h-4 w-4" />
           </button>
@@ -343,19 +344,19 @@ function EnemyIntelModal({
           {/* Combat Statistics Grid */}
           <div className="grid grid-cols-4 gap-2 font-mono text-[9px] uppercase border border-white/10 bg-black/30 p-2.5">
             <div className="text-center">
-              <span className="text-white/40 block text-[8px]">Health</span>
+              <span className="text-white/40 block text-[8px]">{t('bestiary.health')}</span>
               <span className="text-sm font-bold text-rose-300">{known ? enemy.hp : '???'}</span>
             </div>
             <div className="text-center">
-              <span className="text-white/40 block text-[8px]">Damage</span>
+              <span className="text-white/40 block text-[8px]">{t('bestiary.damage')}</span>
               <span className="text-sm font-bold text-amber-300">{known ? enemy.damage : '???'}</span>
             </div>
             <div className="text-center">
-              <span className="text-white/40 block text-[8px]">Speed</span>
+              <span className="text-white/40 block text-[8px]">{t('bestiary.speed')}</span>
               <span className="text-sm font-bold text-sky-300">{known ? enemy.speed : '???'}</span>
             </div>
             <div className="text-center">
-              <span className="text-white/40 block text-[8px]">XP Yield</span>
+              <span className="text-white/40 block text-[8px]">{t('bestiary.xpYield')}</span>
               <span className="text-sm font-bold text-emerald-300">{known ? enemy.xp : '???'}</span>
             </div>
           </div>
@@ -375,7 +376,7 @@ function EnemyIntelModal({
               <p className="text-white/70 text-[11px]">{guide.tip}</p>
             </div>
             <div className="border-t border-white/10 pt-2 flex items-center justify-between font-mono text-[8.5px] uppercase">
-              <span className="text-white/40">Tactical Weakness:</span>
+              <span className="text-white/40">{t('bestiary.tacticalWeakness')}</span>
               <strong className="text-emerald-300">{guide.weakVs}</strong>
             </div>
 
@@ -483,12 +484,12 @@ export function BestiaryPanel({ onBack }: BestiaryPanelProps) {
 
   return (
     <ScreenLayout 
-      title="Bestiary" 
-      subtitle="Known Threats"
+      title={t('bestiary.bestiary')} 
+      subtitle={t('bestiary.knownThreats')}
       onBack={onBack}
       action={
         <div className="text-right">
-          <p className="text-xs uppercase tracking-widest text-muted-foreground">Catalogued</p>
+          <p className="text-xs uppercase tracking-widest text-muted-foreground">{t('bestiary.catalogued')}</p>
           <p className="text-2xl font-black text-white">{discovered} <span className="text-muted-foreground text-sm">/ {catalogueEnemies.length}</span></p>
         </div>
       }
@@ -496,8 +497,8 @@ export function BestiaryPanel({ onBack }: BestiaryPanelProps) {
       <section className="mb-10" data-testid="section-character-visualizers">
         <div className="flex items-end justify-between gap-4 mb-4">
           <div>
-            <p className="text-xs uppercase tracking-[0.25em] text-primary font-bold">The living archive</p>
-            <h2 className="text-2xl font-black text-white">Character visualizers</h2>
+            <p className="text-xs uppercase tracking-[0.25em] text-primary font-bold">{t('bestiary.theLivingArchive')}</p>
+            <h2 className="text-2xl font-black text-white">{t('bestiary.characterVisualizers')}</h2>
           </div>
           <p className="text-xs text-muted-foreground font-mono">{unlockedCharacters.length} / {CHARACTERS.length} available</p>
         </div>
@@ -525,7 +526,7 @@ export function BestiaryPanel({ onBack }: BestiaryPanelProps) {
                   ) : (
                     <div className="flex h-full flex-col items-center justify-center gap-3 text-muted-foreground/50">
                       <LockKeyhole className="h-8 w-8" />
-                      <span className="text-[10px] font-bold uppercase tracking-widest">Visualizer locked</span>
+                      <span className="text-[10px] font-bold uppercase tracking-widest">{t('bestiary.visualizerLocked')}</span>
                     </div>
                   )}
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-4 pt-10">
@@ -538,7 +539,7 @@ export function BestiaryPanel({ onBack }: BestiaryPanelProps) {
                           {unlocked ? character.handle : describeUnlock(character.unlock)}
                         </p>
                       </div>
-                      {unlocked && <span className="border border-primary/50 bg-primary/15 px-2 py-1 text-[9px] font-bold uppercase tracking-widest text-primary">Active</span>}
+                      {unlocked && <span className="border border-primary/50 bg-primary/15 px-2 py-1 text-[9px] font-bold uppercase tracking-widest text-primary">{t('bestiary.active')}</span>}
                     </div>
                   </div>
                 </div>
@@ -666,7 +667,7 @@ export function BestiaryPanel({ onBack }: BestiaryPanelProps) {
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              aria-label="Clear search"
+              aria-label={t('bestiary.clearSearch')}
               className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-white text-xs font-mono px-1"
             >
               <GameIcon name="cross" />
@@ -716,8 +717,8 @@ export function BestiaryPanel({ onBack }: BestiaryPanelProps) {
       {view === 'custom' ? null : view === 'field' ? (
         fieldSpecimens.length === 0 ? (
           <div className="border border-violet-200/20 bg-card/40 p-8 text-center" data-testid="section-field-specimens-empty">
-            <p className="font-mono text-xs uppercase tracking-widest text-violet-100/70">No field specimens yet</p>
-            <p className="mt-2 text-sm text-muted-foreground">Clear a district for the first time to log a deterministic creature trace in your Bestiary.</p>
+            <p className="font-mono text-xs uppercase tracking-widest text-violet-100/70">{t('bestiary.noFieldSpecimensYet')}</p>
+            <p className="mt-2 text-sm text-muted-foreground">{t('bestiary.clearADistrictForThe')}</p>
           </div>
         ) : (
           <div className={`grid gap-4 ${isListView ? 'grid-cols-1' : 'md:grid-cols-2 xl:grid-cols-3'}`} data-testid="section-field-specimens">
@@ -741,7 +742,7 @@ export function BestiaryPanel({ onBack }: BestiaryPanelProps) {
       ) : view === 'factions' ? (
         filteredFactions.length === 0 ? (
           <div className="border border-border/60 bg-card/40 p-8 text-center font-mono">
-            <p className="text-sm uppercase tracking-wider text-muted-foreground">No factions match current search criteria</p>
+            <p className="text-sm uppercase tracking-wider text-muted-foreground">{t('bestiary.noFactionsMatchCurrentSearch')}</p>
             <button
               type="button"
               onClick={() => setSearchQuery('')}
@@ -812,7 +813,7 @@ export function BestiaryPanel({ onBack }: BestiaryPanelProps) {
         )
       ) : filteredEnemies.length === 0 ? (
         <div className="border border-border/60 bg-card/40 p-8 text-center font-mono">
-          <p className="text-sm uppercase tracking-wider text-muted-foreground">No threats match current filter criteria</p>
+          <p className="text-sm uppercase tracking-wider text-muted-foreground">{t('bestiary.noThreatsMatchCurrentFilter')}</p>
           <button
             type="button"
             onClick={() => {
