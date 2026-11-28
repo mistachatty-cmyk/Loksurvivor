@@ -20,6 +20,7 @@ export * from "./invite";
 export * from "./onboarding";
 export * from "./rooms";
 export * from "./hallPresence";
+export * from "./verse";
 export * from "./activity";
 export * from "./boostJar";
 export * from "./jarNudge";
