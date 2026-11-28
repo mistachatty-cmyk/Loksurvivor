@@ -22,6 +22,8 @@ import { getArea } from '@/game/data/areas';
 import { getCharacter } from '@/game/data/characters';
 import { getActiveSoundPackStyle } from '@/game/data/soundPacks';
 import { DEFAULT_PALETTE_ID, getActivePalette, getThemePalette } from '@/game/data/themedPalettes';
+import { EVOLUTIONS } from '@/game/data/evolutions';
+import { seasonalOverlay } from '@/game/data/seasonalPalette';
 import { getCharacterSkin, resolveCharacterCosmeticPalette } from '@/game/data/characterSkins';
 import { getRunAuraStyle } from '@/game/data/runAuras';
 import { getCelebrationStyle } from '@/game/data/celebrations';
@@ -434,7 +436,9 @@ export function RunScreen({
   const area = missionArea ?? areaOverride ?? getArea(areaId);
   const baseCharacter = getCharacter(characterId);
   const activeCharacterSkin = getCharacterSkin(baseCharacter, meta.characterSkinByCharacterId[baseCharacter.id]);
-  const activeWorldPalette = meta.activePaletteId === DEFAULT_PALETTE_ID ? undefined : getActivePalette(meta.activePaletteId);
+  const activeWorldPalette = meta.activePaletteId === DEFAULT_PALETTE_ID
+    ? undefined
+    : seasonalOverlay(meta.activePaletteId, meta.seasonMode, new Date().getMonth() + 1) ?? getActivePalette(meta.activePaletteId);
   const character = {
     ...baseCharacter,
     palette: resolveCharacterCosmeticPalette(
@@ -498,7 +502,7 @@ export function RunScreen({
       physicsObjectClicksEnabled,
       meta.activeCrewRumor,
       {
-        unlockedEvolutionIds: meta.unlockedEvolutionIds,
+        unlockedEvolutionIds: meta.devModeAllUnlocks ? EVOLUTIONS.map((evolution) => evolution.id) : meta.unlockedEvolutionIds,
         knownRelicIds: meta.knownRelicIds,
         ownedKeyItemIds: meta.ownedKeyItemIds,
         craftedRelicIds: meta.craftedRelicIds,
@@ -1653,6 +1657,7 @@ export function RunScreen({
       case 'confetti-rain': return ['bar', 'diamond', 'rankUpSmall', 'dot', 'spark', 'diamond', 'bar'];
       case 'moth-swarm': return ['diamondHollow', 'diamondCore', 'sparkHollow', 'diamondHollow', 'diamondCore', 'sparkHollow', 'diamondHollow'];
       case 'spark-shower': return ['slashA', 'slashB', 'spark', 'slashA', 'slashB', 'spark', 'slashA'];
+      case 'firefly-drift': return ['dotCore', 'dot', 'sparkHollow', 'dotCore', 'dot', 'sparkHollow', 'dotCore'];
       default: return ['spark', 'sparkHollow', 'star', 'spark', 'sparkHollow', 'star', 'spark'];
     }
   })();

@@ -6,6 +6,7 @@
  * mirrored into localStorage so a refresh does not wipe the hideout.
  */
 
+import { SEASON_MODES } from '@/game/data/seasonalPalette';
 import { saveGuard } from '@/lib/saveGuard';
 import { ENEMY_QUIRKS, ENEMY_QUIRKS_BY_ID } from '@/game/data/enemyQuirks';
 import {
@@ -66,12 +67,14 @@ import {
   uiLooksForOwnedThemeIds,
 } from '@/game/data/uiThemes';
 import { DEFAULT_PALETTE_ID, THEMED_PALETTES_BY_ID } from '@/game/data/themedPalettes';
+import { GSIX_STARTER_IDS } from '@/game/data/gsixRegistryPalettes';
 import { DEFAULT_SOUND_PACK_ID, SOUND_PACKS_BY_ID } from '@/game/data/soundPacks';
 import { DEFAULT_RUN_AURA_ID, RUN_AURAS, RUN_AURAS_BY_ID } from '@/game/data/runAuras';
 import { DEFAULT_HAT_ID, HATS, HATS_BY_ID } from '@/game/data/hats';
 import { CELEBRATIONS, CELEBRATIONS_BY_ID, DEFAULT_CELEBRATION_ID } from '@/game/data/celebrations';
 import { DROP_PACKS, DROP_PACKS_BY_ID, DEFAULT_DROP_PACK_ID } from '@/game/data/dropPacks';
 import { effectiveCatalogIds, hasCatalogItem } from '@/game/data/devUnlockRegistry';
+import { isTierIncludable } from '@/game/data/tierIncluded';
 import { ENDLESS_BANDS } from '@/game/data/endlessBands';
 import { MAX_CUSTOM_MAPS, normalizeCustomMap, normalizeCustomMaps } from '@/game/data/customMaps';
 import { RENTABLE_GENERATORS, RENTABLE_GENERATORS_BY_ID } from '@/game/data/generators';
@@ -149,6 +152,7 @@ import type {
   DigiTowerPetCondition,
   TrainingArenaLoadoutGroup,
   LokPetTrainingStat,
+  SeasonMode,
 } from '@/game/types';
 
 export const DEFAULT_THREAT_CALIBRATIONS: ThreatCalibrations = {
@@ -334,6 +338,7 @@ export function createInitialMeta(): MetaState {
     version: META_VERSION,
     devModeAccessUnlocked: false,
     devModeAllUnlocks: false,
+    activeSupporterTier: null,
     physicsObjectClicksEnabled: true,
     levelUpPausesEnabled: true,
     liveModeEnabled: false,
@@ -415,6 +420,7 @@ export function createInitialMeta(): MetaState {
     travelEncountersEnabled: true,
     paletteAnimationsEnabled: true,
     worldPaletteBlendEnabled: true,
+    seasonMode: 'auto',
     worldColorFullRecolorEnabled: false,
     gyroEnabled: false,
     studioPluginsEnabled: false,
@@ -516,7 +522,7 @@ export function createInitialMeta(): MetaState {
     uiThemeSwatchByTheme: {},
     themeCycleMastered: false,
     themeCycleCollection: 'starter',
-    ownedPaletteIds: [DEFAULT_PALETTE_ID],
+    ownedPaletteIds: [DEFAULT_PALETTE_ID, ...GSIX_STARTER_IDS],
     activePaletteId: DEFAULT_PALETTE_ID,
     ownedSoundPackIds: [DEFAULT_SOUND_PACK_ID],
     activeSoundPackId: DEFAULT_SOUND_PACK_ID,
@@ -726,7 +732,8 @@ function normalizeUiThemeSwatchByTheme(value: unknown): Record<string, string> {
 }
 
 function normalizeOwnedPaletteIds(value: unknown): string[] {
-  const owned = new Set<string>([DEFAULT_PALETTE_ID]);
+  // Starter themes are free forever, so they are always owned even on saves that predate them.
+  const owned = new Set<string>([DEFAULT_PALETTE_ID, ...GSIX_STARTER_IDS]);
   if (Array.isArray(value)) {
     for (const entry of value) {
       if (typeof entry === 'string' && THEMED_PALETTES_BY_ID[entry]) owned.add(entry);
@@ -763,6 +770,11 @@ function normalizeRunAuraId(value: unknown, ownedRunAuraIds: string[]): string {
 
 function normalizeOwnedIds(value: unknown, ids: string[], defaultId: string): string[] {
   return idList(value, new Set(ids), [defaultId]);
+}
+
+/** A saved equipped item that a supporter tier could include survives a reload; setSupporterTier drops it if the tier turns out not to cover it. */
+function keepIncludable(catalog: 'palettes' | 'hats' | 'celebrations', saved: unknown, normalized: string): string {
+  return typeof saved === 'string' && isTierIncludable(catalog, saved) ? saved : normalized;
 }
 
 function normalizeOwnedCosmeticId(value: unknown, ownedIds: string[], defaultId: string): string {
@@ -1380,6 +1392,7 @@ export function normalizeMeta(parsed: Partial<MetaState>): MetaState {
     // Dev Mode is a per-session tool: it is never restored from a save, so a reload always returns to the real progress.
     devModeAccessUnlocked: false,
     devModeAllUnlocks: false,
+    activeSupporterTier: null,
     physicsObjectClicksEnabled: parsed.physicsObjectClicksEnabled !== false,
     levelUpPausesEnabled: !liveModeEnabled && parsed.levelUpPausesEnabled !== false,
     liveModeEnabled,
@@ -1526,6 +1539,7 @@ export function normalizeMeta(parsed: Partial<MetaState>): MetaState {
     travelEncountersEnabled: parsed.travelEncountersEnabled !== false,
     paletteAnimationsEnabled: parsed.paletteAnimationsEnabled !== false,
     worldPaletteBlendEnabled: parsed.worldPaletteBlendEnabled !== false,
+    seasonMode: SEASON_MODES.includes(parsed.seasonMode as SeasonMode) ? (parsed.seasonMode as SeasonMode) : 'auto',
     // Opt-in: recoloring enemies/environment is a bigger visual change than
     // the player-only blend, so a returning save keeps the original look
     // until the player turns this on deliberately.
@@ -1645,15 +1659,15 @@ export function normalizeMeta(parsed: Partial<MetaState>): MetaState {
     themeCycleMastered: parsed.themeCycleMastered === true,
     themeCycleCollection: parsed.themeCycleMastered === true && parsed.themeCycleCollection === 'owned' ? 'owned' : 'starter',
     ownedPaletteIds: normalizeOwnedPaletteIds(parsed.ownedPaletteIds),
-    activePaletteId: normalizePaletteId(parsed.activePaletteId, normalizeOwnedPaletteIds(parsed.ownedPaletteIds)),
+    activePaletteId: keepIncludable('palettes', parsed.activePaletteId, normalizePaletteId(parsed.activePaletteId, normalizeOwnedPaletteIds(parsed.ownedPaletteIds))),
     ownedSoundPackIds: normalizeOwnedSoundPackIds(parsed.ownedSoundPackIds),
     activeSoundPackId: normalizeSoundPackId(parsed.activeSoundPackId, normalizeOwnedSoundPackIds(parsed.ownedSoundPackIds)),
     ownedRunAuraIds,
     activeRunAuraId: normalizeRunAuraId(parsed.activeRunAuraId, ownedRunAuraIds),
     ownedHatIds,
-    activeHatId: normalizeOwnedCosmeticId(parsed.activeHatId, ownedHatIds, DEFAULT_HAT_ID),
+    activeHatId: keepIncludable('hats', parsed.activeHatId, normalizeOwnedCosmeticId(parsed.activeHatId, ownedHatIds, DEFAULT_HAT_ID)),
     ownedCelebrationIds,
-    activeCelebrationId: normalizeOwnedCosmeticId(parsed.activeCelebrationId, ownedCelebrationIds, DEFAULT_CELEBRATION_ID),
+    activeCelebrationId: keepIncludable('celebrations', parsed.activeCelebrationId, normalizeOwnedCosmeticId(parsed.activeCelebrationId, ownedCelebrationIds, DEFAULT_CELEBRATION_ID)),
     ownedDropPackIds,
     activeDropPackId: normalizeOwnedCosmeticId(parsed.activeDropPackId, ownedDropPackIds, DEFAULT_DROP_PACK_ID),
     dailyContractDayKey,
@@ -2228,6 +2242,7 @@ type Action =
   | { type: 'selectUiThemeSwatch'; themeId: string; swatchId: string }
   | { type: 'buyPalette'; id: string }
   | { type: 'grantPalette'; id: string }
+  | { type: 'setSupporterTier'; tier: 'pass' | 'passport' | 'lifetime' | null }
   | { type: 'equipPalette'; id: string }
   | { type: 'equipDirectorPersonality'; id: string | null }
   | { type: 'claimSaunaHoleReward' }
@@ -2307,6 +2322,7 @@ type Action =
   | { type: 'setTravelEncountersEnabled'; enabled: boolean }
   | { type: 'setPaletteAnimations'; enabled: boolean }
   | { type: 'setWorldPaletteBlend'; enabled: boolean }
+  | { type: 'setSeasonMode'; mode: SeasonMode }
   | { type: 'setWorldColorFullRecolor'; enabled: boolean }
   | { type: 'setGyroEnabled'; enabled: boolean }
   | { type: 'setStudioPlugins'; enabled: boolean }
@@ -3543,6 +3559,21 @@ function coreReducer(state: StoreState, action: Action): StoreState {
       return { ...state, meta: { ...state.meta, ownedPaletteIds: [...state.meta.ownedPaletteIds, action.id] } };
     }
 
+    case 'setSupporterTier': {
+      if (state.meta.activeSupporterTier === action.tier) return state;
+      const meta = { ...state.meta, activeSupporterTier: action.tier };
+      // Included items only count while the tier is active: anything equipped that is no longer covered goes back to the default.
+      return {
+        ...state,
+        meta: {
+          ...meta,
+          activePaletteId: hasCatalogItem(meta, 'palettes', meta.activePaletteId, meta.ownedPaletteIds) ? meta.activePaletteId : DEFAULT_PALETTE_ID,
+          activeHatId: hasCatalogItem(meta, 'hats', meta.activeHatId, meta.ownedHatIds) ? meta.activeHatId : DEFAULT_HAT_ID,
+          activeCelebrationId: hasCatalogItem(meta, 'celebrations', meta.activeCelebrationId, meta.ownedCelebrationIds) ? meta.activeCelebrationId : DEFAULT_CELEBRATION_ID,
+        },
+      };
+    }
+
     case 'equipPalette':
       if (!hasCatalogItem(state.meta, 'palettes', action.id, state.meta.ownedPaletteIds)) return state;
       return { ...state, meta: { ...state.meta, activePaletteId: action.id } };
@@ -4095,6 +4126,8 @@ function coreReducer(state: StoreState, action: Action): StoreState {
     case 'setPaletteAnimations':
       return { ...state, meta: { ...state.meta, paletteAnimationsEnabled: action.enabled } };
 
+    case 'setSeasonMode':
+      return { ...state, meta: { ...state.meta, seasonMode: action.mode } };
     case 'setWorldPaletteBlend':
       return { ...state, meta: { ...state.meta, worldPaletteBlendEnabled: action.enabled } };
 
@@ -4791,6 +4824,8 @@ export interface MetaContextValue {
   selectUiThemeSwatch: (themeId: string, swatchId: string) => void;
   buyPalette: (id: string) => void;
   grantPalette: (id: string) => void;
+  /** Set from the Lok account each session; never saved. Included cosmetics follow it. */
+  setSupporterTier: (tier: 'pass' | 'passport' | 'lifetime' | null) => void;
   equipPalette: (id: string) => void;
   /** Digital Archive terminal: select which Director personality spawns for the encounter. Pass null to clear. */
   equipDirectorPersonality: (id: string | null) => void;
@@ -4882,6 +4917,7 @@ export interface MetaContextValue {
   setTravelEncountersEnabled: (enabled: boolean) => void;
   setPaletteAnimations: (enabled: boolean) => void;
   setWorldPaletteBlend: (enabled: boolean) => void;
+  setSeasonMode: (mode: SeasonMode) => void;
   setWorldColorFullRecolor: (enabled: boolean) => void;
   setGyroEnabled: (enabled: boolean) => void;
   setStudioPlugins: (enabled: boolean) => void;
@@ -5045,6 +5081,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
   );
   const buyPalette = useCallback((id: string) => dispatch({ type: 'buyPalette', id }), []);
   const grantPalette = useCallback((id: string) => dispatch({ type: 'grantPalette', id }), []);
+  const setSupporterTier = useCallback((tier: 'pass' | 'passport' | 'lifetime' | null) => dispatch({ type: 'setSupporterTier', tier }), []);
   const equipPalette = useCallback((id: string) => dispatch({ type: 'equipPalette', id }), []);
   const equipDirectorPersonality = useCallback((id: string | null) => dispatch({ type: 'equipDirectorPersonality', id }), []);
   const claimSaunaHoleReward = useCallback(() => dispatch({ type: 'claimSaunaHoleReward' }), []);
@@ -5186,6 +5223,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
   );
   const setPaletteAnimations = useCallback((enabled: boolean) => dispatch({ type: 'setPaletteAnimations', enabled }), []);
   const setWorldPaletteBlend = useCallback((enabled: boolean) => dispatch({ type: 'setWorldPaletteBlend', enabled }), []);
+  const setSeasonMode = useCallback((mode: SeasonMode) => dispatch({ type: 'setSeasonMode', mode }), []);
   const setWorldColorFullRecolor = useCallback((enabled: boolean) => dispatch({ type: 'setWorldColorFullRecolor', enabled }), []);
   const setStudioPlugins = useCallback(
     (enabled: boolean) => dispatch({ type: 'setStudioPlugins', enabled }),
@@ -5383,6 +5421,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
       selectUiThemeSwatch,
       buyPalette,
       grantPalette,
+      setSupporterTier,
       equipPalette,
       equipDirectorPersonality,
       claimSaunaHoleReward,
@@ -5469,6 +5508,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
       setTravelEncountersEnabled,
       setPaletteAnimations,
       setWorldPaletteBlend,
+      setSeasonMode,
       setWorldColorFullRecolor,
       setGyroEnabled,
       setStudioPlugins,
@@ -5580,6 +5620,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
     selectUiThemeSwatch,
     buyPalette,
     grantPalette,
+    setSupporterTier,
     equipPalette,
     equipDirectorPersonality,
     claimSaunaHoleReward,
@@ -5661,6 +5702,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
     setTravelEncountersEnabled,
     setPaletteAnimations,
     setWorldPaletteBlend,
+    setSeasonMode,
     setWorldColorFullRecolor,
     setGyroEnabled,
     setStudioLayout,

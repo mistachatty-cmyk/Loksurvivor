@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
+import { SEASON_MODES, SEASON_MODE_LABEL } from '@/game/data/seasonalPalette';
 import {
   Activity,
   AlertTriangle,
@@ -431,6 +432,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
     setMirrorModeEnabled,
     setPaletteAnimations,
     setWorldPaletteBlend,
+    setSeasonMode,
     importMeta,
     setWorldColorFullRecolor,
   } = useMeta();
@@ -1840,6 +1842,23 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
                   <span className="block font-mono text-[10px] font-bold uppercase tracking-widest">{t('settings.worldPersonalSkin')}</span>
                   <span className="mt-1 block text-xs">{meta.worldPaletteBlendEnabled ? 'Blended together' : 'Personal skin only'}</span>
                 </button>
+                <div className="border border-border bg-background px-3 py-3" data-testid="season-mode-setting">
+                  <span className="block font-mono text-[10px] font-bold uppercase tracking-widest" id="season-mode-label">Season overlay</span>
+                  <div className="mt-2 flex flex-wrap gap-1" role="group" aria-labelledby="season-mode-label">
+                    {SEASON_MODES.map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => setSeasonMode(mode)}
+                        aria-pressed={meta.seasonMode === mode}
+                        className={`border px-2 py-1 font-mono text-[10px] uppercase tracking-widest transition-colors ${meta.seasonMode === mode ? 'border-primary bg-primary/10 text-white' : 'border-border text-muted-foreground hover:text-white'}`}
+                      >
+                        {SEASON_MODE_LABEL[mode]}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="mt-2 block text-xs text-muted-foreground">Tints themes you own with a winter or autumn look. Cosmetic only.</span>
+                </div>
                 <button
                   type="button"
                   onClick={() => setPaletteAnimations(!meta.paletteAnimationsEnabled)}

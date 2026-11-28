@@ -2261,7 +2261,7 @@ export interface UIThemeDef {
 }
 
 export type CosmeticTier = 'standard' | 'uncommon' | 'rare' | 'legendary';
-export type PaletteEffectKind = 'glow' | 'pulse' | 'prism' | 'flicker' | 'wave';
+export type PaletteEffectKind = 'glow' | 'pulse' | 'prism' | 'flicker' | 'wave' | 'ember' | 'orbit' | 'echo' | 'cycle' | 'rain' | 'static' | 'bloom' | 'constellation';
 
 export interface PaletteEffectDef {
   kind: PaletteEffectKind;
@@ -2272,6 +2272,8 @@ export interface PaletteEffectDef {
   intensity: number;
 }
 
+export type SeasonMode = 'off' | 'auto' | 'winter' | 'autumn';
+
 export interface ThemedPaletteDef {
   id: string;
   name: string;
@@ -2281,6 +2283,17 @@ export interface ThemedPaletteDef {
   /** When true, this palette is included in default owned set. */
   owned?: boolean;
   tier?: CosmeticTier;
+  /** Registry theme family (`gr`, `mi`, `mw`, `us`); absent on the original 616 palettes. */
+  family?: string;
+  familyLabel?: string;
+  /** Registry remix: `base`, `midnight` or `retro16`. */
+  variant?: string;
+  /**
+   * Absent = sold in the everyday shop. `brand` = company/team/product-referencing theme kept in the brand registry
+   * (limited-time modes, a later brand pack). `pool` = reserve pool item for giveaways and events. Neither is shown in the
+   * shop, store exports or tier-included grants unless the player already owns it.
+   */
+  availability?: 'brand' | 'pool';
   /** Optional procedural glow/animation applied around the player. */
   effect?: PaletteEffectDef;
   /** Color palette to apply to sprites and world when active. */
@@ -2334,7 +2347,7 @@ export interface RunAuraDef {
 }
 
 /** Floating headwear is deliberately presentation-only and does not change collision. */
-export type HatStyle = 'none' | 'top-hat' | 'halo' | 'crown' | 'satellite' | 'rain-cloud' | 'cone' | 'orbital-eye' | 'moth-cap' | 'antenna' | 'vinyl-disc' | 'paper-visor';
+export type HatStyle = 'none' | 'top-hat' | 'halo' | 'crown' | 'satellite' | 'rain-cloud' | 'cone' | 'orbital-eye' | 'moth-cap' | 'antenna' | 'vinyl-disc' | 'paper-visor' | 'steam-kettle' | 'paper-lantern';
 export interface HatDef {
   id: string;
   name: string;
@@ -2345,7 +2358,7 @@ export interface HatDef {
 }
 
 /** A separate, short reward-reveal effect—not an aura. */
-export type CelebrationStyle = 'paper-stars' | 'coin-burst' | 'signal-hearts' | 'confetti-rain' | 'moth-swarm' | 'spark-shower';
+export type CelebrationStyle = 'paper-stars' | 'coin-burst' | 'signal-hearts' | 'confetti-rain' | 'moth-swarm' | 'spark-shower' | 'firefly-drift';
 export interface CelebrationDef {
   id: string;
   name: string;
@@ -2390,6 +2403,8 @@ export interface MetaState {
   devModeAccessUnlocked: boolean;
   /** Settings toggle for exposing every unlockable surface regardless of progress. */
   devModeAllUnlocks: boolean;
+  /** The supporter tier that is active RIGHT NOW. Never saved: it is set each session from the Lok account, so a lapsed tier stops including cosmetics. */
+  activeSupporterTier: 'pass' | 'passport' | 'lifetime' | null;
   /** Enables tapping/clicking a movable prop to prime its next player impact. */
   physicsObjectClicksEnabled: boolean;
   /** When true, level-up choices pause the run; when false, the run keeps moving. */
@@ -2520,6 +2535,8 @@ export interface MetaState {
   paletteAnimationsEnabled: boolean;
   /** Blends the global Artisan world palette over each character's personal skin. */
   worldPaletteBlendEnabled: boolean;
+  /** Seasonal overlay on registry themes: off, follow the calendar (auto), or pin winter or autumn. Cosmetic only. */
+  seasonMode: SeasonMode;
   /** Extends the active world palette to recolor enemies and environment accents too, not just the player. Off by default to preserve the original look. */
   worldColorFullRecolorEnabled: boolean;
   /** Sector Command missions cleared at least once. */

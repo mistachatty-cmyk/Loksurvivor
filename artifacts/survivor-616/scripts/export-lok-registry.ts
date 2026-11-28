@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { buildCardsSql, buildCatalogSql, type PlatformManifest, type PublishCard, type PublishItem } from '../../../lib/lok-universe/src';
 import { CARD_MANIFESTS, CARD_PACKS } from '../src/game/data/cards';
 import { artRecipeFor } from '../src/game/data/cardArt';
-import { THEMED_PALETTES } from '../src/game/data/themedPalettes';
+import { SHOP_PALETTES as THEMED_PALETTES } from '../src/game/data/themedPalettes';
 import { RUN_AURAS } from '../src/game/data/runAuras';
 import { HATS } from '../src/game/data/hats';
 import { CELEBRATIONS } from '../src/game/data/celebrations';

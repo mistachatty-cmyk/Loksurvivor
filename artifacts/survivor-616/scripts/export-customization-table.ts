@@ -5,7 +5,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { validateRows, type CustomRow, type CustomKind, type CustomEffect } from '../../../lib/lok-universe/src';
-import { THEMED_PALETTES } from '../src/game/data/themedPalettes';
+import { SHOP_PALETTES as THEMED_PALETTES } from '../src/game/data/themedPalettes';
 import { RUN_AURAS } from '../src/game/data/runAuras';
 import { HATS } from '../src/game/data/hats';
 import { CELEBRATIONS } from '../src/game/data/celebrations';
