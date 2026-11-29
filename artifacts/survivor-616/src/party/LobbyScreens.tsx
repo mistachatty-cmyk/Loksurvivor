@@ -9,6 +9,7 @@
  */
 
 import { press } from './press';
+import { BoardPicker } from './BoardPicker';
 import { useEffect, useRef } from 'react';
 import { CHARACTERS_BY_ID } from '@/game/data/characters';
 import { useT } from '@/lib/i18n';
@@ -44,7 +45,7 @@ export function CreamCard({ children, className = '' }: { children: React.ReactN
 /** Race lengths in the lobby: short, standard, long (a long relic hunt is a long evening). */
 export const RACE_TARGETS = { crowns: [2, 3, 5], relics: [3, 5, 8] } as const;
 
-export function Lobby({ mode, rounds, setRounds, goalKind, setGoalKind, raceLen, setRaceLen, pick, setPick, meta, onStart, onBack, t }: { mode: Mode; rounds: number; setRounds: (n: number) => void; raceLen: number; setRaceLen: (n: number) => void; goalKind: 'rounds' | 'crowns' | 'relics'; setGoalKind: (k: 'rounds' | 'crowns' | 'relics') => void; pick: string; setPick: (id: string) => void; meta: LokPartyMeta; onStart: () => void; onBack: () => void; t: ReturnType<typeof useT> }) {
+export function Lobby({ mode, rounds, setRounds, goalKind, setGoalKind, raceLen, setRaceLen, board, setBoard, pick, setPick, meta, onStart, onBack, t }: { mode: Mode; rounds: number; setRounds: (n: number) => void; board: number; setBoard: (i: number) => void; raceLen: number; setRaceLen: (n: number) => void; goalKind: 'rounds' | 'crowns' | 'relics'; setGoalKind: (k: 'rounds' | 'crowns' | 'relics') => void; pick: string; setPick: (id: string) => void; meta: LokPartyMeta; onStart: () => void; onBack: () => void; t: ReturnType<typeof useT> }) {
   const touch = typeof window !== 'undefined' && 'ontouchstart' in window;
   return (
     <div className="absolute inset-0 overflow-y-auto" style={{ background: 'radial-gradient(ellipse at 50% 30%, #1d1450 0%, #07061a 70%)' }}>
@@ -78,6 +79,9 @@ export function Lobby({ mode, rounds, setRounds, goalKind, setGoalKind, raceLen,
         </div>
         {mode === 'blitz' ? (
           <div className="mt-3">
+            <div className="mb-3">
+              <BoardPicker value={board} onChange={setBoard} />
+            </div>
             <div className="mb-1 text-xs font-bold uppercase tracking-widest">{t('lokParty.board.goal')}</div>
             <div className="mb-3 grid grid-cols-3 gap-2">
               {(['rounds', 'crowns', 'relics'] as const).map((k) => (

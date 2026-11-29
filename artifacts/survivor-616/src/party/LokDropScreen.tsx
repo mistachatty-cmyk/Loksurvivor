@@ -18,7 +18,8 @@ import { BoardScreen } from './BoardScreen';
 import { PartyLobby } from './PartyLobby';
 import { VaultScreen } from './VaultScreen';
 import type { OnlineSession } from './partyNet';
-import { boardStandings, encodeGoal, type BoardState } from './lokBoard';
+import { boardStandings, encodeGoal, withBoard, type BoardState } from './lokBoard';
+import { BOARDS } from './boards';
 import { dropPerformance, dropResults, type DropState } from './lokDrop';
 import {
   applyMatch,
@@ -36,6 +37,8 @@ import { DropArena } from './DropArena';
 import { Hub, Lobby, PracticeRun, RACE_TARGETS, ReportData, Results } from './LobbyScreens';
 
 
+const BOARD_PICK_KEY = 'lokparty.board.v1';
+
 export function LokDropScreen({ onBack }: { onBack: () => void }) {
   const t = useT();
   const { ensureAudioContext, getAudioContext } = useMusicPlayer();
@@ -47,7 +50,20 @@ export function LokDropScreen({ onBack }: { onBack: () => void }) {
   const [rounds, setRounds] = useState(10);
   const [goalKind, setGoalKind] = useState<'rounds' | 'crowns' | 'relics'>('rounds');
   const [raceLen, setRaceLen] = useState(1);
-  const goalCode = goalKind === 'crowns' ? encodeGoal({ kind: 'crowns', target: RACE_TARGETS.crowns[raceLen] }, rounds) : goalKind === 'relics' ? encodeGoal({ kind: 'relics', target: RACE_TARGETS.relics[raceLen] }, rounds) : rounds;
+  // The board picked in the lobby rides inside the goal code (see withBoard), remembered between visits.
+  const [boardIdx, setBoardIdxState] = useState(() => {
+    const v = Number(storage()?.getItem(BOARD_PICK_KEY) ?? 0);
+    return Number.isFinite(v) && v >= 0 && v < BOARDS.length ? Math.floor(v) : 0;
+  });
+  const setBoardIdx = useCallback((i: number) => {
+    setBoardIdxState(i);
+    try {
+      storage()?.setItem(BOARD_PICK_KEY, String(i));
+    } catch {
+      /* storage full or blocked: the pick just is not remembered */
+    }
+  }, []);
+  const goalCode = withBoard(goalKind === 'crowns' ? encodeGoal({ kind: 'crowns', target: RACE_TARGETS.crowns[raceLen] }, rounds) : goalKind === 'relics' ? encodeGoal({ kind: 'relics', target: RACE_TARGETS.relics[raceLen] }, rounds) : rounds, boardIdx);
   const [pick, setPick] = useState<string>(ROSTER_IDS[0]);
   const [meta, setMeta] = useState<LokPartyMeta>(() => loadLokPartyMeta(storage()));
   const [report, setReport] = useState<ReportData | null>(null);
@@ -203,7 +219,7 @@ export function LokDropScreen({ onBack }: { onBack: () => void }) {
         />
       ) : null}
       {phase === 'lobby' ? (
-        <Lobby mode={mode} rounds={rounds} setRounds={setRounds} goalKind={goalKind} setGoalKind={setGoalKind} raceLen={raceLen} setRaceLen={setRaceLen} pick={pick} setPick={setPick} meta={meta} onStart={startMatch} onBack={() => setPhase('hub')} t={t} />
+        <Lobby mode={mode} rounds={rounds} setRounds={setRounds} goalKind={goalKind} setGoalKind={setGoalKind} raceLen={raceLen} setRaceLen={setRaceLen} board={boardIdx} setBoard={setBoardIdx} pick={pick} setPick={setPick} meta={meta} onStart={startMatch} onBack={() => setPhase('hub')} t={t} />
       ) : null}
       {phase === 'results' && report ? (
         <Results

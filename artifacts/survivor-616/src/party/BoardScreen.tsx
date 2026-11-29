@@ -33,7 +33,11 @@ import {
   boardMinigameResult,
   botAction,
   createBoardGame,
+  CHANCE_DEALS,
+  boardIndexOf,
   decodeGoal,
+  edgeKey,
+  edgeOpen,
   goalProgress,
   SPAWN_LIFE_ROUNDS,
   isOvertime,
@@ -41,7 +45,9 @@ import {
   type BoardEvent,
   type BoardState,
 } from './lokBoard';
-import { MONROE_LOOP } from './boards/monroeLoop';
+import { boardAt } from './boards';
+import { drawClosedGate, drawTollTag, sceneFor } from './boardScenes';
+import type { SceneLive } from './sceneKit';
 import {
   BUILDINGS,
   GANTRY_SORT,
@@ -96,6 +102,7 @@ import {
 import { Bit, CREAM, ESPRESSO, Float, HOP_MS, LANE, Props, RIG_SCALE, SeatRole, faceLabel, prefersReducedMotion } from './boardShared';
 import { ItemBadge, PartyButton, drawItemIcon } from './boardUi';
 import { PauseMenu } from './PauseMenu';
+import { BoardIntro } from './BoardPicker';
 import { PARTY_CONTROLS_EVENT, cyclePath, nextPartyControls, padWanted, pickPath, readPartyControls, writePartyControls, type PartyControlMode } from './partyControls';
 import { lokPad } from '../../../../lib/lok-universe/src/gamepad';
 
@@ -113,8 +120,9 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
   }, [localSeat]);
   const stateRef = useRef<BoardState>(
     (() => {
-      const g = decodeGoal(online ? online.rounds : rounds);
-      return createBoardGame(online ? online.seed : seed, MONROE_LOOP, seats.map((id, i) => ({ characterId: id, bot: i !== localSeat })), g.rounds, g.goal);
+      const code = online ? online.rounds : rounds;
+      const g = decodeGoal(code);
+      return createBoardGame(online ? online.seed : seed, boardAt(boardIndexOf(code)), seats.map((id, i) => ({ characterId: id, bot: i !== localSeat })), g.rounds, g.goal);
     })(),
   );
   const [waitingOthers, setWaitingOthers] = useState(false);
@@ -126,6 +134,14 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
   const [ui, setUi] = useState(0); // bump to re-render DOM prompts
   const [minigame, setMinigame] = useState<{ seed: number; kind: MinigameId } | null>(null);
   const [overview, setOverview] = useState(false);
+  // The board intro card (name + how this board plays). The turn loop waits while it is up.
+  const [intro, setIntro] = useState(true);
+  const introRef = useRef(true);
+  introRef.current = intro;
+  useEffect(() => {
+    const id = window.setTimeout(() => setIntro(false), online ? 4200 : 6500);
+    return () => window.clearTimeout(id);
+  }, [online]);
   const overviewRef = useRef(false);
   overviewRef.current = overview;
   const actRef = useRef<(a: BoardAction) => void>(() => {});
@@ -181,6 +197,16 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
     bonusTitle: t('lokParty.bonus.title'),
     bonus: (id: string) => t(`lokParty.bonus.${id}` as MessageKey),
     nobody: t('lokParty.bonus.nobody'),
+    chanceTime: t('lokParty.board.chanceTime'),
+    chanceDeal: (d: string) => t(`lokParty.board.chance.${d}` as MessageKey),
+    chanceResult: (giver: string, deal: string, receiver: string) => t('lokParty.board.chanceResult', { giver, deal, receiver }),
+    potName: (board: string) => t(`lokParty.board.pot.${board}` as MessageKey),
+    bankDeposit: (n: number) => t('lokParty.board.bankDeposit', { count: n }),
+    bankPayout: (name: string, n: number) => t('lokParty.board.bankPayout', { name, count: n }),
+    bankEmpty: t('lokParty.board.bankEmpty'),
+    toll: (n: number) => t('lokParty.board.toll', { count: n }),
+    warp: (board: string) => t(`lokParty.board.warp.${board}` as MessageKey),
+    cycle: (board: string, st: number) => t(`lokParty.board.cycle.${board}.${st}` as MessageKey),
   });
 
   useEffect(() => {
@@ -201,10 +227,13 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const bakeScale = Math.min(2, Math.max(1, dpr * 0.9));
     const city = createCityState();
+    const scene = sceneFor(s.board.id);
+    let cycleAt = -1e9;
+    let chance: { at: number; giver: number; receiver: number; deal: string; amount: number } | null = null;
     const grounds: { day: HTMLCanvasElement | null; night: HTMLCanvasElement | null } = { day: null, night: null };
     const getBackdrop = (night: boolean) => {
       const key = night ? 'night' : 'day';
-      if (!grounds[key]) grounds[key] = bakeGround(night ? MIDNIGHT : GOLDEN, bakeScale);
+      if (!grounds[key]) grounds[key] = scene ? scene.bakeGround(night ? MIDNIGHT : GOLDEN, bakeScale) : bakeGround(night ? MIDNIGHT : GOLDEN, bakeScale);
       return grounds[key]!;
     };
     // Depth-sorted sprites, baked lazily per mood.
@@ -223,6 +252,7 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
       sprites.delete(`b${seed}:n`);
     };
     const xray = new Map<number, number>();
+    const sceneXray = new Map<string, number>();
     const propReact = new Map<number, number>();
     const tileBounce = new Map<string, number>();
     let owlHopAt = -9999;
@@ -262,6 +292,8 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
     const cam = { x: disp[0].x, y: disp[0].y - 60, zoom: 1.25 };
     let bonusShown = 0;
     let minigameQueued = false;
+    let pulseNow = 0;
+    const live = (): SceneLive => ({ night: nightAmt, t: now, pulse: pulseNow, cycle: s.cycle, cycleAt, pot: s.pot, motion });
 
     const confetti = (x: number, y: number, n: number, colors: string[]) => {
       const count = Math.round(n * (motion ? 1 : 0.3));
@@ -310,6 +342,7 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
 
     const handleEvents = (events: BoardEvent[]) => {
       for (const e of events) {
+        scene?.onEvent?.(e, live());
         switch (e.kind) {
           case 'turn-start': {
             const name = nameOf(e.who);
@@ -476,6 +509,65 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
             pushBanner(L.minigame, '#7cff6b', 1500);
             minigameQueued = true;
             waitUntil = now + 1700;
+            break;
+          case 'chance': {
+            pushBanner(L.chanceTime, '#b56cff', 1100);
+            chance = { at: now + 500, giver: e.giver, receiver: e.receiver, deal: e.deal, amount: e.amount };
+            const a = playerAnchor(e.who);
+            confetti(a.x, a.y - 70, 40, ['#b56cff', '#ffcf3c', '#38d5ff', '#ff3fa4']);
+            impact(juice, now, ...toScreen(a.x, a.y - 80), 0.8);
+            juice.chimes.accent('bank');
+            [0, 1, 2].forEach((k) => setTimeout(() => juice.chimes.accent('crack'), 1500 + k * 520));
+            waitUntil = Math.max(waitUntil, now + 4300);
+            if (liveRef.current) liveRef.current.textContent = L.chanceResult(nameOf(e.giver), L.chanceDeal(e.deal), nameOf(e.receiver));
+            break;
+          }
+          case 'bank-deposit': {
+            const a = playerAnchor(e.who);
+            floats.push({ x: a.x, y: a.y - 128, text: L.bankDeposit(e.amount), color: '#2fe0b0', born: now });
+            juice.chimes.pickup(now, { bright: false });
+            break;
+          }
+          case 'bank-payout': {
+            const a = playerAnchor(e.who);
+            if (e.amount > 0) {
+              pushBanner(L.bankPayout(nameOf(e.who), e.amount), '#2fe0b0', 1700, L.potName(s.board.id));
+              confetti(a.x, a.y - 80, 30 + Math.min(60, e.amount * 2), ['#ffcf3c', '#fff6c4', '#2fe0b0']);
+              impact(juice, now, ...toScreen(a.x, a.y - 80), 1);
+              juice.chimes.accent('bank');
+              waitUntil = Math.max(waitUntil, now + 1700);
+            } else floats.push({ x: a.x, y: a.y - 128, text: L.bankEmpty, color: '#9aa4b2', born: now });
+            break;
+          }
+          case 'toll': {
+            const a = playerAnchor(e.who);
+            floats.push({ x: a.x, y: a.y - 146, text: L.toll(e.amount), color: '#ffcf3c', born: now });
+            juice.chimes.accent('hit');
+            break;
+          }
+          case 'warp': {
+            const n = s.map[e.to];
+            const pt = P(n.x, n.y, n.z);
+            const d = disp[e.who];
+            Object.assign(d, { fromX: d.x, fromY: d.y, toX: pt.x, toY: pt.y, start: now + 250, dur: 900, arc: 240 });
+            if (Math.abs(pt.x - d.x) > 2) d.facing = pt.x > d.x ? 1 : -1;
+            squash[e.who].launch(1.2);
+            pushBanner(L.warp(s.board.id), '#e8f0ff', 1300);
+            confetti(d.x, d.y - 50, 30, ['#e8f0ff', '#7a8cff', '#ffffff']);
+            juice.chimes.accent('crack');
+            setTimeout(() => {
+              confetti(pt.x, pt.y - 40, 30, ['#e8f0ff', '#7a8cff', '#ffcf3c']);
+              juice.chimes.accent('bank');
+            }, 1150);
+            waitUntil = Math.max(waitUntil, now + 1500);
+            break;
+          }
+          case 'cycle':
+            cycleAt = now;
+            pushBanner(L.cycle(s.board.id, e.state), s.board.id === 'floodwall' ? '#38d5ff' : '#ffcf3c', 1700);
+            juice.camera.addTrauma(0.35 * motion);
+            juice.chimes.accent('hit');
+            waitUntil = Math.max(waitUntil, now + 1500);
             break;
           case 'bonus':
             break;
@@ -678,6 +770,7 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
     const tick = () => {
       presence();
       if (pausedRef.current && !online) return;
+      if (introRef.current) return;
       if (now < waitUntil || banner) return;
       if (minigameQueued) {
         minigameQueued = false;
@@ -782,13 +875,34 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
         return;
       }
       // Spaces: bounce and sing their note.
-      for (const n of MONROE_LOOP.nodes) {
+      for (const n of s.board.nodes) {
         const pt = P(n.x, n.y, n.z);
         if (((wx - pt.x) / 30) ** 2 + ((wy - pt.y) / 18) ** 2 < 1) {
           tileBounce.set(n.id, now);
           juice.chimes.pickup(now, { pan });
           return;
         }
+      }
+      if (scene) {
+        const hit = scene.tap?.(wx, wy, live());
+        if (hit) {
+          const at = hit.at ?? { x: wx, y: wy };
+          if (hit.ripple) {
+            ripples.push({ x: wx, y: wy, born: now });
+            if (ripples.length > 8) ripples.shift();
+          }
+          if (hit.sound === 'pickup') juice.chimes.pickup(now, { pan, bright: true });
+          else juice.chimes.accent(hit.sound, pan);
+          juice.waves.spawn(x, y, now, 0.35);
+          confetti(at.x, at.y, hit.burst ?? 10, hit.colors);
+          return;
+        }
+        if (wy < P(0, 20, 0).y && nightAmt > 0.4) {
+          stars.push({ x: wx, y: wy, vx: 420, vy: 160, born: now });
+          if (stars.length > 4) stars.shift();
+          juice.chimes.accent('crack', pan);
+        }
+        return;
       }
       // Buildings, front-most first: signs recolor, windows switch their light.
       const order = [...BUILDINGS].sort((a, b) => b.y1 - a.y1);
@@ -932,7 +1046,8 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
     const draw = () => {
       const pulse = juice.bus.pulse(getAudioContext()?.currentTime ?? now / 1000);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.fillStyle = nightAmt > 0.5 ? '#100e24' : '#7d6a6e';
+      pulseNow = pulse;
+      ctx.fillStyle = scene ? scene.clear[nightAmt > 0.5 ? 1 : 0] : nightAmt > 0.5 ? '#100e24' : '#7d6a6e';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       const sh = juice.camera.shake();
       const z = cam.zoom * juice.camera.zoomValue;
@@ -949,7 +1064,8 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
         ctx.drawImage(grounds.night, 0, 0, WORLD_W, WORLD_H);
         ctx.globalAlpha = 1;
       }
-      drawLiveGround(ctx, nightAmt, now, city);
+      if (scene) scene.liveGround?.(ctx, live());
+      else drawLiveGround(ctx, nightAmt, now, city);
       // River ripples from taps.
       for (const r of ripples) {
         const age = (now - r.born) / 1200;
@@ -979,7 +1095,34 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
       }
       type Ent = { sort: number; draw: () => void };
       const ents: Ent[] = [];
-      for (const b of BUILDINGS) {
+      if (scene) {
+        const L0 = live();
+        for (const st of scene.structures) {
+          const sp = sprite(st.key, false, () => st.bake(GOLDEN, bakeScale));
+          let alpha = 1;
+          if (st.xray) {
+            const hidden = keep.some((k) => k.sort < st.sort && k.x > sp.x + 6 && k.x < sp.x + sp.w - 6 && k.y > sp.y + 30 && k.y < sp.y + sp.h);
+            const cur = sceneXray.get(st.key) ?? 1;
+            alpha = cur + ((hidden ? 0.38 : 1) - cur) * 0.15;
+            sceneXray.set(st.key, alpha);
+          }
+          ents.push({
+            sort: st.sort,
+            draw: () => {
+              ctx.globalAlpha = alpha;
+              ctx.drawImage(sp.canvas, sp.x, sp.y, sp.w, sp.h);
+              if (nightAmt > 0.01) {
+                const sn = sprite(st.key, true, () => st.bake(MIDNIGHT, bakeScale));
+                ctx.globalAlpha = alpha * nightAmt;
+                ctx.drawImage(sn.canvas, sn.x, sn.y, sn.w, sn.h);
+              }
+              ctx.globalAlpha = 1;
+            },
+          });
+        }
+        for (const e of scene.liveEnts?.(L0) ?? []) ents.push({ sort: e.sort, draw: () => e.draw(ctx) });
+      }
+      for (const b of scene ? [] : BUILDINGS) {
         const sp = sprite(`b${b.seed}`, false, () => bakeBuilding(b, GOLDEN, bakeScale, city));
         const hidden = keep.some((k) => k.sort < b.y1 && k.x > sp.x + 6 && k.x < sp.x + sp.w - 40 && k.y > sp.y + 70 && k.y < sp.y + sp.h);
         const cur = xray.get(b.seed) ?? 1;
@@ -999,10 +1142,12 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
           },
         });
       }
-      for (const [key, sortY, make] of [
-        ['gantry', GANTRY_SORT, (m: typeof GOLDEN) => bakeGantry(m, bakeScale)],
-        ['slide', SLIDE_SORT, (m: typeof GOLDEN) => bakeSlide(m, bakeScale)],
-      ] as const) {
+      for (const [key, sortY, make] of scene
+        ? []
+        : ([
+            ['gantry', GANTRY_SORT, (m: typeof GOLDEN) => bakeGantry(m, bakeScale)],
+            ['slide', SLIDE_SORT, (m: typeof GOLDEN) => bakeSlide(m, bakeScale)],
+          ] as const)) {
         ents.push({
           sort: sortY,
           draw: () => {
@@ -1017,15 +1162,26 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
           },
         });
       }
-      for (const pr of PROPS) {
+      for (const pr of scene ? [] : PROPS) {
         const at = propReact.get(pr.id);
         const react = at === undefined ? 0 : Math.max(0, 1 - (now - at) / 700);
         ents.push({ sort: propSortY(pr), draw: () => drawProp(ctx, pr, mood, city, react) });
       }
-      for (const n of MONROE_LOOP.nodes) {
+      for (const n of s.board.nodes) {
         for (const tId of n.next) {
           const m = s.map[tId];
-          ents.push({ sort: Math.max(nodeSortY(n), nodeSortY(m)) - 0.5, draw: () => drawEdge(ctx, n, m, n.via?.[tId] ?? 'walk', mood) });
+          const open = edgeOpen(s, n.id, tId);
+          const toll = s.board.tolls?.[edgeKey(n.id, tId)];
+          ents.push({
+            sort: Math.max(nodeSortY(n), nodeSortY(m)) - 0.5,
+            draw: () => {
+              if (!open) ctx.globalAlpha = 0.35;
+              drawEdge(ctx, n, m, n.via?.[tId] ?? 'walk', mood);
+              ctx.globalAlpha = 1;
+              if (!open) drawClosedGate(ctx, n, m, now);
+              else if (toll) drawTollTag(ctx, n, m, toll, now);
+            },
+          });
         }
         const bAt = tileBounce.get(n.id);
         const bounce = bAt === undefined ? 0 : Math.min(1, (now - bAt) / 380);
@@ -1128,7 +1284,8 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
       });
       ents.sort((a, b) => a.sort - b.sort);
       for (const e of ents) e.draw();
-      drawLiveAir(ctx, nightAmt, now, pulse, city);
+      if (scene) scene.liveAir?.(ctx, live());
+      else drawLiveAir(ctx, nightAmt, now, pulse, city);
       // Shooting stars from sky taps.
       for (const st of stars) {
         const age = (now - st.born) / 1000;
@@ -1375,6 +1532,143 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(text, px + 10, portraitTop + 18);
+      // Board chips under the plaque: the pot (bank boards) and the board state (drawbridge, tide).
+      const chips: { text: string; color: string; icon: 'pot' | 'cycle' }[] = [];
+      if (s.board.bank) chips.push({ text: t('lokParty.board.potChip', { name: L.potName(s.board.id), count: s.pot }), color: '#2fe0b0', icon: 'pot' });
+      if (s.board.cycle) chips.push({ text: L.cycle(s.board.id, s.cycle).split(':')[0], color: s.board.id === 'floodwall' ? '#38d5ff' : '#ffcf3c', icon: 'cycle' });
+      if (chips.length) {
+        ctx.font = '900 12px ui-sans-serif, system-ui';
+        const widths = chips.map((c) => ctx.measureText(c.text).width + 36);
+        const total = widths.reduce((a, b) => a + b, 0) + (chips.length - 1) * 8;
+        let cx = px - total / 2;
+        const cy = portraitTop + 42;
+        const flash = Math.max(0, 1 - (now - cycleAt) / 900);
+        chips.forEach((c, i) => {
+          const w = widths[i];
+          const bump = c.icon === 'cycle' ? flash * 4 : 0;
+          ctx.fillStyle = ESPRESSO;
+          ctx.beginPath();
+          ctx.roundRect(cx, cy + 3, w, 24, 12);
+          ctx.fill();
+          ctx.fillStyle = CREAM;
+          ctx.strokeStyle = c.color;
+          ctx.lineWidth = 2 + bump;
+          ctx.beginPath();
+          ctx.roundRect(cx, cy, w, 24, 12);
+          ctx.fill();
+          ctx.stroke();
+          const ix2 = cx + 14;
+          const iy2 = cy + 12;
+          if (c.icon === 'pot') {
+            for (let k = 0; k < 3; k += 1) {
+              ctx.fillStyle = k % 2 ? '#e8a91c' : '#ffcf3c';
+              ctx.beginPath();
+              ctx.ellipse(ix2, iy2 + 4 - k * 3, 6, 2.6, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          } else {
+            ctx.strokeStyle = c.color;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(ix2, iy2, 5.5, now / 400, now / 400 + Math.PI * 1.5);
+            ctx.stroke();
+          }
+          ctx.fillStyle = ESPRESSO;
+          ctx.textAlign = 'left';
+          ctx.fillText(c.text, cx + 24, cy + 13);
+          cx += w + 8;
+        });
+      }
+      // Chance Time: three reels (giver, deal, receiver) that stop one by one.
+      if (chance && now >= chance.at) {
+        const age = now - chance.at;
+        const endAt = 3600;
+        if (age > endAt) chance = null;
+        else {
+          const fade = Math.min(1, age / 200) * Math.min(1, (endAt - age) / 300);
+          ctx.save();
+          ctx.globalAlpha = fade;
+          ctx.fillStyle = 'rgba(12,4,30,0.55)';
+          ctx.fillRect(0, 0, W, H);
+          const rw = Math.min(150, (W - 60) / 3);
+          const rh = rw * 1.25;
+          const top = H * 0.5 - rh / 2;
+          const left = W / 2 - (rw * 3 + 24) / 2;
+          ctx.font = '900 26px ui-sans-serif, system-ui';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#ffcf3c';
+          ctx.strokeStyle = '#1a1020';
+          ctx.lineWidth = 6;
+          const title = L.chanceTime;
+          const wob = Math.sin(now / 90) * 2;
+          ctx.strokeText(title, W / 2, top - 34 + wob);
+          ctx.fillText(title, W / 2, top - 34 + wob);
+          for (let k = 0; k < 3; k += 1) {
+            const x = left + k * (rw + 12);
+            const stopAt = 900 + k * 520;
+            const stopped = age >= stopAt;
+            const pop = stopped ? Math.max(0, 1 - (age - stopAt) / 260) : 0;
+            ctx.fillStyle = '#1a1020';
+            ctx.beginPath();
+            ctx.roundRect(x - 4, top - 4 + 6, rw + 8, rh + 8, 16);
+            ctx.fill();
+            ctx.fillStyle = k === 1 ? '#efdcff' : CREAM;
+            ctx.strokeStyle = k === 1 ? '#b56cff' : LANE[k === 0 ? chance.giver : chance.receiver];
+            ctx.lineWidth = 4 + pop * 4;
+            ctx.beginPath();
+            ctx.roundRect(x, top, rw, rh, 14);
+            ctx.fill();
+            ctx.stroke();
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(x + 4, top + 4, rw - 8, rh - 8, 10);
+            ctx.clip();
+            const cxm = x + rw / 2;
+            const cym = top + rh / 2;
+            if (k === 1) {
+              const deal = stopped ? chance.deal : CHANCE_DEALS[Math.floor(age / 70) % CHANCE_DEALS.length];
+              const roll = stopped ? 0 : ((age / 70) % 1) * rh;
+              ctx.fillStyle = '#22073f';
+              ctx.font = `900 ${Math.round(rw / 8)}px ui-sans-serif, system-ui`;
+              const words = L.chanceDeal(deal).split(' ');
+              const lines: string[] = [];
+              for (const w of words) {
+                const lastLine = lines[lines.length - 1];
+                if (lastLine && ctx.measureText(`${lastLine} ${w}`).width < rw - 18) lines[lines.length - 1] = `${lastLine} ${w}`;
+                else lines.push(w);
+              }
+              lines.forEach((ln, li) => ctx.fillText(ln, cxm, cym - roll + (li - (lines.length - 1) / 2) * (rw / 6.5)));
+              if (stopped && (deal === 'give-10' || deal === 'give-20' || deal === 'give-crown')) {
+                if (deal === 'give-crown') drawCrown(ctx, cxm, top + rh - 26, 14, now, false);
+                else {
+                  ctx.fillStyle = '#ffcf3c';
+                  ctx.beginPath();
+                  ctx.arc(cxm, top + rh - 24, 10, 0, Math.PI * 2);
+                  ctx.fill();
+                }
+              }
+            } else {
+              const who = stopped ? (k === 0 ? chance.giver : chance.receiver) : Math.floor(age / 90 + k) % s.players.length;
+              const def = CHARACTERS_BY_ID[s.players[who].characterId];
+              const jitter = stopped ? 0 : ((age / 90) % 1) * rh * 0.6;
+              if (def) drawRig(ctx, def.rig, def.palette, stopped ? 'walk' : 'idle', now, cxm, cym + rh * 0.28 - jitter, 1, (rh * 0.55) / Math.max(20, def.rig.pixelHeight));
+              ctx.font = '900 13px ui-sans-serif, system-ui';
+              ctx.fillStyle = LANE[who];
+              ctx.fillText(nameOf(who), cxm, top + rh - 16);
+            }
+            ctx.restore();
+            if (pop > 0) {
+              ctx.strokeStyle = `rgba(255,255,255,${pop})`;
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.roundRect(x - 6 - pop * 8, top - 6 - pop * 8, rw + 12 + pop * 16, rh + 12 + pop * 16, 18);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+      }
       // Banner: a slanted ribbon that slams in.
       if (banner) {
         const age = now - banner.born;
@@ -1439,7 +1733,7 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
   const s = stateRef.current;
   const me = s.players[localSeat];
   const myTurn = s.turnOf === localSeat && !!s.pending && s.phase !== 'minigame' && !sent;
-  const pend = myTurn ? s.pending : null;
+  const pend = myTurn && !intro ? s.pending : null;
   const act = useCallback((a: BoardAction) => actRef.current(a), []);
   const sigFaces = SIGNATURE_DICE[me.characterId];
   const compact = typeof window !== 'undefined' && window.innerHeight < 520 && window.innerWidth > window.innerHeight;
@@ -1584,6 +1878,7 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
           {t('lokParty.drop.back')}
         </button>
       </div>
+      {intro ? <BoardIntro boardIndex={boardIndexOf(online ? online.rounds : rounds)} onClose={() => setIntro(false)} /> : null}
       {paused && !online ? <PauseMenu mode={mode} onResume={() => setPaused(false)} onQuit={onQuit} /> : null}
       {waitingOthers && minigame === null ? (
         <div className="absolute inset-x-0 top-1/3 flex justify-center">

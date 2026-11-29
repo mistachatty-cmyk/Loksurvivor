@@ -727,10 +727,10 @@ const STATUES: Statue[] = [
   { id: 1, piece: 'knight', x: 50, y: 742, dark: true, size: 74, warp: 'L1' },
   { id: 2, piece: 'rook', x: 420, y: 330, dark: true, size: 84 },
   { id: 3, piece: 'bishop', x: 1430, y: 320, dark: false, size: 80 },
-  { id: 4, piece: 'queen', x: 360, y: 880, dark: false, size: 88 },
-  { id: 5, piece: 'king', x: 1460, y: 880, dark: true, size: 92 },
+  { id: 4, piece: 'queen', x: 455, y: 780, dark: false, size: 88 },
+  { id: 5, piece: 'king', x: 1400, y: 790, dark: true, size: 92 },
   { id: 6, piece: 'pawn', x: 470, y: 520, dark: false, size: 56 },
-  { id: 7, piece: 'pawn', x: 1360, y: 700, dark: true, size: 56 },
+  { id: 7, piece: 'pawn', x: 1330, y: 470, dark: true, size: 56 },
 ];
 
 const TORCHES: [number, number][] = [

@@ -18,35 +18,65 @@ export function sceneFor(boardId: string): BoardScene | null {
   return null;
 }
 
-/** A barrier across a closed gate: striped bar, two posts, a dimmed path behind it. */
+/** A closed gate: a striped sawhorse barricade on the path (facing the camera, so it always reads), and a red lamp. */
 export function drawClosedGate(ctx: CanvasRenderingContext2D, a: BoardNode, b: BoardNode, t: number) {
   const pa = P(a.x, a.y, a.z);
   const pb = P(b.x, b.y, b.z);
-  const mx = pa.x + (pb.x - pa.x) * 0.35;
-  const my = pa.y + (pb.y - pa.y) * 0.35;
-  const ang = Math.atan2(pb.y - pa.y, pb.x - pa.x) + Math.PI / 2;
-  const dx = Math.cos(ang) * 22;
-  const dy = Math.sin(ang) * 22 * 0.6;
+  const mx = pa.x + (pb.x - pa.x) * 0.42;
+  const my = pa.y + (pb.y - pa.y) * 0.42;
   ctx.save();
-  ctx.strokeStyle = 'rgba(20,10,20,0.55)';
+  ctx.translate(mx, my);
+  // Shadow.
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 30, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // A-frame legs.
+  ctx.strokeStyle = '#3b2a20';
   ctx.lineWidth = 3;
   for (const s of [-1, 1]) {
     ctx.beginPath();
-    ctx.moveTo(mx + dx * s, my + dy * s);
-    ctx.lineTo(mx + dx * s, my + dy * s - 20);
+    ctx.moveTo(s * 22 - 5, 0);
+    ctx.lineTo(s * 22, -24);
+    ctx.lineTo(s * 22 + 5, 0);
     ctx.stroke();
   }
-  const wob = Math.sin(t / 300) * 1;
-  ctx.translate(mx, my - 16 + wob);
-  ctx.rotate(Math.atan2(dy, dx));
-  const len = Math.hypot(dx, dy) * 2 + 8;
+  // Striped plank.
   ctx.fillStyle = '#f4efe6';
-  ctx.fillRect(-len / 2, -4, len, 8);
+  ctx.fillRect(-30, -30, 60, 11);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(-30, -30, 60, 11);
+  ctx.clip();
   ctx.fillStyle = '#e3264a';
-  for (let x = -len / 2; x < len / 2; x += 12) ctx.fillRect(x, -4, 6, 8);
+  for (let x = -40; x < 34; x += 14) {
+    ctx.beginPath();
+    ctx.moveTo(x, -19);
+    ctx.lineTo(x + 7, -30);
+    ctx.lineTo(x + 13, -30);
+    ctx.lineTo(x + 6, -19);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
   ctx.strokeStyle = '#1a1020';
   ctx.lineWidth = 1.5;
-  ctx.strokeRect(-len / 2, -4, len, 8);
+  ctx.strokeRect(-30, -30, 60, 11);
+  // Blinking lamp.
+  const on = Math.floor(t / 450) % 2 === 0;
+  ctx.fillStyle = on ? '#ff3f5a' : '#7a2030';
+  ctx.beginPath();
+  ctx.arc(0, -35, 4, 0, Math.PI * 2);
+  ctx.fill();
+  if (on) {
+    const g = ctx.createRadialGradient(0, -35, 1, 0, -35, 16);
+    g.addColorStop(0, 'rgba(255,63,90,0.6)');
+    g.addColorStop(1, 'rgba(255,63,90,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, -35, 16, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 }
 

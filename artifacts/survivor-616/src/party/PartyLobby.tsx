@@ -13,10 +13,12 @@ import { useSocialOptional } from '@/state/socialStore';
 import { CREW_PROTOCOL, crewReceiveLaunch } from '../../../../lib/lok-universe/src/crewFollow';
 import { SDK_VERSION } from '../../../../lib/lok-universe/src/types';
 import { getFollow, peekCrewLaunch, takeCrewLaunch } from '@/lib/crewFollowPref';
-import { useT } from '@/lib/i18n';
+import { useT, type MessageKey } from '@/lib/i18n';
+import { BOARDS } from './boards';
+import { BoardPicker } from './BoardPicker';
 import { RigPreview, ROSTER_IDS } from './dropShared';
 import { QrCode } from '@/ui/QrCode';
-import { decodeGoal, encodeGoal, type BoardGoal } from './lokBoard';
+import { boardIndexOf, decodeGoal, encodeGoal, withBoard, type BoardGoal } from './lokBoard';
 import { haptic } from '../../../../lib/lok-universe/src/haptics';
 import { assignSeat, createPartyCode, initialSeats, normalizePartyCode, openPartyRoom, partyLink, seatToBot, type OnlineSession, type PartyRoom, type Seat } from './partyNet';
 
@@ -346,6 +348,8 @@ export function OptionsDrawer({ mode, code, onChange, t }: { mode: 'host' | 'joi
   const [open, setOpen] = useState(false);
   const { goal, rounds } = decodeGoal(code);
   const host = mode === 'host';
+  const board = boardIndexOf(code);
+  const set = (n: number) => onChange(withBoard(n, board));
   const kind = goal.kind;
   const lenIdx = kind === 'rounds' ? 1 : Math.max(0, (RACE_TARGETS[kind] as readonly number[]).indexOf(goal.target));
   const chip = (active: boolean, label: string, onPress: () => void, key: string) => (
@@ -353,20 +357,23 @@ export function OptionsDrawer({ mode, code, onChange, t }: { mode: 'host' | 'joi
       {label}
     </button>
   );
-  const setKind = (k: 'rounds' | 'crowns' | 'relics') => onChange(k === 'rounds' ? 10 : encodeGoal({ kind: k, target: RACE_TARGETS[k][1] }, 10));
+  const setKind = (k: 'rounds' | 'crowns' | 'relics') => set(k === 'rounds' ? 10 : encodeGoal({ kind: k, target: RACE_TARGETS[k][1] }, 10));
   return (
     <div className="mt-3 rounded-xl border-[3px]" style={{ borderColor: ESPRESSO }}>
       <button type="button" {...press(() => setOpen((v) => !v))} aria-expanded={open} className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left" data-testid="party-options-toggle">
         <span className="min-w-0">
           <span className="block text-[10px] font-black uppercase tracking-widest opacity-60">{t('lokParty.online.options')}</span>
-          <span className="block truncate text-sm font-black">{goalText(goal, rounds, t)}</span>
+          <span className="block truncate text-sm font-black">{t(`lokParty.boardName.${BOARDS[board]?.id ?? 'monroe-loop'}` as MessageKey)} · {goalText(goal, rounds, t)}</span>
         </span>
         <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 160ms' }}>
           <path d="M5 8l6 6 6-6" fill="none" stroke={ESPRESSO} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
       {open ? (
-        <div className="max-h-44 overflow-y-auto border-t-2 px-3 py-2" style={{ borderColor: ESPRESSO, overscrollBehavior: 'contain' }} role="group" aria-label={t('lokParty.online.options')}>
+        <div className="max-h-80 overflow-y-auto border-t-2 px-3 py-2" style={{ borderColor: ESPRESSO, overscrollBehavior: 'contain' }} role="group" aria-label={t('lokParty.online.options')}>
+          <div className="mb-3">
+            <BoardPicker value={board} onChange={(i) => onChange(withBoard(code, i))} disabled={!host} />
+          </div>
           <div className="mb-1 text-[10px] font-black uppercase tracking-widest opacity-60">{t('lokParty.board.goal')}</div>
           <div className="grid grid-cols-3 gap-2">
             {(['rounds', 'crowns', 'relics'] as const).map((k) => chip(kind === k, t(k === 'rounds' ? 'lokParty.board.goalRounds' : k === 'crowns' ? 'lokParty.board.goalRaceCrowns' : 'lokParty.board.goalRaceRelics'), () => setKind(k), k))}
@@ -374,8 +381,8 @@ export function OptionsDrawer({ mode, code, onChange, t }: { mode: 'host' | 'joi
           <div className="mb-1 mt-3 text-[10px] font-black uppercase tracking-widest opacity-60">{t('lokParty.board.length')}</div>
           <div className="grid grid-cols-3 gap-2">
             {kind === 'rounds'
-              ? [5, 10, 15].map((n) => chip(rounds === n, t('lokParty.board.rounds', { count: n }), () => onChange(n), `r${n}`))
-              : [0, 1, 2].map((i) => chip(lenIdx === i, t(kind === 'crowns' ? 'lokParty.board.goalCrowns' : 'lokParty.board.goalRelics', { count: RACE_TARGETS[kind][i] }), () => onChange(encodeGoal({ kind, target: RACE_TARGETS[kind][i] }, 10)), `l${i}`))}
+              ? [5, 10, 15].map((n) => chip(rounds === n, t('lokParty.board.rounds', { count: n }), () => set(n), `r${n}`))
+              : [0, 1, 2].map((i) => chip(lenIdx === i, t(kind === 'crowns' ? 'lokParty.board.goalCrowns' : 'lokParty.board.goalRelics', { count: RACE_TARGETS[kind][i] }), () => set(encodeGoal({ kind, target: RACE_TARGETS[kind][i] }, 10)), `l${i}`))}
           </div>
           <p className="mt-2 text-[11px] opacity-70">{host ? t('lokParty.board.goalHelp') : t('lokParty.online.optionsGuest')}</p>
         </div>
