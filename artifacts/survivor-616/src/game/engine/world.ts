@@ -312,6 +312,8 @@ export interface Projectile {
   damage: number;
   impactIntensity: ImpactIntensity;
   fromPlayer: boolean;
+  /** Which enemy type fired this, so a death can be traced back to it. */
+  ownerDefId?: string;
   expiresAt: number;
   /** Homing projectiles steer toward this enemy. */
   targetUid: number | null;
@@ -1288,6 +1290,8 @@ export interface World {
   sfxEvents: SfxEvent[];
   outcome: RunOutcome;
   deathCause?: RunResult['deathCause'];
+  /** The enemy that landed the hit that downed the player (contact, slam, burst or its projectile), if any. */
+  killedByEnemyId?: string;
 
   upgradeStacks: Record<string, number>;
   spawnCredit: number[];
@@ -3990,7 +3994,7 @@ export function damageEnemy(
       w.projectiles.push({
         uid: uid(w), x: enemy.x, y: enemy.y,
         vx: Math.cos(bAngle) * 160, vy: Math.sin(bAngle) * 160,
-        radius: 6, damage: 4, impactIntensity: 0, fromPlayer: false,
+        radius: 6, damage: 4, impactIntensity: 0, fromPlayer: false, ownerDefId: enemy.defId,
         expiresAt: w.now + 2400, targetUid: null, turnRate: 0,
         color: '#06b6d4', trail: [], pierce: 0, hitUids: new Set(),
       });
@@ -4824,6 +4828,7 @@ function damagePlayer(
   fromX: number,
   fromY: number,
   source: 'contact' | 'hazard' = 'hazard',
+  byEnemyId?: string,
 ) {
   const p = w.player;
   if (p.falling || w.outcome !== 'running') return;
@@ -4886,6 +4891,7 @@ function damagePlayer(
     p.hp = 0;
     w.outcome = 'dead';
     w.deathCause = 'ordinary-hazard';
+    if (byEnemyId) w.killedByEnemyId = byEnemyId;
     p.anim = 'death';
     p.animStartedAt = w.now;
     pushSfx(w, 'playerDown');
@@ -8176,7 +8182,7 @@ function updateEnemies(w: World, dt: number) {
       const reach = enemy.radius + p.radius;
       if (w.now >= enemy.contactReadyAt && Math.hypot(p.x - enemy.x, p.y - enemy.y) <= reach) {
         enemy.contactReadyAt = w.now + 520;
-        damagePlayer(w, enemy.damage * statusDamageMultiplier(enemy), enemy.x, enemy.y, 'contact');
+        damagePlayer(w, enemy.damage * statusDamageMultiplier(enemy), enemy.x, enemy.y, 'contact', enemy.defId);
       }
       continue;
     }
@@ -8326,7 +8332,7 @@ function updateEnemies(w: World, dt: number) {
           const pull = enemy.def.sizeClass === 'giant' ? 330 : 235;
           p.kx -= dirX * pull;
           p.ky -= dirY * pull;
-          if (distance <= slamRange) damagePlayer(w, enemy.damage * statusDamageMultiplier(enemy), enemy.x, enemy.y);
+          if (distance <= slamRange) damagePlayer(w, enemy.damage * statusDamageMultiplier(enemy), enemy.x, enemy.y, 'hazard', enemy.defId);
           if (canSpawnEnemyEffect(w)) w.effects.push({
             uid: uid(w), kind: 'laser', x: enemy.x, y: enemy.y, radius: distance,
             angle: Math.atan2(p.y - enemy.y, p.x - enemy.x), spread: 0.1,
@@ -8354,7 +8360,7 @@ function updateEnemies(w: World, dt: number) {
               radius: 7,
               damage: ranged.damage,
           impactIntensity: 0,
-              fromPlayer: false,
+              fromPlayer: false, ownerDefId: enemy.defId,
               expiresAt: w.now + 3200,
               targetUid: null,
               turnRate: 0,
@@ -8397,7 +8403,7 @@ function updateEnemies(w: World, dt: number) {
             w.projectiles.push({
               uid: uid(w), x: enemy.x, y: enemy.y + 8,
               vx: dirX * ranged.projectileSpeed, vy: dirY * ranged.projectileSpeed,
-              radius: 7, damage: ranged.damage, impactIntensity: 0, fromPlayer: false,
+              radius: 7, damage: ranged.damage, impactIntensity: 0, fromPlayer: false, ownerDefId: enemy.defId,
               expiresAt: w.now + 3200, targetUid: null, turnRate: 0,
               color: enemy.def.palette.accent, trail: [], pierce: 0, hitUids: new Set(),
             });
@@ -8425,7 +8431,7 @@ function updateEnemies(w: World, dt: number) {
           enemy.specialUntil = w.now + 360;
           enemy.specialReadyAt = w.now + randRange(w.rng, 2800, 4200);
           if (distance <= radius) {
-            damagePlayer(w, enemy.damage * statusDamageMultiplier(enemy), enemy.x, enemy.y);
+            damagePlayer(w, enemy.damage * statusDamageMultiplier(enemy), enemy.x, enemy.y, 'hazard', enemy.defId);
             if (enemy.def.behavior === 'current') {
               const push = (190 * Math.max(0, 1 - distance / radius));
               p.kx += dirX * push;
@@ -8491,7 +8497,7 @@ function updateEnemies(w: World, dt: number) {
             w.projectiles.push({
               uid: uid(w), x: enemy.x, y: enemy.y + 8,
               vx: (fdx / flen) * ranged.projectileSpeed, vy: (fdy / flen) * ranged.projectileSpeed,
-              radius: 7, damage: ranged.damage, impactIntensity: 0, fromPlayer: false,
+              radius: 7, damage: ranged.damage, impactIntensity: 0, fromPlayer: false, ownerDefId: enemy.defId,
               expiresAt: w.now + 3200, targetUid: null, turnRate: 0,
               color: enemy.def.palette.accent, trail: [], pierce: 0, hitUids: new Set(),
             });
@@ -8560,7 +8566,7 @@ function updateEnemies(w: World, dt: number) {
           if (rdist < lock.range && w.now >= enemy.fireReadyAt) {
             enemy.weave = Math.max(minHalf, enemy.weave - shrinkPerSec * dt);
             if (enemy.weave <= minHalf + 0.001) {
-              damagePlayer(w, p.maxHp * lock.explodeDamagePct, enemy.x, enemy.y);
+              damagePlayer(w, p.maxHp * lock.explodeDamagePct, enemy.x, enemy.y, 'hazard', enemy.defId);
               pushAlert(w, 'LOCK DETONATION');
               spawnParticles(w, p.x, p.y, '#ff2d55', 20, 160);
               w.shake = Math.max(w.shake, 12);
@@ -8961,7 +8967,7 @@ function updateEnemies(w: World, dt: number) {
               radius: 16,
               damage: 30,
               impactIntensity: 5,
-              fromPlayer: false,
+              fromPlayer: false, ownerDefId: enemy.defId,
               expiresAt: w.now + 2400,
               targetUid: null,
               turnRate: 0,
@@ -9002,7 +9008,7 @@ function updateEnemies(w: World, dt: number) {
                 radius: 10,
                 damage: 18,
                 impactIntensity: 2,
-                fromPlayer: false,
+                fromPlayer: false, ownerDefId: enemy.defId,
                 expiresAt: w.now + 1800,
                 targetUid: null,
                 turnRate: 0,
@@ -9176,7 +9182,7 @@ function updateEnemies(w: World, dt: number) {
             w.projectiles.push({
               uid: uid(w), x: enemy.x, y: enemy.y,
               vx: Math.cos(a) * 230, vy: Math.sin(a) * 230,
-              radius: 6, damage: 7, impactIntensity: 0, fromPlayer: false,
+              radius: 6, damage: 7, impactIntensity: 0, fromPlayer: false, ownerDefId: enemy.defId,
               expiresAt: w.now + 2400, targetUid: null, turnRate: 0,
               color: enemy.def.palette.accent, trail: [], pierce: 0, hitUids: new Set(),
             });
@@ -9289,7 +9295,7 @@ function updateEnemies(w: World, dt: number) {
     if (!isCutified && enemy.ghostUntil <= w.now && enemy.invisibleUntil <= w.now && playerDistance <= contact && w.now >= enemy.contactReadyAt) {
       enemy.contactReadyAt = w.now + 520;
       const contactDamage = traits?.dataChew?.playerDamage ?? enemy.damage;
-      damagePlayer(w, contactDamage * statusDamageMultiplier(enemy), enemy.x, enemy.y, 'contact');
+      damagePlayer(w, contactDamage * statusDamageMultiplier(enemy), enemy.x, enemy.y, 'contact', enemy.defId);
     }
     const elapsed = w.now - enemy.animStartedAt;
     if (enemy.anim === 'attack' && elapsed < 260) continue;
@@ -9750,7 +9756,7 @@ function updateProjectiles(w: World, dt: number) {
     } else if (!remove) {
       const reach = proj.radius + p.radius;
       if (dist2(p.x, p.y, proj.x, proj.y) <= reach * reach) {
-        damagePlayer(w, proj.damage, proj.x, proj.y);
+        damagePlayer(w, proj.damage, proj.x, proj.y, 'hazard', proj.ownerDefId);
         remove = true;
       }
     }
@@ -13035,6 +13041,7 @@ export function buildResult(w: World, utilityRewardMultiplier = 1): RunResult {
     areaId: w.area.id,
     characterId: w.character.id,
     cleared,
+    killedByEnemyId: cleared ? undefined : w.killedByEnemyId,
     // Sector Command: campaign credit follows the mission, never the run's
     // generic `cleared` -- surviving the clock is not completing objectives.
     missionId: w.mission?.def.id,

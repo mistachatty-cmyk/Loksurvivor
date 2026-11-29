@@ -53,6 +53,7 @@ Effective switch = manifest AND the player's device-local choice (Settings > LOK
 | `moods` | a mood per person per day (`moodOf`) colours their words and greetings |
 | `understanding` | forgiving matching: typo repair, synonyms, negation, two cheap questions in one message |
 | `knowledge` | answers questions about the app's world from fact cards (names, aliases, search), in each person's voice, with who-knows-what and referrals |
+| `offers` | messages that carry choices (an app's bounty offers: Accept / Not now) and the one-tap chips an app supplies after a run |
 | `presence` / `reactions` | planned (roadmap phases C-D); the switches exist now |
 
 The manifest schema lives in the vendored SDK: `Lok-EcoSystsem/universe-sdk` needs the matching `lokChat` entry

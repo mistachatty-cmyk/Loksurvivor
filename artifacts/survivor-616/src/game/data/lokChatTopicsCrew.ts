@@ -187,6 +187,24 @@ export const CREW_TOPICS_MORE: Record<string, TopicDef[]> = {
       ],
     },
   ],
+  'digi-bounty-chief': [
+    {
+      key: 'bounties', label: 'bounties', pattern: /\b(bount(y|ies)|hunts?|hunting|contracts?|targets?|rewards?|the board|revenge|grudge)\b/,
+      layers: [
+        ['A bounty is simple. Something out there got the better of you, so you go and settle it, and the guild pays you for the trouble.', 'Check back after a run. If the board has something with your name on it, I will say so.'],
+        ['I post what I would want posted if it were my grudge: fair numbers, a fair clock, and a reward worth the walk. Nobody gets rich. Everybody gets even.', 'Revenge sounds ugly. In the guild we call it closing the loop. You keep going until nothing is hanging over you.'],
+        ['The best hunters are not the angriest. They are the ones who come back for the thing that beat them, a bit better each time. I have a name for those: regulars.', 'I keep one bounty back that I have never posted. It is for the day a hunter tells me they are not afraid of anything. I would post it, and I would be wrong to.'],
+      ],
+    },
+    {
+      key: 'guild', label: 'the guild', pattern: /\b(guild|chiefs?|digital|digi|villages?|towns?|your people|digitals|faction)\b/,
+      layers: [
+        ['We are natives of the digital world. We hunt the bad digitals, the ones that hurt things, and we look after the good ones and the creatures that live among them.', 'There are chiefs all over that world. I am only one of them, and not the loudest.'],
+        ['Every chief keeps a patch of the network safe, and every patch has villages and towns that depend on it. Most of what we do is small: a gate that opens, a path that stays clear.', 'The good digitals are the reason. The bad ones are just the reason we have jobs.'],
+        ['One day I want to show you the villages. They are not much to look at yet. But the lights are on, and that is the whole point of the guild.', 'If you ever want to meet the other chiefs, it will take time. They are careful about who walks into their patch. You are already better known than you think.'],
+      ],
+    },
+  ],
   deacon: [
     {
       key: 'quiet', label: 'the quiet', pattern: /\b(quiet|silence|silent|listen\w*|stillness|hush)\b/,

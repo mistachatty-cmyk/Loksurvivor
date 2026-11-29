@@ -60,5 +60,5 @@ export const SDK_SCHEMA_PATCH = `// Add to PlatformManifest in universe-sdk/src/
 /** LokErrorReport (packages/lok-error-report): crash capture and the themed pop-up. */
 lokErrorReport?: { enabled: boolean; source: string };
 /** LOK Chat (packages/lok-chat): per-feature switches, unset means on. */
-lokChat?: { enabled: boolean; source: string; features?: Partial<Record<"chat" | "depth" | "questionsBack" | "twoBubbles" | "proactive" | "memory" | "strip" | "scenes" | "group" | "moods" | "presence" | "reactions" | "understanding" | "knowledge", boolean>> };
+lokChat?: { enabled: boolean; source: string; features?: Partial<Record<"chat" | "depth" | "questionsBack" | "twoBubbles" | "proactive" | "memory" | "strip" | "scenes" | "group" | "moods" | "presence" | "reactions" | "understanding" | "knowledge" | "offers", boolean>> };
 `;

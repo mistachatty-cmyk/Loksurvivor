@@ -6,6 +6,7 @@ import { ambiguousPhrases, buildEntityIndex, emptyConv, validateKnowledgePack, t
 import { chatEngine } from '@/game/chat/runtime';
 import { ALLIES } from '@/game/data/progression';
 import { KNOWLEDGE_ALLOWED_NAMES, KNOWLEDGE_PROFILES, clause, soften, survivorKnowledgePack } from '@/game/data/knowledgePack';
+import { CONTACT_IDS } from '@/game/data/digiBounty';
 import { createRng } from '@/game/engine/math';
 
 const BANNED = /\b(damn\w*|hell|crap\w*|shit\w*|fuck\w*|bitch\w*|bastard\w*|ass|piss\w*|sex\w*|kill\w*|murder\w*|blood\w*|gore|drunk|drugs?|weed|beer|whiskey)\b/i;
@@ -43,7 +44,7 @@ describe('616 Survivor knowledge cards', () => {
     const subjects = new Set(pack.cards.flatMap((c) => c.domains).filter((d) => d !== 'general'));
     const expert = new Set(Object.values(KNOWLEDGE_PROFILES).flatMap((p) => p.expert));
     for (const subject of subjects) assert.ok(expert.has(subject), `nobody is an expert in ${subject}`);
-    for (const id of Object.keys(KNOWLEDGE_PROFILES)) assert.ok(ALLIES.some((a) => a.id === id), `profile for unknown ally ${id}`);
+    for (const id of Object.keys(KNOWLEDGE_PROFILES)) assert.ok(ALLIES.some((a) => a.id === id) || CONTACT_IDS.includes(id), `profile for unknown person ${id}`);
     for (const ally of ALLIES) assert.ok(KNOWLEDGE_PROFILES[ally.id], `${ally.id} has no knowledge profile`);
   });
 

@@ -9,6 +9,7 @@ import type { KnowledgeAspect, KnowledgeCard, KnowledgePack, KnowledgeProfile } 
 
 import { AREAS } from '@/game/data/areas';
 import { ENEMIES, ENEMIES_BY_ID } from '@/game/data/enemies';
+import type { EnemyDef } from '@/game/types';
 import { FACTIONS } from '@/game/data/factions';
 import { LORE_CHRONICLES } from '@/game/data/lore';
 import { ALLIES, HUB_ROOMS_BY_ID } from '@/game/data/progression';
@@ -54,6 +55,11 @@ const DOMAIN_BY_GROUP: Record<string, string> = {
   'Firefly Wranglers': 'nature', 'Arbor Collective': 'nature', Shadow: 'nature', Cinder: 'nature', Oddity: 'nature',
   Boss: 'bosses',
 };
+
+/** The subject an enemy belongs to (its faction, else its family), for who-knows-what and bounty offers. */
+export function enemyDomain(e: EnemyDef): string {
+  return DOMAIN_BY_GROUP[e.faction ?? ''] ?? DOMAIN_BY_GROUP[e.family] ?? 'general';
+}
 
 const ROLE_TIP: Record<string, string> = {
   swarm: 'It comes in numbers, so clear it with wide or area attacks.',
@@ -245,6 +251,7 @@ export const KNOWLEDGE_PROFILES: Record<string, KnowledgeProfile> = {
   'patch-mercer': { expert: ['machines', 'digital'] },
   'mara-vance': { expert: ['sky', 'streets'] },
   'latch-brooks': { expert: ['bosses', 'digital'], familiar: ['machines'] },
+  'digi-bounty-chief': { expert: ['digital', 'bosses'], familiar: ['machines', 'nature'] },
 };
 
 export type { KnowledgeAspect };

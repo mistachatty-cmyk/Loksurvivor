@@ -25,6 +25,8 @@ export interface ChatMessage {
   from: string;
   text: string;
   at: number;
+  /** An offer the app attached to this message (an id only; the app decides what it says and what the choices do). */
+  offer?: string;
 }
 
 export interface ChatThread {
@@ -166,7 +168,7 @@ export function normalizeLokChat(raw: unknown): LokChatState {
       if (Array.isArray(value.messages)) {
         for (const m of value.messages) {
           if (!isRecord(m) || !str(m.text) || !str(m.from)) continue;
-          messages.push({ id: str(m.id) || `${num(m.at)}-${messages.length}`, from: str(m.from).slice(0, 64), text: str(m.text).slice(0, 400), at: num(m.at) });
+          messages.push({ id: str(m.id) || `${num(m.at)}-${messages.length}`, from: str(m.from).slice(0, 64), text: str(m.text).slice(0, 400), at: num(m.at), ...(str(m.offer) ? { offer: str(m.offer).slice(0, 120) } : {}) });
         }
       }
       const intents: Partial<Record<ChatIntent, number>> = {};

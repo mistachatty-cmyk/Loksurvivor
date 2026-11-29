@@ -162,6 +162,7 @@ export const CREW_CONFIDES: Record<string, string[]> = {
   sarge: ['I never got the call to stand down. At some point I stopped waiting for it and started standing for people instead.', 'A station is just a building. It becomes a station when someone is willing to be on shift.'],
   'patch-mercer': ['A watch battery and stripped wiring is not engineering. It is stubbornness with a screwdriver.', 'I count the rooms every hour. Three. Always three. The day I count two, that is the day I stop sleeping.'],
   'mara-vance': ['I move air between rooms because nobody should be left alone with a small room. It is a small kindness with a large cost.', 'People think running is the job. The job is arriving, and staying until they are all right.'],
+  'digi-bounty-chief': ['I took the badge because someone has to stand between the small ones and the things that eat them. It is not glory. It is the shift nobody else wants.', 'I keep a list of every digital I could not save. I read it before I post a new bounty. It keeps the number honest.'],
   'latch-brooks': ['I held the wheel because someone had to, and then I could not let go. Funny how your hands decide for you.', 'The door held. That is the only story I want to tell about that night.'],
 };
 

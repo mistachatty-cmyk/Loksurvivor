@@ -7,6 +7,23 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
+      "number": 150,
+      "version": "0.44.0",
+      "date": "2026-11-29",
+      "publishedAt": "2026-11-29T23:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Bounties",
+      "body": [
+        "After a run, someone in LOK Chat may offer you a bounty: defeat a set number of the enemy that beat you, or clear the district you lost. Tap Accept or Not now right in the chat. Finish it and you earn cred and sometimes a loot token. Up to three can be open at once, they fade after a few days, and the daily payout has a cap so nobody has to grind.",
+        "After a loss, two quick buttons appear in the chat: \"Why did I die?\" and \"Where do I find them?\", answered by the crew from what they know.",
+        "Meet the Digi Bounty Chief, the first leader of a new digital group that hunts bad digitals and protects the good ones. They show up in your chat after your first run. This is just the start of the group; more are coming.",
+        "You can turn all of this off under Settings, LOK Chat, Bounties and offers."
+      ]
+    },
+    {
       "number": 149,
       "version": "0.43.0",
       "date": "2026-11-29",

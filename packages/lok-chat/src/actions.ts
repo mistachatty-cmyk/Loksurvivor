@@ -50,8 +50,8 @@ export function createChatActions({ engine, store, features, pace }: ChatActions
   }
 
   /** Put a line from them into the conversation. Unread unless that conversation is open. */
-  function deliver(personId: string, text: string, at: number): void {
-    store.update((s) => appendMessage(s, personId, { id: store.newMessageId(at), from: personId, text, at }, { unread: openThreadId !== personId }));
+  function deliver(personId: string, text: string, at: number, offer?: string): void {
+    store.update((s) => appendMessage(s, personId, { id: store.newMessageId(at), from: personId, text, at, ...(offer ? { offer } : {}) }, { unread: openThreadId !== personId }));
   }
 
   /**

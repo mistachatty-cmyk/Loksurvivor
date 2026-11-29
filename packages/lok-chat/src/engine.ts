@@ -122,6 +122,8 @@ export interface ChatContext {
   events?: readonly ChatEvent[];
   /** A reply with no follow-up state (group chat): no questions back, no offers. */
   oneShot?: boolean;
+  /** Extra one-tap chips from the app (e.g. after a run: "Why did I die?"). `text` is sent as if typed. */
+  extra?: ReadonlyArray<{ id: string; label: string; text: string }>;
 }
 
 export interface ChatReply {
@@ -213,6 +215,9 @@ export interface QuickReply {
   follow?: Follow;
   labelKey: `lokChat.quick.${string}`;
   labelParams?: Record<string, string>;
+  /** An app-supplied chip: shown as `label`, sent as `text`. */
+  label?: string;
+  text?: string;
 }
 
 /** Up to `limit` suggestions, favouring things you have not asked this person yet. */
@@ -241,10 +246,11 @@ export function quickReplies(ctx: ChatContext, asked: Partial<Record<ChatIntent,
   } else if (conv?.topic && conv.topic.depth < LAYERS_BY_TIER[tier]) {
     lead.push({ id: 'more', intent: 'unknown', follow: 'more', labelKey: 'lokChat.quick.more' });
   }
-  return [...lead, ...options
+  const extra: QuickReply[] = (ctx.extra ?? []).slice(0, 3).map((x) => ({ id: `x:${x.id}`, intent: 'unknown', labelKey: 'lokChat.quick.extra', label: x.label, text: x.text }));
+  return [...extra, ...lead, ...options
     .map((option, order) => ({ option, order, seen: asked[option.intent] ?? 0 }))
     .sort((a, b) => a.seen - b.seen || a.order - b.order)
-    .map((entry) => entry.option)].slice(0, limit);
+    .map((entry) => entry.option)].slice(0, limit + extra.length);
 }
 
 /* ------------------------------------------------------------------ */

@@ -15,3 +15,6 @@
 - Open: scenes/group/moods/memory log (roadmap phase B),
   presence, reactions, then the community gate. The vendored SDK manifest schema needs a `lokChat` entry.
 - Docs: `docs/LOK_CHAT.md` (spec + onboarding), `docs/LOK_CHAT_ROADMAP.md` (plan).
+
+## Bounties (v0.44.0)
+Bounty engine is pure and seeded by run key (`data/bounties.ts`), design in `docs/LOK_BOUNTIES.md`. The Digi Bounty Chief is a chat contact outside `ALLIES` (`CONTACTS`); chat people in HubScreen = rescued crew + contacts. Offers ride `ChatMessage.offer`; the `offers` feature switch gates offers and autopsy chips. Hunt maps and Coin Mayhem are later phases.

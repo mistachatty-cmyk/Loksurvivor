@@ -102,6 +102,12 @@ export function LokChatLauncher({ runtime, strings = defaultChatStrings, feature
   );
 }
 
+export interface LokChatOffers {
+  /** The choices to show for an offer, or null when it is no longer open. */
+  describe: (offerId: string) => { choices: ReadonlyArray<{ id: string; label: string }> } | null;
+  choose: (offerId: string, choiceId: string) => void;
+}
+
 export interface LokChatWindowProps {
   people: readonly LokChatPerson[];
   runtime: LokChatRuntime;
@@ -112,6 +118,8 @@ export interface LokChatWindowProps {
   features?: LokChatFeatureSource;
   renderAvatar?: (person: LokChatPerson, size: number) => ReactNode;
   reduceMotion?: boolean;
+  /** Offers attached to messages (e.g. a bounty): what to show and what choosing does. */
+  offers?: LokChatOffers;
   /** A line under each person's name, e.g. `@vee.lok`. */
   handleOf?: (person: LokChatPerson) => string;
   /** Open this conversation first. */
@@ -119,7 +127,7 @@ export interface LokChatWindowProps {
   onClose: () => void;
 }
 
-export function LokChatWindow({ people, runtime, buildContext, roomNameOf, strings = defaultChatStrings, features = ALWAYS_ON, renderAvatar, reduceMotion = false, handleOf, initialId, onClose }: LokChatWindowProps) {
+export function LokChatWindow({ people, runtime, buildContext, roomNameOf, strings = defaultChatStrings, features = ALWAYS_ON, renderAvatar, reduceMotion = false, offers, handleOf, initialId, onClose }: LokChatWindowProps) {
   const { store, actions } = runtime;
   const avatar = (person: LokChatPerson, size: number): ReactNode => (renderAvatar ? renderAvatar(person, size) : <InitialsAvatar person={person} size={size} />);
   const threads = store.useChat((s) => s.threads);
@@ -347,6 +355,13 @@ export function LokChatWindow({ people, runtime, buildContext, roomNameOf, strin
                           style={mine ? undefined : { borderColor: `${ally.accent}88` }}
                         >
                           <p>{m.text}</p>
+                          {m.offer && offers?.describe(m.offer) ? (
+                            <div className="mt-2 flex flex-wrap gap-1.5" role="group" data-testid="lok-chat-offer">
+                              {offers.describe(m.offer)!.choices.map((choice) => (
+                                <button key={choice.id} type="button" onClick={() => offers.choose(m.offer!, choice.id)} className="border border-fuchsia-300/50 bg-fuchsia-400/15 px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-fuchsia-50 hover:bg-fuchsia-400/25" data-testid={`lok-chat-offer-${choice.id}`}>{choice.label}</button>
+                              ))}
+                            </div>
+                          ) : null}
                           <p className="mt-1 font-mono text-[8px] uppercase tracking-wider text-white/35">{clock(m.at)}</p>
                         </div>
                       </div>
@@ -368,11 +383,11 @@ export function LokChatWindow({ people, runtime, buildContext, roomNameOf, strin
                       <button
                         key={q.id}
                         type="button"
-                        onClick={() => send(strings.quickLabel(q.labelKey, q.labelParams), q)}
+                        onClick={() => (q.text ? send(q.text) : send(strings.quickLabel(q.labelKey, q.labelParams), q))}
                         className="border border-white/20 bg-white/5 px-2.5 py-1.5 text-[11px] font-bold text-white/85 hover:border-cyan-200/70 hover:text-white"
                         data-testid={`lok-chat-quick-${q.id}`}
                       >
-                        {strings.quickLabel(q.labelKey, q.labelParams)}
+                        {q.label ?? strings.quickLabel(q.labelKey, q.labelParams)}
                       </button>
                     ))}
                   </div>

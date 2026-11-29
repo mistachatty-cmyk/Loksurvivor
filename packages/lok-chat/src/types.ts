@@ -4,7 +4,7 @@ import type { CrewVoice, Pools, Tone } from './template';
 
 export type ChatFeature =
   | 'chat' | 'depth' | 'questionsBack' | 'twoBubbles' | 'proactive' | 'memory'
-  | 'strip' | 'scenes' | 'group' | 'moods' | 'presence' | 'reactions' | 'understanding' | 'knowledge';
+  | 'strip' | 'scenes' | 'group' | 'moods' | 'presence' | 'reactions' | 'understanding' | 'knowledge' | 'offers';
 
 export type ChatIntent =
   | 'greet' | 'howAreYou' | 'work' | 'room' | 'crew' | 'run' | 'pet' | 'weather' | 'advice' | 'joke' | 'story'

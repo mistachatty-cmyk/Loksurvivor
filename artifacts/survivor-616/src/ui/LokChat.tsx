@@ -4,7 +4,7 @@
  * HubScreen the way LorePopup is. Replies come from the authored chat rules, not a model.
  */
 import { useMemo } from 'react';
-import { LokChatLauncher as ChatLauncher, LokChatWindow, type LokChatFeatureSource, type LokChatPerson } from '@lok/chat/react';
+import { LokChatLauncher as ChatLauncher, LokChatWindow, type LokChatFeatureSource, type LokChatOffers, type LokChatPerson } from '@lok/chat/react';
 
 import { prefersReducedMotion } from '@/anim/motion';
 import { chatActions, chatStore } from '@/game/chat/runtime';
@@ -32,12 +32,14 @@ export interface LokChatOverlayProps {
   buildContext: ContextBuilder;
   /** Display name of the room an ally is in. */
   roomNameOf: (ally: AllyDef) => string;
+  /** Offers attached to messages (bounties). */
+  offers?: LokChatOffers;
   /** Open this conversation first. */
   initialId?: string | null;
   onClose: () => void;
 }
 
-export function LokChatOverlay({ allies, buildContext, roomNameOf, initialId, onClose }: LokChatOverlayProps) {
+export function LokChatOverlay({ allies, buildContext, roomNameOf, offers, initialId, onClose }: LokChatOverlayProps) {
   const t = useT();
   const people = useMemo<LokChatPerson[]>(() => allies.map((a) => ({ id: a.id, name: a.name, role: a.role, accent: a.palette.accent })), [allies]);
   const byId = useMemo(() => new Map(allies.map((a) => [a.id, a] as const)), [allies]);
@@ -50,6 +52,7 @@ export function LokChatOverlay({ allies, buildContext, roomNameOf, initialId, on
       strings={lokChatStrings(t)}
       features={features}
       reduceMotion={prefersReducedMotion()}
+      offers={offers}
       handleOf={(person) => `@${person.id}.lok`}
       renderAvatar={(person, size) => { const ally = byId.get(person.id); return ally ? <RigPortrait rig={allyRig(ally)} palette={ally.palette} size={size} animated={false} /> : null; }}
       initialId={initialId}

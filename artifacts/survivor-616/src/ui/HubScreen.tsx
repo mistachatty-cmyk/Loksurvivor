@@ -12,7 +12,12 @@ import { getHideoutScene, weatherClass } from '@/game/data/hideout';
 import { allyRig, HUB_ROOMS_BY_ID } from '@/game/data/progression';
 import { AREAS } from '@/game/data/areas';
 import type { ChatContext } from '@/game/engine/lokChat';
-import { logCrewLine, recordEvent, runScenes, startProactive } from '@/game/state/lokChatActions';
+import { deliver, logCrewLine, recordEvent, runScenes, startProactive } from '@/game/state/lokChatActions';
+import { planBountyOffer } from '@/game/data/bounties';
+import { bountyText } from '@/game/data/bountyLines';
+import { CONTACTS, DIGI_BOUNTY_CHIEF_ID, chiefAvailable } from '@/game/data/digiBounty';
+import { ENEMIES_BY_ID } from '@/game/data/enemies';
+import type { LokChatOffers } from '@lok/chat/react';
 import { lokChatFeatureOn } from '@/lib/lokChatSetting';
 import { crewSpeak } from '@/game/engine/crewSpeak';
 import { getCrewTalkMode, getCrewTalkTone } from '@/game/state/crewTalkSetting';
@@ -169,7 +174,7 @@ const NPC_PROP_CAST: Record<string, NpcCastMember> = {
 
 export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpenSectorCommand, onOpenLokPetBattle, onOpenTrainingArena, onOpenArena, onOpenRunSetup, onPromo, onStartChoiceEvent, onBack }: HubScreenProps) {
   const chromeLayout = useUiChromeLayout();
-  const { unlockedRooms, lockedRooms, rescuedAllies, selectedCharacter, meta, lastRun, buyGenerator, refreshGeneratorIncome, claimLegendaryPoliceDog, claimDailyLogin, careForLokPet, completeHideoutEvent, activateHideoutProp, playWithLokPet, lookThroughSpyglass, openLuckyChest, collectHideoutPickup, setHideoutSceneStyle, setHideoutSpeechBubbles } = useMeta();
+  const { unlockedRooms, lockedRooms, rescuedAllies, selectedCharacter, meta, lastRun, addBounty, respondBounty, celebrateBounties, buyGenerator, refreshGeneratorIncome, claimLegendaryPoliceDog, claimDailyLogin, careForLokPet, completeHideoutEvent, activateHideoutProp, playWithLokPet, lookThroughSpyglass, openLuckyChest, collectHideoutPickup, setHideoutSceneStyle, setHideoutSpeechBubbles } = useMeta();
   const { playTrackOnRepeat, ensureAudioContext } = useMusicPlayer();
   const t = useT();
   const locale = useLocale();
@@ -255,12 +260,14 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
 
   // LOK Chat: what a crew member knows when you message them.
   const [showLokChat, setShowLokChat] = useState(false);
+  // Rescued crew plus contacts who are not part of the crew (the Digi Bounty Chief appears once you have finished a run).
+  const chatPeople = useMemo(() => [...rescuedAllies, ...(chiefAvailable(meta.totalRuns) ? CONTACTS : [])], [rescuedAllies, meta.totalRuns]);
   const buildChatContext = (allyId: string, affinity: number): ChatContext => {
-    const ally = rescuedAllies.find((candidate) => candidate.id === allyId) ?? rescuedAllies[0]!;
+    const ally = chatPeople.find((candidate) => candidate.id === allyId) ?? rescuedAllies[0]!;
     const run = lastRun ? { cleared: lastRun.cleared, kills: lastRun.kills, areaName: AREAS.find((area) => area.id === lastRun.areaId)?.name ?? lastRun.areaId } : undefined;
     return {
       self: { id: ally.id, name: ally.name, role: ally.role },
-      others: rescuedAllies.filter((other) => other.id !== ally.id).map((other) => ({ id: other.id, name: other.name, role: other.role })),
+      others: chatPeople.filter((other) => other.id !== ally.id).map((other) => ({ id: other.id, name: other.name, role: other.role })),
       roomName: HUB_ROOMS_BY_ID[ally.room]?.name ?? ally.room,
       crewHere: rescuedAllies.filter((other) => other.room === ally.room && other.id !== ally.id).map((other) => other.name),
       weather: getHideoutScene(ally.room).weather,
@@ -269,7 +276,61 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
       petName: companion ? petCallName(companion) : undefined,
       tone: getCrewTalkTone(),
       affinity,
+      // Right after a failed run, one-tap questions about what beat you (answered from the knowledge cards).
+      extra: lokChatFeatureOn('offers') && lastRun && !lastRun.cleared && lastRun.killedByEnemyId && ENEMIES_BY_ID[lastRun.killedByEnemyId]
+        ? [
+            { id: 'why', label: t('lokChat.autopsy.why'), text: `how do i beat ${ENEMIES_BY_ID[lastRun.killedByEnemyId]!.name}` },
+            { id: 'where', label: t('lokChat.autopsy.where', { name: ENEMIES_BY_ID[lastRun.killedByEnemyId]!.name }), text: `where do i find ${ENEMIES_BY_ID[lastRun.killedByEnemyId]!.name}` },
+          ]
+        : undefined,
     };
+  };
+
+  // After a finished run there may be a bounty offer from the crew or the Chief (decided from the run, so it is the same every time).
+  const offeredRunRef = useRef('');
+  useEffect(() => {
+    if (!lastRun || !lokChatFeatureOn('offers')) return;
+    const runKey = `${lastRun.areaId}|${lastRun.survivedSec}|${lastRun.kills}`;
+    if (offeredRunRef.current === runKey) return;
+    offeredRunRef.current = runKey;
+    const now = Date.now();
+    const offer = planBountyOffer({
+      state: meta.bountyState, result: lastRun, runKey, now,
+      ctx: { rescuedIds: rescuedAllies.map((a) => a.id), chiefId: chiefAvailable(meta.totalRuns) ? DIGI_BOUNTY_CHIEF_ID : undefined },
+    });
+    if (!offer) return;
+    addBounty(offer);
+    deliver(offer.offeredBy, bountyText(offer, 'offer'), now, offer.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastRun]);
+
+  // When a bounty is finished, the person who offered it says so, in their thread and in #hideout.
+  useEffect(() => {
+    const fresh = meta.bountyState.list.filter((b) => b.status === 'done' && !b.celebrated);
+    if (fresh.length === 0) return;
+    const now = Date.now();
+    for (const b of fresh) {
+      const text = bountyText(b, 'done');
+      deliver(b.offeredBy, text, now);
+      logCrewLine(b.offeredBy, text, undefined, now);
+    }
+    celebrateBounties(fresh.map((b) => b.id));
+  }, [meta.bountyState, celebrateBounties]);
+
+  const bountyOffers: LokChatOffers = {
+    describe: (offerId) => {
+      const b = meta.bountyState.list.find((x) => x.id === offerId);
+      return b && b.status === 'offered' && Date.now() <= b.expiresAt
+        ? { choices: [{ id: 'accept', label: t('lokChat.offer.accept') }, { id: 'decline', label: t('lokChat.offer.decline') }] }
+        : null;
+    },
+    choose: (offerId, choiceId) => {
+      const b = meta.bountyState.list.find((x) => x.id === offerId);
+      if (!b || b.status !== 'offered') return;
+      const accept = choiceId === 'accept';
+      respondBounty(offerId, accept);
+      setTimeout(() => deliver(b.offeredBy, bountyText(b, accept ? 'accept' : 'decline'), Date.now()), 900);
+    },
   };
   const proactiveKeyRef = useRef('');
   const knownCrewRef = useRef<Set<string> | null>(null);
@@ -1498,7 +1559,8 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
         {showLorePopup && <LorePopup onClose={() => setShowLorePopup(false)} />}
         {showLokChat && (
           <LokChatOverlay
-            allies={rescuedAllies}
+            allies={chatPeople}
+            offers={bountyOffers}
             buildContext={buildChatContext}
             roomNameOf={(ally) => HUB_ROOMS_BY_ID[ally.room]?.name ?? ally.room}
             onClose={() => setShowLokChat(false)}

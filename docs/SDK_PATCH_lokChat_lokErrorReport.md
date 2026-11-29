@@ -14,7 +14,7 @@ lokErrorReport?: { enabled: boolean; source: string };
 lokChat?: {
   enabled: boolean;
   source: string;
-  features?: Partial<Record<"chat" | "depth" | "questionsBack" | "twoBubbles" | "proactive" | "memory" | "strip" | "scenes" | "group" | "moods" | "presence" | "reactions" | "understanding" | "knowledge", boolean>>;
+  features?: Partial<Record<"chat" | "depth" | "questionsBack" | "twoBubbles" | "proactive" | "memory" | "strip" | "scenes" | "group" | "moods" | "presence" | "reactions" | "understanding" | "knowledge" | "offers", boolean>>;
 };
 ```
 
