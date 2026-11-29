@@ -964,6 +964,8 @@
   "lokChat.settings.feature.presence.description": "L'équipage a des heures et vous découvrez ce qui s'est passé pendant votre absence.",
   "lokChat.settings.feature.understanding.title": "Compréhension qui pardonne",
   "lokChat.settings.feature.understanding.description": "L’équipe comprend les fautes de frappe, les autres façons de dire les choses, et quand vous dites, vous ne ressentez rien.",
+  "lokChat.settings.feature.knowledge.title": "Connaît le monde",
+  "lokChat.settings.feature.knowledge.description": "L'équipage répond aux questions sur les ennemis, les armes, les lieux, l'équipage et l'histoire, chacun avec sa propre voix, et vous dit à qui s'adresser lorsque ce n'est pas leur sujet.",
   "lokChat.settings.feature.reactions.title": "Réactions",
   "lokChat.settings.feature.reactions.description": "Réagissez aux messages et voyez l'équipage réagir aux vôtres.",
   "lokChat.quick.yes": "Oui",

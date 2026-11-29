@@ -964,6 +964,8 @@
   "lokChat.settings.feature.presence.description": "La tripulación tiene horas y descubres lo que pasó mientras estabas fuera.",
   "lokChat.settings.feature.understanding.title": "comprensión perdonadora",
   "lokChat.settings.feature.understanding.description": "La tripulación comprende los errores tipográficos, otras formas de decir las cosas y cuando dices no sientes algo.",
+  "lokChat.settings.feature.knowledge.title": "conoce el mundo",
+  "lokChat.settings.feature.knowledge.description": "La tripulación responde preguntas sobre enemigos, armas, lugares, la tripulación y la historia, cada uno con su propia voz, y te dice a quién preguntar cuando no es su tema.",
   "lokChat.settings.feature.reactions.title": "Reacciones",
   "lokChat.settings.feature.reactions.description": "Reacciona a los mensajes y observa cómo el equipo reacciona al tuyo.",
   "lokChat.quick.yes": "si",
