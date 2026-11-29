@@ -151,6 +151,7 @@ function normalizeConv(raw: unknown): ConvState {
   if (Array.isArray(raw.asked)) conv.asked = raw.asked.filter((x): x is string => typeof x === 'string').slice(-6).map((x) => x.slice(0, 40));
   conv.lastSubjectId = str(raw.lastSubjectId).slice(0, 64);
   conv.lastTopicLabel = str(raw.lastTopicLabel).slice(0, 60);
+  if (isRecord(raw.card) && str(raw.card.id)) conv.card = { id: str(raw.card.id).slice(0, 80), told: Array.isArray(raw.card.told) ? raw.card.told.filter((x): x is string => typeof x === 'string').slice(0, 6).map((x) => x.slice(0, 12)) : [] };
   return conv;
 }
 

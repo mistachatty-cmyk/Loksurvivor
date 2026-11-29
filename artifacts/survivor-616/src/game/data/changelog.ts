@@ -1698,6 +1698,17 @@ export const CHANGELOG: ChangelogEntry[] = [
       'You can turn it off under Settings, LOK Chat, Forgiving understanding.',
     ],
   },
+  {
+    version: '0.43.0',
+    date: '2026-11-29',
+    publishedAt: '2026-11-29T21:00:00Z',
+    kind: 'update',
+    title: 'The Crew Know The World',
+    body: [
+      'Ask the crew about the game and they now actually answer. "How do I beat the Cabinet Rot?", "Where is the Back Alley?", "What does the DigiFrog Lance do?", "Which is better, Firewall Verse or the DigiFrog Lance?" All get real answers in each person\'s own voice, covering every enemy, faction, weapon, place, crew member and chronicle.',
+      'Each person knows different things. Someone who is not the right person for a question will tell you who to ask, and say "tell me more" to hear the next part. Closer friends share their secrets. You can turn this off under Settings, LOK Chat, Knows the world.',
+    ],
+  },
 ];
 
 export const CURRENT_VERSION = CHANGELOG[CHANGELOG.length - 1]!.version;

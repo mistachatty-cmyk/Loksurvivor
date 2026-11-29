@@ -11,3 +11,4 @@ export type { ChatEvent, ChatEventKind, MoodId, SceneDef, ChatCast, ChatFeature,
 export * from './harness';
 export * from './scenes';
 export * from './moods';
+export * from './knowledge';

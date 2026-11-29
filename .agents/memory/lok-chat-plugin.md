@@ -11,6 +11,7 @@
   `data/lokChatTopics.ts` / `data/lokChatTopicsCrew.ts` (3 layers each).
 - v0.42.8: scenes (`pickScenes`/`runScenes`, once per local day), group `#hideout` (`sendToGroup`), moods (`moodOf`), event log (`recordEvent`, callbacks), strip lines. Scenes use names only (no pronouns). Group replies are one-shot (`ctx.oneShot`).
 - The window/launcher live in `@lok/chat/react`; 616's `ui/LokChat.tsx` is a thin wrapper (strings from `lib/lokChatStrings.ts`, rig portraits via `renderAvatar`). Tailwind v4 needs `@source '../../../packages/lok-chat/src/react'` in `src/index.css` or the window loses its styles. The package TSX imports `* as React` so classic-JSX consumers (tsx run from another package) work.
+- v0.43.0 knowledge: `packages/lok-chat/src/knowledge/*` + 616's cards generated lazily from game data in `data/knowledgePack.ts` (`soften()` rewrites banned words in game text, `KNOWLEDGE_ALLOWED_NAMES` for real proper nouns). Knowledge runs BEFORE pending/topics/intents in `converse()` (crew-opinion questions excepted). Every card domain needs an expert in `KNOWLEDGE_PROFILES` (test). Details: `docs/LOK_CHAT_KNOWLEDGE.md`.
 - Open: scenes/group/moods/memory log (roadmap phase B),
   presence, reactions, then the community gate. The vendored SDK manifest schema needs a `lokChat` entry.
 - Docs: `docs/LOK_CHAT.md` (spec + onboarding), `docs/LOK_CHAT_ROADMAP.md` (plan).

@@ -3,9 +3,14 @@ import { createChatActions, createChatEngine, createChatStore } from '@lok/chat'
 
 import { DEFAULT_CREW_TEMPERAMENT, crewTemperamentFor } from '@/game/data/crewTemperaments';
 import { lokChatFeatures } from '@/lib/lokChatSetting';
+import { KNOWLEDGE_PROFILES, survivorKnowledgePack } from '@/game/data/knowledgePack';
 import { SURVIVOR_CAST } from './cast';
 
-export const chatEngine = createChatEngine(SURVIVOR_CAST, { features: lokChatFeatures });
+export const chatEngine = createChatEngine(SURVIVOR_CAST, {
+  features: lokChatFeatures,
+  // The game's own facts as cards, built on the first question; who knows what comes from `KNOWLEDGE_PROFILES`.
+  knowledge: { pack: survivorKnowledgePack, profiles: KNOWLEDGE_PROFILES },
+});
 export const chatStore = createChatStore({ key: 'survivor616.lokchat.v1' });
 export const chatActions = createChatActions({
   engine: chatEngine,

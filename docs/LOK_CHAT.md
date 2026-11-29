@@ -52,10 +52,14 @@ Effective switch = manifest AND the player's device-local choice (Settings > LOK
 | `group` | you can talk in `#hideout`; one to three people answer a beat apart (`sendToGroup`) |
 | `moods` | a mood per person per day (`moodOf`) colours their words and greetings |
 | `understanding` | forgiving matching: typo repair, synonyms, negation, two cheap questions in one message |
+| `knowledge` | answers questions about the app's world from fact cards (names, aliases, search), in each person's voice, with who-knows-what and referrals |
 | `presence` / `reactions` | planned (roadmap phases C-D); the switches exist now |
 
 The manifest schema lives in the vendored SDK: `Lok-EcoSystsem/universe-sdk` needs the matching `lokChat` entry
 (never edit `lib/lok-universe` here).
+
+## Knowledge (feature `knowledge`)
+Fact cards, entity linking, BM25, who-knows-what and referrals: see `docs/LOK_CHAT_KNOWLEDGE.md`. An app passes `knowledge: { pack, profiles }` to `createChatEngine`.
 
 ## Crew-to-crew, moods and memory (feature notes)
 - **Scenes** (`SceneDef`): `between: [a, b]` fixes the pair, `when` limits weather / time of day / after-run outcome;

@@ -7,6 +7,21 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
+      "number": 149,
+      "version": "0.43.0",
+      "date": "2026-11-29",
+      "publishedAt": "2026-11-29T21:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "The Crew Know The World",
+      "body": [
+        "Ask the crew about the game and they now actually answer. \"How do I beat the Cabinet Rot?\", \"Where is the Back Alley?\", \"What does the DigiFrog Lance do?\", \"Which is better, Firewall Verse or the DigiFrog Lance?\" All get real answers in each person's own voice, covering every enemy, faction, weapon, place, crew member and chronicle.",
+        "Each person knows different things. Someone who is not the right person for a question will tell you who to ask, and say \"tell me more\" to hear the next part. Closer friends share their secrets. You can turn this off under Settings, LOK Chat, Knows the world."
+      ]
+    },
+    {
       "number": 148,
       "version": "0.42.9",
       "date": "2026-11-29",

@@ -4,14 +4,14 @@ import type { CrewVoice, Pools, Tone } from './template';
 
 export type ChatFeature =
   | 'chat' | 'depth' | 'questionsBack' | 'twoBubbles' | 'proactive' | 'memory'
-  | 'strip' | 'scenes' | 'group' | 'moods' | 'presence' | 'reactions' | 'understanding';
+  | 'strip' | 'scenes' | 'group' | 'moods' | 'presence' | 'reactions' | 'understanding' | 'knowledge';
 
 export type ChatIntent =
   | 'greet' | 'howAreYou' | 'work' | 'room' | 'crew' | 'run' | 'pet' | 'weather' | 'advice' | 'joke' | 'story'
-  | 'confide' | 'thanks' | 'bye' | 'topic' | 'followUp' | 'feeling' | 'smalltalk' | 'unknown';
+  | 'confide' | 'thanks' | 'bye' | 'topic' | 'followUp' | 'feeling' | 'smalltalk' | 'knowledge' | 'unknown';
 
 /** Intents answered from the shared templates (the rest have their own sources). */
-export type TemplatedIntent = Exclude<ChatIntent, 'crew' | 'joke' | 'story' | 'confide' | 'topic' | 'followUp' | 'feeling' | 'smalltalk'>;
+export type TemplatedIntent = Exclude<ChatIntent, 'crew' | 'joke' | 'story' | 'confide' | 'topic' | 'followUp' | 'feeling' | 'smalltalk' | 'knowledge'>;
 
 export type TimeBucket = 'morning' | 'afternoon' | 'evening' | 'night';
 export type ProactiveKind = 'afterRunCleared' | 'afterRunFell' | 'welcomeBack' | 'morning' | 'evening' | 'tierUp';

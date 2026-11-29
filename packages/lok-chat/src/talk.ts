@@ -32,9 +32,11 @@ export interface ConvState {
   asked: string[];
   lastSubjectId: string;
   lastTopicLabel: string;
+  /** The knowledge card they last explained and which parts they have told (ids only). */
+  card: { id: string; told: string[] } | null;
 }
 
-export const emptyConv = (): ConvState => ({ topic: null, pending: '', depths: {}, asked: [], lastSubjectId: '', lastTopicLabel: '' });
+export const emptyConv = (): ConvState => ({ topic: null, pending: '', depths: {}, asked: [], lastSubjectId: '', lastTopicLabel: '', card: null });
 
 export const FEELINGS: ReadonlyArray<readonly [Feeling, RegExp]> = [
   ['lonely', /\b(lonely|alone|no one|nobody)\b/],

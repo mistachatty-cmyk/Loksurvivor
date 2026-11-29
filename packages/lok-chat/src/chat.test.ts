@@ -153,7 +153,7 @@ describe('store', () => {
   });
 
   it('knows every feature name', () => {
-    const names: ChatFeature[] = ['chat', 'depth', 'questionsBack', 'twoBubbles', 'proactive', 'memory', 'strip', 'scenes', 'group', 'moods', 'presence', 'reactions', 'understanding'];
+    const names: ChatFeature[] = ['chat', 'depth', 'questionsBack', 'twoBubbles', 'proactive', 'memory', 'strip', 'scenes', 'group', 'moods', 'presence', 'reactions', 'understanding', 'knowledge'];
     assert.deepEqual([...CHAT_FEATURES].sort(), [...names].sort());
   });
 });

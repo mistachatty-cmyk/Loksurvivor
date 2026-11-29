@@ -11,6 +11,11 @@
 import { FEELINGS, FOLLOWS, analysisFor, analyze, emptyConv, type Analysis, type ConvState, type Follow } from './talk';
 import { expandTemplate, generateCrewLine, type CrewVoice, type Pools, type Tone } from './template';
 import { featureOn, type FeatureFlags } from './features';
+import { ASPECT_ORDER, type KnowledgeAspect, type KnowledgeCard, type KnowledgeConfig, type QuestionType } from './knowledge/types';
+import { ASPECTS_FOR, detectQuestionType } from './knowledge/questionType';
+import { buildEntityIndex, findEntities, type EntityIndex } from './knowledge/entities';
+import { CardSearch } from './knowledge/search';
+import { DEFAULT_KNOWLEDGE_VOICE } from './knowledge/voice';
 import { applySynonyms, correctTypos, extractVocabulary } from './understanding';
 import { moodOf } from './moods';
 import type { ChatCast, ChatEvent, ChatIntent, ProactiveKind, QuestionDef, TemplatedIntent, TimeBucket, TopicDef } from './types';
@@ -37,6 +42,7 @@ export function affinityTier(points: number): AffinityTier {
 /** Something new to say to them earns more than repeating yourself; nonsense earns nothing. */
 export function affinityGain(intent: ChatIntent, timesAskedBefore: number): number {
   if (intent === 'unknown' || intent === 'smalltalk') return 0;
+  if (intent === 'knowledge') return timesAskedBefore === 0 ? 3 : timesAskedBefore < 25 ? 2 : 0;
   // Staying on a subject is how people get close, so following up pays steadily.
   if (intent === 'followUp') return timesAskedBefore < 40 ? 2 : 0;
   if (intent === 'topic') return timesAskedBefore === 0 ? 3 : timesAskedBefore < 12 ? 2 : 0;
@@ -162,7 +168,7 @@ const matchTopic = (flat: string, topics: readonly TopicDef[]): TopicDef | undef
 
 const cloneConv = (conv: ConvState | undefined): ConvState => {
   const base = conv ?? emptyConv();
-  return { ...base, depths: { ...base.depths }, asked: [...base.asked] };
+  return { ...base, depths: { ...base.depths }, asked: [...base.asked], card: base.card ? { id: base.card.id, told: [...base.card.told] } : null };
 };
 
 interface Said { text: string; intent: ChatIntent }
@@ -230,6 +236,8 @@ export function quickReplies(ctx: ChatContext, asked: Partial<Record<ChatIntent,
   const conv = ctx.conv;
   if (conv?.pending) {
     lead.push({ id: 'yes', intent: 'unknown', follow: 'yes', labelKey: 'lokChat.quick.yes' }, { id: 'no', intent: 'unknown', follow: 'no', labelKey: 'lokChat.quick.no' }, { id: 'unsure', intent: 'unknown', follow: 'unsure', labelKey: 'lokChat.quick.unsure' });
+  } else if (conv?.card && conv.card.told.length < 4) {
+    lead.push({ id: 'more', intent: 'unknown', follow: 'more', labelKey: 'lokChat.quick.more' });
   } else if (conv?.topic && conv.topic.depth < LAYERS_BY_TIER[tier]) {
     lead.push({ id: 'more', intent: 'unknown', follow: 'more', labelKey: 'lokChat.quick.more' });
   }
@@ -286,8 +294,68 @@ export function chooseProactive(input: ProactiveInput): Array<{ id: string; kind
 
 
 /** Rules bound to one app's cast. `features` is read on every call so a settings change applies at once. */
-export function createChatEngine(cast: ChatCast, options: { features?: () => FeatureFlags } = {}) {
+export function createChatEngine(cast: ChatCast, options: { features?: () => FeatureFlags; knowledge?: KnowledgeConfig } = {}) {
   const on = (feature: Parameters<typeof featureOn>[1]): boolean => featureOn(options.features?.(), feature);
+
+  /* ---------------------------------------------------------------- */
+  /* Knowledge: answer what was asked from cards, in the speaker's voice */
+  /* ---------------------------------------------------------------- */
+
+  let kb: { index: EntityIndex; search: CardSearch } | null | undefined;
+  /** The cards, indexed on first use so an app pays nothing until someone asks a question. */
+  function knowledgeBase(): { index: EntityIndex; search: CardSearch } | null {
+    if (!options.knowledge) return null;
+    if (kb === undefined) {
+      const pack = typeof options.knowledge.pack === 'function' ? options.knowledge.pack() : options.knowledge.pack;
+      kb = { index: buildEntityIndex(pack), search: new CardSearch(pack.cards) };
+    }
+    return kb;
+  }
+
+  interface KnowledgeHit { cards: KnowledgeCard[]; qtype: QuestionType }
+
+  const PREFERRED_KIND: Record<QuestionType, readonly string[]> = {
+    compare: ['weapon', 'enemy'], how_beat: ['enemy', 'faction', 'area'], how_use: ['weapon', 'passive', 'mechanic'],
+    where: ['area', 'enemy', 'weapon'], why: ['lore', 'faction', 'enemy'], who: ['crew', 'faction', 'enemy'], what: ['enemy', 'weapon', 'area', 'faction'],
+  };
+  const rank = (kinds: readonly string[], kind: string): number => { const i = kinds.indexOf(kind); return i < 0 ? 99 : i; };
+
+  /** Find what the message is about: a named thing first, otherwise a confident search for a real question. */
+  function findKnowledge(analysis: Analysis): KnowledgeHit | null {
+    const base = knowledgeBase();
+    if (!base) return null;
+    const matches = findEntities(base.index, analysis.flat);
+    const qtype = detectQuestionType(analysis.flat, matches.length);
+    if (matches.length > 0) {
+      const cards: KnowledgeCard[] = [];
+      for (const m of matches) {
+        const prefer = PREFERRED_KIND[qtype];
+        const pick = [...m.cards].sort((a, b) => rank(prefer, a.kind) - rank(prefer, b.kind))[0]!;
+        if (!cards.includes(pick)) cards.push(pick);
+      }
+      return { cards: cards.slice(0, 2), qtype: cards.length >= 2 ? 'compare' : qtype };
+    }
+    // No name in the question: only a real question, and only a confident, clearly-best card.
+    if (!analysis.question) return null;
+    const results = base.search.search(analysis.flat, 2);
+    const top = results[0];
+    const threshold = options.knowledge?.searchThreshold ?? 3.2;
+    // Confident, clearly best, and covering most of what was asked (one rare word out of four is not an answer).
+    const covers = top ? top.matched >= 2 && top.matched / top.asked >= 0.5 || top.asked <= 2 && top.matched === top.asked : false;
+    if (!top || top.score < threshold || !covers || (results[1] && top.score < results[1].score * 1.25)) return null;
+    return { cards: [top.card], qtype };
+  }
+
+  type Stance = 'expert' | 'familiar' | 'outside';
+  const stanceFor = (card: KnowledgeCard, person: string): Stance => {
+    const profile = options.knowledge?.profiles?.[person];
+    if (card.domains.some((d) => profile?.expert.includes(d))) return 'expert';
+    if (!profile || card.domains.length === 0 || card.domains.some((d) => d === 'general' || d === 'basics' || profile.familiar?.includes(d))) return 'familiar';
+    return 'outside';
+  };
+  /** Someone else here who really knows this card's subject. */
+  const expertFor = (card: KnowledgeCard, self: string, others: readonly ChatPerson[]): ChatPerson | undefined =>
+    others.find((p) => p.id !== self && card.domains.some((d) => options.knowledge?.profiles?.[p.id]?.expert.includes(d)));
 
   let vocab: Set<string> | null = null;
   /** What a typo can be repaired toward: the words in every rule, topic and feeling pattern of this cast. */
@@ -295,6 +363,9 @@ export function createChatEngine(cast: ChatCast, options: { features?: () => Fea
     if (!vocab) {
       const topics = [...cast.sharedTopics, ...Object.values(cast.topicsByPerson).flat()];
       vocab = extractVocabulary([...cast.intentRules.map(([, re]) => re), ...topics.map((t) => t.pattern), ...FEELINGS.map(([, re]) => re), ...FOLLOWS.map(([, re]) => re)]);
+      // Game nouns too, so "cabnet rot" is repaired toward "cabinet rot".
+      const base = on('knowledge') ? knowledgeBase() : null;
+      if (base) for (const word of base.index.vocabulary) vocab.add(word);
     }
     return vocab;
   }
@@ -398,6 +469,7 @@ export function createChatEngine(cast: ChatCast, options: { features?: () => Fea
         break;
       }
       case 'topic':
+      case 'knowledge':
       case 'followUp':
       case 'feeling':
       case 'smalltalk':
@@ -501,6 +573,7 @@ export function createChatEngine(cast: ChatCast, options: { features?: () => Fea
       const kind = analysis.follow === 'yes' || analysis.follow === 'no' || analysis.follow === 'unsure' ? analysis.follow : offered && analysis.follow === 'ack' ? 'yes' : 'other';
       if (pending === 'more' || pending.startsWith('offer:')) {
         const topic = pending === 'more' ? currentTopic() : topics.find((t) => t.key === pending.slice(6));
+        if (kind === 'yes' && conv.card) return serveCardNext();
         if (kind === 'yes' && topic) return serve(topic);
         if (kind === 'no') return { text: `${sayOne(cast.noThanks)} ${offerHook()}`.trim(), intent: 'followUp' };
         if (kind === 'unsure') return { text: sayOne(cast.takeYourTime), intent: 'followUp' };
@@ -527,8 +600,86 @@ export function createChatEngine(cast: ChatCast, options: { features?: () => Fea
       return { text: hook ? `${text} ${hook}` : text, intent };
     };
 
+    /* Knowledge: if the message names a thing in the world (or is a clear question about one), answer that. */
+    const an = detectedIn.analysis;
+    const skipForCrew = detectedIn.intent === 'crew' && !!detectedIn.subject;
+    const hit = an && on('knowledge') && options.knowledge && detectedIn.intent !== 'bye' && detectedIn.intent !== 'thanks' ? findKnowledge(an) : null;
+    const hitIsCrewOpinion = !!hit && skipForCrew && (hit.qtype === 'what' || hit.qtype === 'who') && hit.cards[0]?.kind === 'crew';
+
+    const toldAspects = (card: KnowledgeCard, told: readonly string[]): KnowledgeAspect[] => ASPECT_ORDER.filter((x) => card.facts[x] && !told.includes(x));
+
+    /** Say a card's fact in this person's voice, according to how well they know the subject. */
+    const serveKnowledge = (hitIn: KnowledgeHit): Said => {
+      const cfg = options.knowledge!;
+      const voice = cfg.voice ?? DEFAULT_KNOWLEDGE_VOICE;
+      const tone = ctx.tone;
+      const fill = (list: Record<'family' | 'wry', readonly string[]>, extra: Pools): string => say(pickFrom(list[tone].length > 0 ? list[tone] : list.family, rng), extra);
+      const [card, second] = hitIn.cards as [KnowledgeCard, KnowledgeCard | undefined];
+      conv.topic = null;
+      conv.lastTopicLabel = card.name;
+      const base = knowledgeBase();
+      void base;
+      if (second && hitIn.qtype === 'compare') {
+        const pickFact = (c: KnowledgeCard): string => c.facts.stats ?? c.facts.what;
+        conv.card = null;
+        return { text: fill(voice.compare, { entity: [card.name], entityB: [second.name], fact: [`${card.name}: ${pickFact(card)}`], factB: [`${second.name}: ${pickFact(second)}`] }), intent: 'knowledge' };
+      }
+      const stance = stanceFor(card, ctx.self.id);
+      const expert = expertFor(card, ctx.self.id, ctx.others);
+      const wanted = ASPECTS_FOR[hitIn.qtype];
+      const deep = hitIn.qtype === 'how_beat' || hitIn.qtype === 'how_use' || hitIn.qtype === 'why';
+      const pools = (fact: string): Pools => ({ entity: [card.name], fact: [fact], expert: [expert?.name ?? 'someone'] });
+      const factFor = (aspects: readonly KnowledgeAspect[]): { aspect: KnowledgeAspect; fact: string } => {
+        for (const aspect of aspects) { const f = card.facts[aspect]; if (f && aspect !== 'secret') return { aspect, fact: f }; }
+        return { aspect: 'what', fact: card.facts.what };
+      };
+      const finish = (text: string, aspect: KnowledgeAspect | null): Said => {
+        conv.card = { id: card.id, told: aspect ? [aspect] : [] };
+        let out = text;
+        const rest = aspect ? toldAspects(card, [aspect]).filter((x) => x !== 'secret' || tier !== 'new') : [];
+        if (rest.length > 0 && !conv.pending && rng() < 0.45 && out.length < 230) {
+          out = `${out} ${fill(voice.closer, pools(''))}`;
+          conv.pending = 'more';
+        }
+        return { text: out, intent: 'knowledge' };
+      };
+      if (stance === 'outside') {
+        if (expert) { conv.card = null; return { text: fill(voice.refer, pools('')), intent: 'knowledge' }; }
+        const { aspect, fact } = factFor(['what']);
+        return finish(fill(voice.leadRumor, pools(fact)), aspect);
+      }
+      if (stance === 'familiar' && deep && expert) {
+        const { aspect, fact } = factFor(['what']);
+        return finish(fill(voice.referDeeper, pools(fact)), aspect);
+      }
+      // Familiar with a subject that has an expert: the basics only. With no expert around, share whatever the card says.
+      const { aspect, fact } = factFor(stance === 'familiar' && expert ? wanted.filter((x) => x !== 'how' && x !== 'why').concat('what') : wanted);
+      return finish(fill(stance === 'expert' ? voice.leadOwn : voice.leadGeneral, pools(fact)), aspect);
+    };
+
+    /** "Tell me more" about the card they just explained: the next part they have not told yet. */
+    const serveCardNext = (): Said => {
+      const card = knowledgeBase()?.index.byId.get(conv.card!.id);
+      if (!card) { conv.card = null; return { text: sayOne(cast.noTopic), intent: 'followUp' }; }
+      const left = toldAspects(card, conv.card!.told);
+      const next = left.find((x) => x !== 'secret') ?? (tier !== 'new' ? left.find((x) => x === 'secret') : undefined);
+      if (!next) {
+        const held = left.includes('secret');
+        return { text: held ? `${sayOne(cast.topicDeflections)} ${offerHook()}`.trim() : `${sayOne(cast.topicExhausted)} ${offerHook()}`.trim(), intent: 'knowledge' };
+      }
+      conv.card = { id: card.id, told: [...conv.card!.told, next] };
+      conv.lastTopicLabel = card.name;
+      const again = toldAspects(card, conv.card.told).some((x) => x !== 'secret' || tier !== 'new');
+      let text = say(`<fact>`, { fact: [card.facts[next]!] });
+      if (again && rng() < 0.5) { text = `${text} ${sayOne(cast.moreOffers)}`; conv.pending = 'more'; }
+      return { text, intent: 'knowledge' };
+    };
+
     let said: Said;
-    if (a && conv.pending && (a.follow === 'yes' || a.follow === 'no' || a.follow === 'unsure' || a.follow === 'ack' || a.follow === 'laugh' || a.feeling || (detected.intent === 'unknown' && !a.follow && !matchTopic(a.flat, topics)))) {
+    if (hit && !hitIsCrewOpinion) {
+      conv.pending = '';
+      said = serveKnowledge(hit);
+    } else if (a && conv.pending && (a.follow === 'yes' || a.follow === 'no' || a.follow === 'unsure' || a.follow === 'ack' || a.follow === 'laugh' || a.feeling || (detected.intent === 'unknown' && !a.follow && !matchTopic(a.flat, topics)))) {
       said = answerPending(a);
     } else {
       conv.pending = '';
@@ -540,7 +691,7 @@ export function createChatEngine(cast: ChatCast, options: { features?: () => Fea
 
       if (a && (a.follow === 'why' || a.follow === 'more') && !STRONG.has(detected.intent) && detected.intent !== 'crew') {
         const topic = currentTopic();
-        said = topic ? serve(topic) : { text: sayOne(cast.noTopic), intent: 'followUp' };
+        said = conv.card ? serveCardNext() : topic ? serve(topic) : { text: sayOne(cast.noTopic), intent: 'followUp' };
       } else {
         const topic = a && !STRONG.has(detected.intent) && detected.intent !== 'crew' ? matchTopic(a.flat, topics) : undefined;
         if (topic) said = serve(topic);
@@ -550,6 +701,8 @@ export function createChatEngine(cast: ChatCast, options: { features?: () => Fea
     }
 
     if (detected.intent === 'crew' && detected.subject) conv.lastSubjectId = detected.subject.id;
+    // Anything but a card answer ends the card thread, so "tell me more" follows what was just said.
+    if (said.intent !== 'knowledge') conv.card = null;
 
     // Now and then they ask you something back, which makes the next answer part of the conversation.
     if (on('questionsBack') && !ctx.oneShot && !conv.pending && said.intent !== 'bye' && said.intent !== 'thanks' && said.intent !== 'confide' && said.intent !== 'smalltalk' && !said.text.endsWith('?') && said.text.length < 210 && rng() < 0.3) {

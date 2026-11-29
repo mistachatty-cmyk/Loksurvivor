@@ -167,4 +167,29 @@ test.describe('LOK Chat', () => {
     await send('whats the wether like', 2);
     await expect(page.getByTestId('lok-chat-thread')).toContainText(/out there|out right now|weather|rain|clear|fog|snow|hot|sky/i);
   });
+
+  test('the crew answer questions about the game world, and the switch turns it off', async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await page.goto('/?screen=hub');
+    await page.getByTestId('button-lok-chat').click();
+    await page.getByTestId('lok-chat-row-vee').click();
+    await page.getByTestId('lok-chat-input').fill('what is the monroe strip like');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('lok-chat-thread')).toContainText(/storefronts|streetlight/i, { timeout: 8000 });
+    await page.getByTestId('lok-chat-input').fill('how do i use the digifrog lance');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('lok-chat-thread')).toContainText(/target|moving|close in/i, { timeout: 8000 });
+  });
+
+  test('with "Knows the world" off the crew do not answer from game facts', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('survivor616.lokChat.features', JSON.stringify({ knowledge: false })));
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await page.goto('/?screen=hub');
+    await page.getByTestId('button-lok-chat').click();
+    await page.getByTestId('lok-chat-row-vee').click();
+    await page.getByTestId('lok-chat-input').fill('what is the monroe strip like');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => page.getByTestId('lok-chat-message-theirs').count(), { timeout: 8000 }).toBeGreaterThanOrEqual(1);
+    await expect(page.getByTestId('lok-chat-thread')).not.toContainText(/storefronts|streetlight/i);
+  });
 });

@@ -1,7 +1,7 @@
 # LOK Chat: how it works today, and the question for review
 
 Hand this whole file to Gemini (or any reviewer). It is self-contained. Section 9 is the prompt to paste with it.
-Written 2026-11-29 for 616 Survivor v0.42.9. Everything below is real and tested in the repo; nothing is aspirational unless marked.
+Written 2026-11-29 for 616 Survivor v0.42.9 (knowledge retrieval was built from this review in v0.43.0: see `docs/LOK_CHAT_KNOWLEDGE.md`). Everything below is real and tested in the repo; nothing is aspirational unless marked.
 
 ## 1. What LOK Chat is
 LOK Chat is the in-game messenger of **616 Survivor**, a browser survivor game set in a fictionalized Grand Rapids ("616"). You rescue

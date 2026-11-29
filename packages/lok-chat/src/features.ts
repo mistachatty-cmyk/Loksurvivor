@@ -9,7 +9,7 @@ import type { ChatFeature } from './types';
 export type FeatureFlags = Partial<Record<ChatFeature, boolean>>;
 
 export const CHAT_FEATURES: ReadonlyArray<ChatFeature> = [
-  'chat', 'depth', 'questionsBack', 'twoBubbles', 'proactive', 'memory', 'strip', 'scenes', 'group', 'moods', 'presence', 'reactions', 'understanding',
+  'chat', 'depth', 'questionsBack', 'twoBubbles', 'proactive', 'memory', 'strip', 'scenes', 'group', 'moods', 'presence', 'reactions', 'understanding', 'knowledge',
 ];
 
 /** Unset means on; only an explicit `false` turns a feature off, and `chat: false` turns everything off. */

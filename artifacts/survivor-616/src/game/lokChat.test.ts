@@ -472,7 +472,7 @@ describe('LOK Chat conversations', () => {
 
 describe('LOK Chat conversation state', () => {
   it('saves and restores the conversation, and shrugs off junk', () => {
-    const conv: ConvState = { topic: { key: 'walls', depth: 2 }, pending: 'more', depths: { walls: 2 }, asked: ['ate'], lastSubjectId: 'vee', lastTopicLabel: 'the walls' };
+    const conv: ConvState = { topic: { key: 'walls', depth: 2 }, pending: 'more', depths: { walls: 2 }, asked: ['ate'], lastSubjectId: 'vee', lastTopicLabel: 'the walls', card: null };
     const saved = appendMessage(emptyState(), 'nyx', { id: '1', from: 'me', text: 'hi', at: 1 });
     const withConv = { ...saved, threads: { nyx: { ...threadOf(saved, 'nyx'), conv } } };
     assert.deepEqual(threadOf(normalizeLokChat(JSON.parse(JSON.stringify(withConv))), 'nyx').conv, conv);

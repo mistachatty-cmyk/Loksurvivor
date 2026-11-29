@@ -58,6 +58,7 @@ earn steadily; nonsense earns nothing. Tier gates topic layers (1/2/3) and confi
 6. No player-to-player layer at all.
 7. No tooling to see where conversations break (fallback rate, repeats, coverage).
 
+> Update (v0.43.0): the crew answer questions about the world from fact cards (`docs/LOK_CHAT_KNOWLEDGE.md`).
 > Update (v0.42.9): better understanding shipped (typo repair, synonyms, negation, two cheap questions in one message; feature `understanding`). Next in the improve plan: reactions, presence, stories.
 
 ## 3. Success looks like
