@@ -964,6 +964,8 @@
   "lokChat.settings.feature.presence.description": "Die Besatzung hat Stunden Zeit und Sie finden heraus, was während Ihrer Abwesenheit passiert ist.",
   "lokChat.settings.feature.understanding.title": "Verzeihendes Verständnis",
   "lokChat.settings.feature.understanding.description": "Die Crew versteht Tippfehler, andere Arten, Dinge auszudrücken, und wenn man etwas sagt, fühlt man etwas nicht.",
+  "lokChat.settings.feature.knowledge.title": "Kennt die Welt",
+  "lokChat.settings.feature.knowledge.description": "Die Crew beantwortet Fragen zu Feinden, Waffen, Orten, der Crew und der Geschichte, jeder mit seiner eigenen Stimme, und sagt Ihnen, wen Sie fragen sollen, wenn es nicht ihr Thema ist.",
   "lokChat.settings.feature.reactions.title": "Reaktionen",
   "lokChat.settings.feature.reactions.description": "Reagieren Sie auf Nachrichten und sehen Sie, wie die Crew auf Ihre reagiert.",
   "lokChat.quick.yes": "Ja",
