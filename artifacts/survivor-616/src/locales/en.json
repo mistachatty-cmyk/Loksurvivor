@@ -981,6 +981,8 @@
   "lokChat.settings.feature.moods.description": "Crew have good and rough days that colour what they say.",
   "lokChat.settings.feature.presence.title": "Away and back",
   "lokChat.settings.feature.presence.description": "Crew have hours, and you find out what happened while you were away.",
+  "lokChat.settings.feature.understanding.title": "Forgiving understanding",
+  "lokChat.settings.feature.understanding.description": "Crew understand typos, other ways of saying things, and when you say you are not feeling something.",
   "lokChat.settings.feature.reactions.title": "Reactions",
   "lokChat.settings.feature.reactions.description": "React to messages and see the crew react to yours.",
   "lokChat.quick.yes": "Yes",

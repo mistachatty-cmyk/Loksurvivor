@@ -14,6 +14,13 @@ export const STANDARD_SCRIPT: readonly string[] = [
   'who are your friends', 'maybe', 'tell me something real', 'haha', 'bye',
 ];
 
+/** What players really type: typos, other wordings, negations and two questions at once. */
+export const NOISY_SCRIPT: readonly string[] = [
+  'hello there', 'how are youu', 'i am tierd today', 'im not scared', 'whats the wether like', 'tell me about the citty', 'i am exhuasted',
+  'thnaks', 'what about fodo', 'do you like musci', 'i feel lonley', 'wanna hear a joek', 'tell me more', 'hi, how are you', 'i am really not tired',
+  'tell me about the oecan', 'what about frends', 'im feeling wiped out', 'thanks and goodbye', 'byee',
+];
+
 export interface TranscriptOptions {
   tone: 'family' | 'wry';
   affinity: number;

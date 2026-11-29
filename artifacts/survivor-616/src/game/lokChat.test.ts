@@ -605,3 +605,50 @@ describe('Crew chatter on the hideout strip', () => {
     }
   });
 });
+
+describe('LOK Chat forgiving understanding in 616 Survivor', () => {
+  it('reads typos, other wordings and negations the way a person would', async () => {
+    const { chatEngine } = await import('@/game/chat/runtime');
+    const intentOf = (text: string) => chatEngine.detectIntent(text, people.filter((p) => p.id !== 'vee')).intent;
+    const ctx = ctxFor('vee', { affinity: 20 });
+    const kind = (text: string) => chatEngine.replyToIntent(chatEngine.detectIntent(text, ctx.others), ctx, createRng(5)).intent;
+    assert.equal(intentOf('whats the wether like'), 'weather');
+    assert.equal(intentOf('thnaks'), 'thanks', 'a swap in a four-plus letter keyword');
+    assert.equal(kind('i am so tierd'), 'feeling');
+    assert.equal(kind('im completely exhausted'), 'feeling', 'a synonym');
+    assert.equal(kind('im wiped out'), 'feeling');
+    assert.notEqual(kind('im not tired at all'), 'feeling');
+    assert.equal(kind('do you like musci'), 'topic');
+    assert.equal(kind('wanna hear a joek'), 'joke');
+    assert.equal(kind('tell me about the citty'.replace('citty', 'metropolis')), 'topic');
+    const two = chatEngine.detectIntent('thanks, how are you', ctx.others);
+    assert.deepEqual([two.intent, two.also], ['thanks', 'howAreYou']);
+    assert.equal(chatEngine.detectIntent('hey, tell me about the sea', ctx.others).also, undefined, 'only cheap intents are answered twice');
+  });
+
+  it('a noisy conversation still holds together for every ally', async () => {
+    const { runTranscript, NOISY_SCRIPT } = await import('@lok/chat');
+    const { chatEngine } = await import('@/game/chat/runtime');
+    let total = 0;
+    let runs = 0;
+    for (const person of people) {
+      const others = people.filter((p) => p.id !== person.id);
+      for (const tone of ['family', 'wry'] as const) {
+        const stats = runTranscript(chatEngine, person, others, { tone, affinity: 20, seed: 4, script: NOISY_SCRIPT });
+        total += stats.fallbackRate;
+        runs += 1;
+        assert.ok(stats.fallbackRate <= 0.25, `${person.id}/${tone}: ${stats.fallbackRate}\n${stats.lines.join('\n')}`);
+        assert.ok(stats.lines.every((line) => !/tierd|wether|exhuasted|lonley|joek|fodo|musci|byee|thnaks/.test(line.split('\n')[1] ?? '')), `${person.id} echoed a typo`);
+      }
+    }
+    assert.ok(total / runs < 0.12, `average fallback on noisy input ${(total / runs).toFixed(3)}`);
+  });
+
+  it('the same noisy messages fail without understanding, so the switch means something', async () => {
+    const { createChatEngine } = await import('@lok/chat');
+    const { SURVIVOR_CAST } = await import('@/game/chat/cast');
+    const off = createChatEngine(SURVIVOR_CAST, { features: () => ({ understanding: false }) });
+    const ctx = ctxFor('vee', { affinity: 20 });
+    assert.notEqual(off.replyToIntent(off.detectIntent('i am so tierd', ctx.others), ctx, createRng(5)).intent, 'feeling');
+  });
+});

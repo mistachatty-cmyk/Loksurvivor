@@ -8,9 +8,10 @@
  * `createChatEngine(cast)` binds the rules to it. A reply never echoes what the player typed.
  */
 
-import { analysisFor, analyze, emptyConv, type Analysis, type ConvState, type Follow } from './talk';
+import { FEELINGS, FOLLOWS, analysisFor, analyze, emptyConv, type Analysis, type ConvState, type Follow } from './talk';
 import { expandTemplate, generateCrewLine, type CrewVoice, type Pools, type Tone } from './template';
 import { featureOn, type FeatureFlags } from './features';
+import { applySynonyms, correctTypos, extractVocabulary } from './understanding';
 import { moodOf } from './moods';
 import type { ChatCast, ChatEvent, ChatIntent, ProactiveKind, QuestionDef, TemplatedIntent, TimeBucket, TopicDef } from './types';
 
@@ -59,6 +60,8 @@ export interface DetectedIntent {
   subject?: ChatPerson;
   /** What the message was like (a feeling, a "why?", a "yes"). Absent for quick replies and tests. */
   analysis?: Analysis;
+  /** A second, cheap thing the message also asked ("hi, how are you"), answered after the first. */
+  also?: ChatIntent;
 }
 
 export const MAX_MESSAGE_CHARS = 200;
@@ -153,6 +156,7 @@ function sentence(template: string, ctx: ChatContext, pools: Pools, rng: () => n
 const STRONG: ReadonlySet<ChatIntent> = new Set<ChatIntent>(['bye', 'thanks', 'confide', 'joke', 'run', 'pet', 'weather']);
 const LAYERS_BY_TIER: Record<AffinityTier, number> = { new: 1, friend: 2, close: 3 };
 const NEVER = /(?!)/;
+const CHEAP: ReadonlySet<ChatIntent> = new Set<ChatIntent>(['greet', 'thanks', 'howAreYou', 'weather']);
 
 const matchTopic = (flat: string, topics: readonly TopicDef[]): TopicDef | undefined => topics.find((t) => t.pattern.test(flat));
 
@@ -285,17 +289,35 @@ export function chooseProactive(input: ProactiveInput): Array<{ id: string; kind
 export function createChatEngine(cast: ChatCast, options: { features?: () => FeatureFlags } = {}) {
   const on = (feature: Parameters<typeof featureOn>[1]): boolean => featureOn(options.features?.(), feature);
 
-  function detectIntent(text: string, others: readonly ChatPerson[] = []): DetectedIntent {
-    const flat = normalize(text);
-    if (!flat) return { intent: 'unknown' };
-    const analysis = analyze(flat, text.includes('?'));
-    let intent: ChatIntent = 'unknown';
-    for (const [candidate, pattern] of cast.intentRules) {
-      if (pattern.test(flat)) { intent = candidate; break; }
+  let vocab: Set<string> | null = null;
+  /** What a typo can be repaired toward: the words in every rule, topic and feeling pattern of this cast. */
+  function vocabulary(): Set<string> {
+    if (!vocab) {
+      const topics = [...cast.sharedTopics, ...Object.values(cast.topicsByPerson).flat()];
+      vocab = extractVocabulary([...cast.intentRules.map(([, re]) => re), ...topics.map((t) => t.pattern), ...FEELINGS.map(([, re]) => re), ...FOLLOWS.map(([, re]) => re)]);
     }
-    const subject = findSubject(flat, others);
+    return vocab;
+  }
+
+  function detectIntent(text: string, others: readonly ChatPerson[] = []): DetectedIntent {
+    const raw = normalize(text);
+    if (!raw) return { intent: 'unknown' };
+    // Matching is forgiving (typos, synonyms, negation) unless `understanding` is off; names are matched on the raw text.
+    const smart = on('understanding');
+    const flat = smart ? correctTypos(applySynonyms(raw, cast.synonyms), vocabulary()) : raw;
+    const analysis = analyze(flat, text.includes('?'), { negation: smart });
+    let intent: ChatIntent = 'unknown';
+    let also: ChatIntent | undefined;
+    for (const [candidate, pattern] of cast.intentRules) {
+      if (!pattern.test(flat)) continue;
+      if (intent === 'unknown') intent = candidate;
+      else if (candidate !== intent) { also = candidate; break; }
+    }
+    // Only cheap, self-contained things are answered twice: "hello, how are you" or "thanks, and how is the weather".
+    if (!smart || !also || !CHEAP.has(intent) || !CHEAP.has(also)) also = undefined;
+    const subject = findSubject(raw, others);
     if (subject && !OVERRIDES_SUBJECT.has(intent)) return { intent: 'crew', subject, analysis };
-    return { intent, subject, analysis };
+    return { intent, subject, analysis, also };
   }
 
   function poolsFor(ctx: ChatContext, ownPool: readonly string[], subject?: ChatPerson, extra: Pools = {}): Pools {
@@ -463,6 +485,10 @@ export function createChatEngine(cast: ChatCast, options: { features?: () => Fea
           usedEventKey = event.key;
         } else if (ctx.lastRun) text = `${text} ${sayOne(cast.lastRunCallbacks)}`;
         else if (conv.lastTopicLabel) text = `${text} ${sayOne(cast.lastTopicCallbacks, { lastTopic: [conv.lastTopicLabel] })}`;
+      }
+      if (detected.also && detected.also !== 'greet' && detected.also !== detected.intent && text.length < 150) {
+        const second = oneReply(detected.also, detected.subject, ctx, rng, []);
+        if (second && text.length + second.length < 300) text = `${text} ${second}`;
       }
       return { text, intent: detected.intent };
     };

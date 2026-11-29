@@ -4,7 +4,7 @@ import type { CrewVoice, Pools, Tone } from './template';
 
 export type ChatFeature =
   | 'chat' | 'depth' | 'questionsBack' | 'twoBubbles' | 'proactive' | 'memory'
-  | 'strip' | 'scenes' | 'group' | 'moods' | 'presence' | 'reactions';
+  | 'strip' | 'scenes' | 'group' | 'moods' | 'presence' | 'reactions' | 'understanding';
 
 export type ChatIntent =
   | 'greet' | 'howAreYou' | 'work' | 'room' | 'crew' | 'run' | 'pet' | 'weather' | 'advice' | 'joke' | 'story'
@@ -98,6 +98,8 @@ export interface ChatCast {
   feelingLines: Record<Feeling, readonly string[]>;
   smalltalkLines: { laugh: readonly string[]; ack: readonly string[]; statement: readonly string[]; question: readonly string[] };
   questions: readonly QuestionDef[];
+  /** Alternative words and phrases folded into the words the rules know (feature `understanding`): `{ tired: ['exhausted'] }`. */
+  synonyms?: Readonly<Record<string, readonly string[]>>;
   /** Crew-to-crew scenes (feature `scenes`). */
   scenes?: readonly SceneDef[];
   /** Replies to an opinion when the other person has none authored, for opinion scenes. */

@@ -96,6 +96,7 @@ export const LIGHTHOUSE_CAST: ChatCast = {
     bored: ['Walk the stairs. They are good company.'], angry: ['Let it out. The sea can take it.'], lonely: ['You are not alone here.'], excited: ['Tell me everything.'],
   },
   smalltalkLines: { laugh: ['Ha. Good.'], ack: ['Mm.'], statement: ['I hear you.'], question: ['I do not know. Good question.'] },
+  synonyms: { tired: ['worn through'], hello: ['ahoy there'] },
   scenes: [
     { id: 'lamp-oil', between: ['mara', 'tobias'], lines: [{ who: 'a', text: 'Tobias, the lamp oil is low again.' }, { who: 'b', text: 'I know, <a>. I counted the drums twice.' }] },
     { id: 'fog-chat', when: { weather: ['storm'] }, lines: [{ who: 'a', text: 'Hear that wind, <b>?' }, { who: 'b', text: 'Hard not to. It is <weather> out there.' }] },

@@ -6,6 +6,8 @@
  * counts are ever kept, never the words a player typed.
  */
 
+import { negatedBefore } from './understanding';
+
 export type Feeling = 'sad' | 'tired' | 'happy' | 'scared' | 'bored' | 'angry' | 'lonely' | 'excited';
 export type Follow = 'why' | 'more' | 'yes' | 'no' | 'unsure' | 'andYou' | 'laugh' | 'ack' | 'pronoun';
 
@@ -34,7 +36,7 @@ export interface ConvState {
 
 export const emptyConv = (): ConvState => ({ topic: null, pending: '', depths: {}, asked: [], lastSubjectId: '', lastTopicLabel: '' });
 
-const FEELINGS: ReadonlyArray<readonly [Feeling, RegExp]> = [
+export const FEELINGS: ReadonlyArray<readonly [Feeling, RegExp]> = [
   ['lonely', /\b(lonely|alone|no one|nobody)\b/],
   ['sad', /\b(sad|down|upset|crying|cried|depressed|miserable|bad day|rough day|awful|terrible|hurts?)\b/],
   ['tired', /\b(tired|exhausted|sleepy|worn out|drained|cant sleep|can't sleep|no sleep)\b/],
@@ -45,7 +47,7 @@ const FEELINGS: ReadonlyArray<readonly [Feeling, RegExp]> = [
   ['happy', /\b(happy|great|awesome|good day|amazing|glad|proud|best day|wonderful)\b/],
 ];
 
-const FOLLOWS: ReadonlyArray<readonly [Follow, RegExp]> = [
+export const FOLLOWS: ReadonlyArray<readonly [Follow, RegExp]> = [
   ['andYou', /\b(and you|what about you|how about you)\b/],
   ['more', /\b(tell me more|go on|keep going|and then|what else|then what|elaborate|explain|what happened next|more)\b/],
   ['why', /^(why|how come|but why|why not|why is that|what for)\b/],
@@ -57,12 +59,19 @@ const FOLLOWS: ReadonlyArray<readonly [Follow, RegExp]> = [
   ['pronoun', /\b(her|him|she|he|them)\b/],
 ];
 
-export function analyze(flat: string, rawHadQuestionMark = false): Analysis {
+export function analyze(flat: string, rawHadQuestionMark = false, options: { negation?: boolean } = {}): Analysis {
   const words = flat.split(' ').filter(Boolean);
   const short = words.length <= 3;
   const question = rawHadQuestionMark || /^(who|what|why|how|when|where|do you|are you|can you|could you|would you|is it|did you|have you|will you)\b/.test(flat);
   let feeling: Feeling | undefined;
-  for (const [f, re] of FEELINGS) if (re.test(flat)) { feeling = f; break; }
+  for (const [f, re] of FEELINGS) {
+    const match = re.exec(flat);
+    if (!match) continue;
+    // "I am not tired": a negated feeling is not that feeling. Phrases that start with a negator ("no sleep") are the feeling itself.
+    if (options.negation && !/^(no|cant|can't)\b/.test(match[0]) && negatedBefore(flat, match.index)) continue;
+    feeling = f;
+    break;
+  }
   let follow: Follow | undefined;
   for (const [f, re] of FOLLOWS) {
     if (!re.test(flat)) continue;

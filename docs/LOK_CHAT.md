@@ -51,6 +51,7 @@ Effective switch = manifest AND the player's device-local choice (Settings > LOK
 | `scenes` | crew-to-crew scenes written into `#hideout` once a day (`pickScenes`, seeded by the day; opinion scenes come free from `relations`) |
 | `group` | you can talk in `#hideout`; one to three people answer a beat apart (`sendToGroup`) |
 | `moods` | a mood per person per day (`moodOf`) colours their words and greetings |
+| `understanding` | forgiving matching: typo repair, synonyms, negation, two cheap questions in one message |
 | `presence` / `reactions` | planned (roadmap phases C-D); the switches exist now |
 
 The manifest schema lives in the vendored SDK: `Lok-EcoSystsem/universe-sdk` needs the matching `lokChat` entry

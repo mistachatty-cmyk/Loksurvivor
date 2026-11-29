@@ -1687,6 +1687,17 @@ export const CHANGELOG: ChangelogEntry[] = [
       'You can join in: say something in #hideout and one to three of the crew answer. Crew also have good and rough days that colour how they greet you, remember things like a run you cleared or a new face joining, and the lines they say as you walk up in the hideout now change with the weather and time of day. Every part can be switched off in Settings under LOK Chat.',
     ],
   },
+  {
+    version: '0.42.9',
+    date: '2026-11-29',
+    publishedAt: '2026-11-29T18:00:00Z',
+    kind: 'update',
+    title: 'The Crew Reads Between The Typos',
+    body: [
+      'LOK Chat now understands what you meant, not just what you typed. A swapped letter, another way of saying something ("exhausted", "wiped out", "farewell"), and "I am not tired" all land the way you would expect, and a message like "thanks, how are you?" gets both answers.',
+      'You can turn it off under Settings, LOK Chat, Forgiving understanding.',
+    ],
+  },
 ];
 
 export const CURRENT_VERSION = CHANGELOG[CHANGELOG.length - 1]!.version;

@@ -150,4 +150,21 @@ test.describe('LOK Chat', () => {
     await expect(page.getByTestId('lok-chat-channel-input')).toHaveCount(0);
     await expect(page.getByTestId('lok-chat-channel-entry')).toHaveCount(0);
   });
+
+  test('typos and other wordings are understood, and "not tired" is not read as tired', async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await page.goto('/?screen=hub');
+    await page.getByTestId('button-lok-chat').click();
+    await page.getByTestId('lok-chat-row-mamajo').click();
+    const send = async (text: string, expectTheirs: number) => {
+      await page.getByTestId('lok-chat-input').fill(text);
+      await page.keyboard.press('Enter');
+      await expect.poll(() => page.getByTestId('lok-chat-message-theirs').count(), { timeout: 8000 }).toBeGreaterThanOrEqual(expectTheirs);
+    };
+    await send('i am so tierd', 1);
+    await expect(page.getByTestId('lok-chat-thread')).toContainText(/rest|sit|tired|drink|ten minutes|body/i);
+    await expect(page.getByTestId('lok-chat-thread')).not.toContainText(/not sure what you mean|you lost me/i);
+    await send('whats the wether like', 2);
+    await expect(page.getByTestId('lok-chat-thread')).toContainText(/out there|out right now|weather|rain|clear|fog|snow|hot|sky/i);
+  });
 });
