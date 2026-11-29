@@ -7,6 +7,22 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
+      "number": 269,
+      "version": "0.43.31",
+      "date": "2026-11-29",
+      "publishedAt": "2026-11-29T19:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Daily Block: one block a day, one score to beat",
+      "body": [
+        "New on the map screen: the Daily Block. Each day picks one of the streets you have cleared and locks its waves and loot, so every try is the same block. Your score is kills, plus 25 for every level, plus 1,000 for clearing it. Beat your best as many times as you like.",
+        "The first finish each day pays 150 cred and 3 card credits, more as your streak grows, with a skeleton key on streak days 3 and 7 and a bigger card bonus on day 7. Miss a day and the streak starts over. The hideout strip reminds you when today's block is still waiting, and Run it back after a Daily Block replays the same block.",
+        "The crash notice now sits at the top of the screen and steps aside on its own after a few seconds, so it can no longer cover the main button (it used to hide Fight Together in a new player's first fight)."
+      ]
+    },
+    {
       "number": 268,
       "version": "0.43.30",
       "date": "2026-11-29",

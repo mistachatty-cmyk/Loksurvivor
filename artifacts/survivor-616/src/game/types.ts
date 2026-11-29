@@ -11,6 +11,7 @@ import type { MusicSpawnEvent } from '@/game/data/musicEvents';
 import type { RunHighlight } from '@/game/data/runHighlights';
 import type { SfxStyleDef } from '@/game/audio/sfxCues';
 import type { ChangelogKind } from '@/game/data/changelogKinds';
+import type { DailyBlockOutcome, DailyBlockState } from '@/game/data/dailyBlock';
 
 export interface Vec2 {
   x: number;
@@ -2808,6 +2809,8 @@ export interface MetaState {
   lastLoginStreakDayKey: string;
   /** Consecutive days claimed, including today once claimed. Resets to 1 on a missed day. */
   loginStreakCount: number;
+  /** Daily Block: today's seeded block, personal best and play streak (see data/dailyBlock.ts). */
+  dailyBlock: DailyBlockState;
   /** Achievement ids whose one-time currency reward has already been paid out. See `data/achievements.ts`. */
   claimedAchievementIds: string[];
   /** Director ids whose boss has been permanently defeated at least once. See `data/directors.ts`. */
@@ -2995,6 +2998,10 @@ export interface RunResult {
   completedObjectives: CompletedObjective[];
   /** Broadcast contracts completed by this run. */
   completedDailyContracts?: CompletedDailyContract[];
+  /** Set when this run was the Daily Block for that local day (YYYY-MM-DD). */
+  dailyBlockDay?: string;
+  /** What this Daily Block attempt did: score, best, streak, first-finish reward. */
+  dailyBlock?: DailyBlockOutcome;
   /** Active character episode progress, when this run was on its episode route. */
   episode?: {
     id: string;

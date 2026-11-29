@@ -2,6 +2,7 @@
  * The hideout. Room navigation plus entry points into every other surface.
  * Owned by the design pass -- keep the export name and props stable.
  */
+import { useDailyBlock } from './DailyBlockCard';
 import type { PromoTarget } from '@/game/data/promoSlides';
 import { GameIcon } from './GameIcon';
 import { LokPromoCycle } from './LokPromoCycle';
@@ -195,6 +196,9 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
   const nextStep = nextOnboardingStep(HIDEOUT_ONBOARDING_STEPS, onboardingState, {
     signedIn: Boolean(session), sessions: meta.totalRuns, canInterrupt: true, totalRuns: meta.totalRuns, authAvailable,
   }) as HideoutOnboardingStep | null;
+  // Daily Block nudge: once the onboarding chips are done, the same strip slot points at today's block until it is finished.
+  const dailyBlock = useDailyBlock();
+  const showDailyNudge = !nextStep && meta.clearedAreaIds.length > 0 && dailyBlock !== null && !dailyBlock.today.claimed;
   function goToNextStep(step: HideoutOnboardingStep) {
     markStep(step, 'done');
     if (step.goal === 'card-shop') onOpen('card-shop');
@@ -824,6 +828,15 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
             <span className="min-w-0 flex-1 text-sm font-semibold text-white">{t(`hideout.next.${nextStep.id}` as Parameters<typeof t>[0])}</span>
             <button type="button" onClick={() => goToNextStep(nextStep)} className="min-h-11 bg-cyan-300 px-4 text-xs font-black uppercase tracking-widest text-black" data-testid="button-next-step-go">{t('hideout.next.go')}</button>
             <button type="button" onClick={() => markStep(nextStep, 'skipped')} className="min-h-11 px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-white/55 hover:text-white" data-testid="button-next-step-later">{t('hideout.next.later')}</button>
+          </div>
+        ) : null}
+        {showDailyNudge && dailyBlock ? (
+          <div className="mb-3 flex flex-wrap items-center gap-2 border border-amber-300/40 bg-amber-300/5 px-3 py-2" data-testid="hideout-daily-block" role="status">
+            <span className="font-mono text-[10px] font-black uppercase tracking-[.2em] text-amber-200">
+              {dailyBlock.streak > 0 ? t('daily.streak', { count: dailyBlock.streak }) : t('daily.kicker')}
+            </span>
+            <span className="min-w-0 flex-1 text-sm font-semibold text-white">{t('daily.next', { map: dailyBlock.area.name })}</span>
+            <button type="button" onClick={() => onOpen('runs')} className="min-h-11 bg-amber-200 px-4 text-xs font-black uppercase tracking-widest text-black hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-100 active:scale-[0.98]" data-testid="button-daily-block-go">{t('daily.play')}</button>
           </div>
         ) : null}
         {meta.hideoutPreviewEnabled && meta.ownsBall && meta.hideoutInteractive ? (

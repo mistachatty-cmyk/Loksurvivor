@@ -11,6 +11,7 @@ import { areaCategory, type AreaCategory } from '@/game/data/areaCategories';
 import { ScreenLayout } from './ScreenLayout';
 import { FirstNightBoard } from './FirstNightBoard';
 import { ChallengeCodeBox } from './ChallengeCodeBox';
+import { DailyBlockCard } from './DailyBlockCard';
 import { motion } from 'framer-motion';
 import { MapPin, Lock, Clock, AlertTriangle, CheckCircle2, Infinity, Skull, PencilRuler, Copy, Maximize2, Compass, Layers, Sparkles, Eye } from 'lucide-react';
 import { useState } from 'react';
@@ -20,7 +21,7 @@ import { useSelectedMap, writeSelectedMap } from '@/lib/selectedMap';
 
 export interface AreaSelectProps {
   onBack: () => void;
-  onLaunch: (areaId: string, challengeIds: string[], seed?: number) => void;
+  onLaunch: (areaId: string, challengeIds: string[], seed?: number, dailyBlockDay?: string) => void;
 }
 
 const THREAT_COLORS = {
@@ -113,6 +114,10 @@ export function AreaSelect({ onBack, onLaunch }: AreaSelectProps) {
       <div className="mb-6">
         <FirstNightBoard />
       </div>
+
+      {meta.clearedAreaIds.length > 0 ? (
+        <DailyBlockCard onPlay={(areaId, seed, dayKey) => onLaunch(areaId, [], seed, dayKey)} />
+      ) : null}
 
       <ChallengeCodeBox onLaunch={(areaId, seed) => onLaunch(areaId, selectedChallengeIds, seed)} />
 

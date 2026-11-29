@@ -289,6 +289,36 @@ export function RunSummary({ result, onReturnToHub, onRetry, nextMap, onOpenArch
           </section>
         ) : null}
 
+        {result.dailyBlock ? (
+          <section className="border border-amber-300/50 bg-gradient-to-br from-amber-950/40 to-black/30 p-5" data-testid="section-daily-block-result">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-amber-200">{t('daily.reportTitle')}</p>
+                <h2 className="mt-1 text-2xl font-black uppercase text-white">
+                  {t('daily.reportScore', { score: result.dailyBlock.score, attempt: result.dailyBlock.attempt })}
+                </h2>
+              </div>
+              <span className="border border-amber-200/40 bg-amber-200/10 px-3 py-1 font-mono text-[11px] font-black uppercase tracking-widest text-amber-100">
+                {t('daily.reportStreak', { count: result.dailyBlock.streak })}
+              </span>
+            </div>
+            <p className={`mt-3 text-sm font-bold uppercase ${result.dailyBlock.newBest ? 'text-emerald-300' : 'text-white/60'}`}>
+              {result.dailyBlock.newAllTimeBest
+                ? t('daily.reportAllTime')
+                : result.dailyBlock.newBest
+                  ? t('daily.reportNewBest')
+                  : t('daily.reportBest', { best: result.dailyBlock.bestScore })}
+            </p>
+            {result.dailyBlock.reward ? (
+              <p className="mt-2 font-mono text-[11px] font-bold uppercase tracking-widest text-amber-100">
+                {t('daily.reportReward', { cred: result.dailyBlock.reward.cred, cards: result.dailyBlock.reward.cardCredits })}
+                {result.dailyBlock.reward.skeletonKeys > 0 ? ` · ${t('daily.reportKey')}` : ''}
+              </p>
+            ) : null}
+            <p className="mt-3 text-xs text-white/55">{t('daily.reportRetry')}. {t('daily.reportDone')}.</p>
+          </section>
+        ) : null}
+
         {result.completedDailyContracts && result.completedDailyContracts.length > 0 ? (
           <section ref={contractSectionRef} className="border border-cyan-200/40 bg-cyan-950/15 p-5" data-testid="section-daily-contract-rewards">
             <div className="flex items-center gap-3">

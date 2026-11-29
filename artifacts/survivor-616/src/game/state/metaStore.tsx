@@ -58,6 +58,7 @@ import {
   dailyContractStatuses,
 } from '@/game/data/contracts';
 import { advanceLoginStreak } from '@/game/data/loginStreak';
+import { emptyDailyBlock, normalizeDailyBlock, recordDailyBlock } from '@/game/data/dailyBlock';
 import {
   DEFAULT_UI_THEME_ID,
   HIDDEN_UI_THEME_IDS,
@@ -538,6 +539,7 @@ export function createInitialMeta(): MetaState {
     // Empty, not today's key, so a brand-new player's first hub visit still claims day 1.
     lastLoginStreakDayKey: '',
     loginStreakCount: 0,
+    dailyBlock: emptyDailyBlock(),
     claimedAchievementIds: [],
     defeatedDirectorIds: [],
     directorModeUnlocked: false,
@@ -1675,6 +1677,7 @@ export function normalizeMeta(parsed: Partial<MetaState>): MetaState {
     completedDailyContractIds: [...new Set(completedDailyContractIds)],
     lastLoginStreakDayKey,
     loginStreakCount,
+    dailyBlock: normalizeDailyBlock(parsed.dailyBlock),
     claimedAchievementIds: idList(
       parsed.claimedAchievementIds,
       new Set(ACHIEVEMENTS.map((achievement) => achievement.id)),
@@ -2226,6 +2229,7 @@ type Action =
   | { type: 'renameLokPet'; id: string; name: string }
   | { type: 'setLokPetName'; id: string; slot: PetNameSlot; name: string }
   | { type: 'claimDailyLogin'; now: number }
+  | { type: 'recordDailyBlock'; run: { dayKey: string; kills: number; level: number; survivedSec: number; cleared: boolean }; now: number }
   | { type: 'equipLokPetTrinket'; id: string; trinketId?: string }
   | { type: 'draftStarterLokPets' }
   | { type: 'completeStarterLokPetOnboarding'; variantId: StarterLokPetId; characterId: string; now: number; callName?: string }
@@ -3006,6 +3010,27 @@ function coreReducer(state: StoreState, action: Action): StoreState {
         return next;
       });
       return changed ? { ...state, meta: { ...state.meta, savedLokPets } } : state;
+    }
+
+    case 'recordDailyBlock': {
+      // Idempotent per day for the reward: recordDailyBlock pays only while today's `claimed` is false.
+      const recorded = recordDailyBlock(state.meta.dailyBlock, action.run, action.now);
+      if (!recorded.outcome) return state;
+      const reward = recorded.outcome.reward;
+      return {
+        ...state,
+        meta: {
+          ...state.meta,
+          dailyBlock: recorded.state,
+          ...(reward
+            ? {
+                cred: state.meta.cred + reward.cred,
+                cardCredits: state.meta.cardCredits + reward.cardCredits,
+                skeletonKeys: state.meta.skeletonKeys + reward.skeletonKeys,
+              }
+            : {}),
+        },
+      };
     }
 
     case 'claimDailyLogin': {
@@ -4808,6 +4833,7 @@ export interface MetaContextValue {
   renameLokPet: (id: string, name: string) => void;
   setLokPetName: (id: string, slot: PetNameSlot, name: string) => void;
   claimDailyLogin: () => void;
+  recordDailyBlock: (run: { dayKey: string; kills: number; level: number; survivedSec: number; cleared: boolean }) => void;
   equipLokPetTrinket: (id: string, trinketId?: string) => void;
   draftStarterLokPets: () => void;
   completeStarterLokPetOnboarding: (variantId: StarterLokPetId, characterId: string, callName?: string) => void;
@@ -5052,6 +5078,11 @@ export function MetaProvider({ children }: { children: ReactNode }) {
   const renameLokPet = useCallback((id: string, name: string) => dispatch({ type: 'renameLokPet', id, name }), []);
   const setLokPetName = useCallback((id: string, slot: PetNameSlot, name: string) => dispatch({ type: 'setLokPetName', id, slot, name }), []);
   const claimDailyLogin = useCallback(() => dispatch({ type: 'claimDailyLogin', now: Date.now() }), []);
+  const recordDailyBlockRun = useCallback(
+    (run: { dayKey: string; kills: number; level: number; survivedSec: number; cleared: boolean }) =>
+      dispatch({ type: 'recordDailyBlock', run, now: Date.now() }),
+    [],
+  );
   const equipLokPetTrinket = useCallback(
     (id: string, trinketId?: string) => dispatch({ type: 'equipLokPetTrinket', id, trinketId }),
     [],
@@ -5405,6 +5436,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
       renameLokPet,
       setLokPetName,
       claimDailyLogin,
+      recordDailyBlock: recordDailyBlockRun,
       equipLokPetTrinket,
       draftStarterLokPets,
       completeStarterLokPetOnboarding,

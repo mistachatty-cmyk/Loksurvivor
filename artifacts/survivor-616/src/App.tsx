@@ -44,7 +44,8 @@ import {
   useMeta,
 } from '@/game/state/metaStore';
 import { useVisitTheme, visitThemeStyle } from '@/lib/gsixVisitTheme';
-import { advanceDailyContracts } from '@/game/data/contracts';
+import { advanceDailyContracts, contractDayKey } from '@/game/data/contracts';
+import { dailyBlockSeed, recordDailyBlock as previewDailyBlock } from '@/game/data/dailyBlock';
 import { createRng } from '@/game/engine/math';
 import {
   TRAVEL_ENCOUNTER_COOLDOWN_MS,
@@ -179,7 +180,7 @@ type Screen =
   | { name: 'arena'; area: AreaDef; seats: ArenaSeat[]; net?: ArenaNetRole }
   | { name: 'crew-run'; role: 'host' | 'guest'; crewId: string; characterId: string; areaId?: string }
   | { name: 'run-setup'; areaId?: string; challengeIds?: string[]; episodeId?: string; missionId?: string; destination: 'run' | 'hub' }
-  | { name: 'run'; areaId: string; challengeIds?: string[]; seed?: number; episodeId?: string; missionId?: string; tutorial?: boolean }
+  | { name: 'run'; areaId: string; challengeIds?: string[]; seed?: number; episodeId?: string; missionId?: string; tutorial?: boolean; dailyBlockDay?: string }
   | { name: 'summary'; result: RunResult };
 
 /** A choice event waiting on the player (from a trigger, a prop or the "something is happening" chip). */
@@ -305,7 +306,7 @@ function initialScreen(): Screen {
 
 function Game() {
   useEffect(() => { void restoreStudioAppearances().catch(() => {}); }, []);
-  const { meta, markOnboarded, selectedCharacter, completeRun, completeSectorMission, enterHideout, unlockedAreas, unlockedRooms } = useMeta();
+  const { meta, markOnboarded, selectedCharacter, completeRun, completeSectorMission, enterHideout, unlockedAreas, unlockedRooms, recordDailyBlock } = useMeta();
   const [screen, setScreen] = useState<Screen>(() => initialScreen());
   useEffect(() => setCrashScreen(screen.name), [screen.name]);
   // On the hub, quietly load the screens most likely to be opened next (skipped while saving power).
@@ -485,6 +486,13 @@ function Game() {
           rewardKeys: contract.rewardKeys,
         })),
       };
+      if (result.dailyBlockDay) {
+        // Same pure function the reducer runs, so the report shows exactly what was paid.
+        const dailyRun = { dayKey: result.dailyBlockDay, kills: result.kills, level: result.level, survivedSec: result.survivedSec, cleared: result.cleared };
+        const preview = previewDailyBlock(meta.dailyBlock, dailyRun, Date.now());
+        if (preview.outcome) resultWithFatigue = { ...resultWithFatigue, dailyBlock: preview.outcome };
+        recordDailyBlock(dailyRun);
+      }
       completeRun(resultWithFatigue);
       // Campaign credit follows the mission's own objectives, not the run's
       // generic `cleared` -- otherwise idling out the clock banks the mission.
@@ -503,7 +511,7 @@ function Game() {
 
       setScreen({ name: 'summary', result: resultWithFatigue });
     },
-    [completeRun, completeSectorMission, meta.fatigueByCharacter, meta.knownRelicIds, earnLokTokens],
+    [completeRun, completeSectorMission, meta.fatigueByCharacter, meta.knownRelicIds, meta.dailyBlock, recordDailyBlock, earnLokTokens],
   );
 
   const lastTravelEncounterAtRef = useRef(0);
@@ -813,8 +821,8 @@ function Game() {
       return (
         <AreaSelect
           onBack={goHub}
-          onLaunch={(areaId, challengeIds, seed) =>
-            attemptTravelEncounter('run-launch', undefined, () => prepareRun({ areaId, challengeIds, seed }))
+          onLaunch={(areaId, challengeIds, seed, dailyBlockDay) =>
+            attemptTravelEncounter('run-launch', undefined, () => prepareRun({ areaId, challengeIds, seed, dailyBlockDay }))
           }
         />
       );
@@ -952,7 +960,7 @@ function Game() {
               }}
               onFinish={(result) => {
                 if (screen.tutorial) writeTutorialDone();
-                handleFinish(result);
+                handleFinish(screen.dailyBlockDay ? { ...result, dailyBlockDay: screen.dailyBlockDay } : result);
               }}
             />
           </Suspense>
@@ -978,7 +986,9 @@ function Game() {
           onOpenAccount={() => setScreen({ name: 'account' })}
           onOpenLokShop={() => setScreen({ name: 'lok-shop' })}
           onRetry={() =>
-            canRetry
+            canRetry && screen.result.dailyBlockDay && screen.result.dailyBlockDay === contractDayKey()
+              ? prepareRun({ areaId: screen.result.areaId, seed: dailyBlockSeed(screen.result.dailyBlockDay), dailyBlockDay: screen.result.dailyBlockDay })
+              : canRetry
               ? prepareRun({
                   areaId: screen.result.areaId,
                   episodeId: screen.result.episode?.id,
