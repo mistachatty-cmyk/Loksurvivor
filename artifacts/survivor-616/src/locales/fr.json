@@ -962,6 +962,8 @@
   "lokChat.settings.feature.moods.description": "L’équipage passe des journées bonnes et difficiles qui colorent ce qu’ils disent.",
   "lokChat.settings.feature.presence.title": "Aller et retour",
   "lokChat.settings.feature.presence.description": "L'équipage a des heures et vous découvrez ce qui s'est passé pendant votre absence.",
+  "lokChat.settings.feature.understanding.title": "Compréhension qui pardonne",
+  "lokChat.settings.feature.understanding.description": "L’équipe comprend les fautes de frappe, les autres façons de dire les choses, et quand vous dites, vous ne ressentez rien.",
   "lokChat.settings.feature.reactions.title": "Réactions",
   "lokChat.settings.feature.reactions.description": "Réagissez aux messages et voyez l'équipage réagir aux vôtres.",
   "lokChat.quick.yes": "Oui",

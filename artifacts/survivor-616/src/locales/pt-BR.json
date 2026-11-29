@@ -962,6 +962,8 @@
   "lokChat.settings.feature.moods.description": "A tripulação tem dias bons e difíceis que influenciam o que dizem.",
   "lokChat.settings.feature.presence.title": "Fora e voltando",
   "lokChat.settings.feature.presence.description": "A tripulação tem horário e você descobre o que aconteceu enquanto estava fora.",
+  "lokChat.settings.feature.understanding.title": "Compreensão perdoadora",
+  "lokChat.settings.feature.understanding.description": "A tripulação entende erros de digitação, outras maneiras de dizer as coisas, e quando você diz não está sentindo nada.",
   "lokChat.settings.feature.reactions.title": "Reações",
   "lokChat.settings.feature.reactions.description": "Reaja às mensagens e veja a tripulação reagir às suas.",
   "lokChat.quick.yes": "Sim",

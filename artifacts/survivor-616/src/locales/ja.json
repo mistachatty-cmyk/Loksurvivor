@@ -962,6 +962,8 @@
   "lokChat.settings.feature.moods.description": "乗組員には良い日もあれば、大変な日もあり、それが彼らの言葉に影響を与えます。",
   "lokChat.settings.feature.presence.title": "行ったり来たり",
   "lokChat.settings.feature.presence.description": "乗務員には何時間も時間があり、あなたがいない間に何が起こったのかを知ることができます。",
+  "lokChat.settings.feature.understanding.title": "寛容な理解",
+  "lokChat.settings.feature.understanding.description": "乗組員は、タイプミス、物事の他の言い方、そしてあなたが何かを感じていないと言ったときのことを理解します。",
   "lokChat.settings.feature.reactions.title": "反応",
   "lokChat.settings.feature.reactions.description": "メッセージに反応し、クルーがあなたのメッセージに反応するのを確認してください。",
   "lokChat.quick.yes": "はい",
