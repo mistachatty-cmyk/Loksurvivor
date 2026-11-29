@@ -1067,6 +1067,7 @@
   "training.controls.challenge": "24-seconden uitdaging",
   "training.controls.startChallenge": "24 sec. starten",
   "training.controls.challengeRunning": "Uitdaging live",
+  "training.controls.remaining": "{{seconds}}'s resterend",
   "training.controls.best": "Persoonlijke best: {{damage}}",
   "training.controls.lastDamage": "Laatste test: {{damage}} schade",
   "training.controls.lastDps": "Gemiddelde: {{dps}} schade/sec",
