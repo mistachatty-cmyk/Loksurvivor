@@ -81,6 +81,9 @@ export const SPACE_COLOR: Record<SpaceKind, { top: string; side: string; rim: st
   hack: { top: '#ff9a2f', side: '#97480a', rim: '#ffe0bd', glyph: '#4a2203' },
   archon: { top: '#e3264a', side: '#6e0a1d', rim: '#ffc2cc', glyph: '#2b0008' },
   start: { top: '#f4efe6', side: '#8c8173', rim: '#ffffff', glyph: '#3b2a20' },
+  chance: { top: '#b56cff', side: '#5a1f9a', rim: '#efdcff', glyph: '#22073f' },
+  bank: { top: '#2fe0b0', side: '#0f7a5e', rim: '#d0fff0', glyph: '#063d2f' },
+  warp: { top: '#e8f0ff', side: '#5d6fbf', rim: '#ffffff', glyph: '#26307a' },
 };
 
 // ---------------------------------------------------------------------------
@@ -1523,6 +1526,61 @@ export function drawGlyph(ctx: CanvasRenderingContext2D, kind: SpaceKind, color:
       ctx.lineTo(-6, -10);
       ctx.lineTo(8, -5);
       ctx.lineTo(-6, 0);
+      ctx.stroke();
+      break;
+    }
+    case 'chance': {
+      // Three slot reels, the middle one rolling.
+      ctx.lineWidth = 2;
+      for (let k = -1; k <= 1; k += 1) {
+        ctx.strokeRect(k * 8 - 3.5, -8, 7, 16);
+        const roll = k === 0 ? Math.floor(t / 140) % 3 : (k + 3) % 3;
+        ctx.fillRect(k * 8 - 1.5, -5 + roll * 4, 3, 3);
+      }
+      ctx.beginPath();
+      ctx.moveTo(-12, 0);
+      ctx.lineTo(12, 0);
+      ctx.globalAlpha = 0.35;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      break;
+    }
+    case 'bank': {
+      // A vault door: ring, spokes, a turning dial.
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 10, 0, Math.PI * 2);
+      ctx.stroke();
+      const a0 = t / 900;
+      for (let k = 0; k < 3; k += 1) {
+        const a = a0 + (k / 3) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 3, Math.sin(a) * 3);
+        ctx.lineTo(Math.cos(a) * 7.5, Math.sin(a) * 7.5);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+    case 'warp': {
+      // A knight's L that loops back into a swirl.
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-7, -10);
+      ctx.lineTo(-7, 6);
+      ctx.lineTo(8, 6);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(8, 6);
+      ctx.lineTo(3, 1);
+      ctx.moveTo(8, 6);
+      ctx.lineTo(3, 11);
+      ctx.stroke();
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(4, -4, 4 + Math.sin(t / 200), t / 300, t / 300 + Math.PI * 1.4);
       ctx.stroke();
       break;
     }

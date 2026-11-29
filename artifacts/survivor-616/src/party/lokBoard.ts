@@ -16,7 +16,7 @@
 // Board data
 // ---------------------------------------------------------------------------
 
-export type SpaceKind = 'cred' | 'glitch' | 'event' | 'supply' | 'hack' | 'archon' | 'start';
+export type SpaceKind = 'cred' | 'glitch' | 'event' | 'supply' | 'hack' | 'archon' | 'start' | 'chance' | 'bank' | 'warp';
 export type Traversal = 'walk' | 'stairs' | 'ladder' | 'bridge-over' | 'slide' | 'jump-pad';
 
 export interface BoardNode {
@@ -40,7 +40,26 @@ export interface BoardDef {
   crownSpots: string[];
   /** Named neighbourhoods. Each round one of them is "hot": landing there pays extra. */
   districts?: DistrictDef[];
+  // Mario Party staples. Every field is optional, so a board opts in and the Monroe Loop plays as before.
+  /** Warp spaces: landing on the key leaps you to the value (a knight's leap, a ferry). */
+  warps?: Record<string, string>;
+  /** The bank space. Passing it pays BANK_FEE into the pot; landing on it takes the whole pot. */
+  bank?: string;
+  /** What the pot holds at the start. */
+  potStart?: number;
+  /** Toll edges, keyed `from>to`: taking that branch pays this many coins into the pot. Only on junction branches. */
+  tolls?: Record<string, number>;
+  /** Gated edges, keyed `from>to`: open only while the board cycle equals the value. Only on junction branches. */
+  gates?: Record<string, number>;
+  /** A board state that turns over every `every` rounds (a drawbridge, a tide). `states` values, 0 first. */
+  cycle?: { every: number; states: number };
+  /** What an event space can roll here. Default: the Monroe table. */
+  events?: BoardEventName[];
 }
+
+/** Coins a player drops into the pot when passing the bank. */
+export const BANK_FEE = 5;
+export const edgeKey = (from: string, to: string) => `${from}>${to}`;
 
 export interface DistrictDef {
   id: string;
@@ -156,12 +175,21 @@ export const goalLabelKey = (g: BoardGoal) => g.kind;
  * shape changes and older clients still play a classic game: 5..15 = classic rounds, 100 + n = race to n
  * crowns, 200 + n = hunt n relics.
  */
+/**
+ * The board rides in the same number: + 1000 per board index (0 = Monroe Loop, so old codes are unchanged).
+ * `withBoard(encodeGoal(...), index)` to send, `boardIndexOf(code)` to read.
+ */
+export const BOARD_CODE_STEP = 1000;
+export const withBoard = (code: number, boardIndex: number) => (code % BOARD_CODE_STEP) + Math.max(0, Math.floor(boardIndex)) * BOARD_CODE_STEP;
+export const boardIndexOf = (code: number) => Math.floor(code / BOARD_CODE_STEP);
+
 export function encodeGoal(goal: BoardGoal, rounds: number): number {
   if (goal.kind === 'crowns') return 100 + goal.target;
   if (goal.kind === 'relics') return 200 + goal.target;
   return rounds;
 }
 export function decodeGoal(code: number): { rounds: number; goal: BoardGoal } {
+  code %= BOARD_CODE_STEP;
   if (code >= 200) return { rounds: 10, goal: { kind: 'relics', target: Math.min(12, Math.max(2, code - 200)) } };
   if (code >= 100) return { rounds: 10, goal: { kind: 'crowns', target: Math.min(8, Math.max(2, code - 100)) } };
   return { rounds: code, goal: { kind: 'rounds' } };
@@ -210,9 +238,19 @@ export type BoardEvent =
   | { kind: 'streak-lost'; who: number; was: number }
   | { kind: 'bounty'; who: number; from: number; amount: number }
   | { kind: 'goal-reached'; who: number }
+  | { kind: 'chance'; who: number; giver: number; receiver: number; deal: ChanceDeal; amount: number }
+  | { kind: 'bank-deposit'; who: number; amount: number; pot: number }
+  | { kind: 'bank-payout'; who: number; amount: number }
+  | { kind: 'toll'; who: number; amount: number; pot: number }
+  | { kind: 'warp'; who: number; from: string; to: string }
+  | { kind: 'cycle'; state: number }
   | { kind: 'game-over' };
 
-export type BoardEventName = 'boulder-run' | 'night-market' | 'gantry-lift' | 'blackout';
+export type BoardEventName = 'boulder-run' | 'night-market' | 'gantry-lift' | 'blackout' | 'royal-decree' | 'tide-surge' | 'lucky-wind';
+
+/** Chance Time: one player gives, one receives, and the reels pick what. */
+export type ChanceDeal = 'give-10' | 'give-20' | 'swap-coins' | 'split' | 'give-crown';
+export const CHANCE_DEALS: ChanceDeal[] = ['give-10', 'give-20', 'swap-coins', 'split', 'give-crown'];
 export type BonusCrownName = 'minigame-mvp' | 'chaos-magnet' | 'street-sprinter' | 'high-roller';
 
 export interface BoardState {
@@ -241,6 +279,10 @@ export interface BoardState {
   goalHitBy: number | null;
   /** The district that pays extra this round, or null on a board without districts. */
   hotDistrict: string | null;
+  /** Coins waiting in the bank (tolls, passing fees, decrees). */
+  pot: number;
+  /** Where the board cycle stands (drawbridge down or up, low or high tide). */
+  cycle: number;
 }
 
 export function boardRng(seed: number): () => number {
@@ -295,6 +337,8 @@ export function createBoardGame(seed: number, board: BoardDef, roster: { charact
     nextSpawnId: 1,
     goalHitBy: null,
     hotDistrict: null,
+    pot: board.bank ? board.potStart ?? 0 : 0,
+    cycle: 0,
   };
   relocateVendor(s);
   spawnRound(s);
@@ -306,7 +350,7 @@ export function createBoardGame(seed: number, board: BoardDef, roster: { charact
 export const isOvertime = (s: BoardState) => s.goal.kind === 'rounds' && s.round > s.maxRounds - 3;
 const cur = (s: BoardState) => s.players[s.turnOf];
 
-const BLOCKABLE = new Set(['trap', 'glitch', 'boulder', 'archon', 'archon-trap', 'hack']);
+const BLOCKABLE = new Set(['trap', 'glitch', 'boulder', 'archon', 'archon-trap', 'hack', 'surge']);
 
 function addCoins(s: BoardState, p: BoardPlayer, delta: number, reason: string) {
   if (delta < 0 && p.shield && BLOCKABLE.has(reason)) {
@@ -486,6 +530,27 @@ function hop(s: BoardState, p: BoardPlayer, to: string) {
   s.stepsLeft -= 1;
   s.trail.push(to);
   s.events.push({ kind: 'hop', who: p.index, from, to, via });
+  const toll = s.board.tolls?.[edgeKey(from, to)];
+  if (toll) {
+    const paid = Math.min(toll, p.coins);
+    if (paid > 0) {
+      p.coins -= paid;
+      p.stats.coinsSpent += paid;
+      s.pot += paid;
+      s.events.push({ kind: 'coins', who: p.index, delta: -paid, reason: 'toll' });
+    }
+    s.events.push({ kind: 'toll', who: p.index, amount: paid, pot: s.pot });
+  }
+  // Passing the bank (not stopping on it) drops a fee into the pot.
+  if (to === s.board.bank && s.stepsLeft > 0) {
+    const paid = Math.min(BANK_FEE, p.coins);
+    if (paid > 0) {
+      p.coins -= paid;
+      s.pot += paid;
+      s.events.push({ kind: 'coins', who: p.index, delta: -paid, reason: 'bank' });
+    }
+    s.events.push({ kind: 'bank-deposit', who: p.index, amount: paid, pot: s.pot });
+  }
   collectSpawns(s, p, to, false);
   if (to === s.vendor) {
     if (p.coins >= CROWN_COST) {
@@ -506,8 +571,7 @@ export function boardAdvance(s: BoardState): void {
   if (s.pending) return;
   const p = cur(s);
   if (s.phase === 'move') {
-    const node = s.map[p.node];
-    const options = node?.next ?? [];
+    const options = moveOptions(s, p);
     if (!options.length) {
       s.phase = 'land';
       return;
@@ -527,6 +591,24 @@ export function boardAdvance(s: BoardState): void {
   }
 }
 
+/** Is the edge open right now (gates follow the board cycle)? */
+export function edgeOpen(s: BoardState, from: string, to: string): boolean {
+  const gate = s.board.gates?.[edgeKey(from, to)];
+  return gate === undefined || gate === s.cycle;
+}
+
+/**
+ * Where a mover can go next: closed gates are left out, and so are tolls the player cannot pay. If that
+ * would leave nothing, every edge is offered, so a board can never strand anybody.
+ */
+export function moveOptions(s: BoardState, p: BoardPlayer): string[] {
+  const all = s.map[p.node]?.next ?? [];
+  const open = all.filter((to) => edgeOpen(s, p.node, to));
+  const pool = open.length ? open : all;
+  const paid = pool.filter((to) => (s.board.tolls?.[edgeKey(p.node, to)] ?? 0) <= p.coins);
+  return paid.length ? paid : pool;
+}
+
 function resolveSpace(s: BoardState, p: BoardPlayer) {
   const node = s.map[p.node];
   if (!node) return;
@@ -534,7 +616,8 @@ function resolveSpace(s: BoardState, p: BoardPlayer) {
   collectSpawns(s, p, node.id, true);
   const ot = isOvertime(s);
   const trapOwner = s.traps[p.node];
-  if (trapOwner !== undefined && trapOwner !== p.index) {
+  // -1 is an ARCHON trap, handled below (it burns coins, nobody collects them).
+  if (trapOwner !== undefined && trapOwner >= 0 && trapOwner !== p.index) {
     const amt = -addCoins(s, p, -5, 'trap');
     if (amt > 0) addCoins(s, s.players[trapOwner], amt, 'trap');
     s.players[trapOwner].stats.steals += 1;
@@ -599,6 +682,28 @@ function resolveSpace(s: BoardState, p: BoardPlayer) {
     case 'start':
       addCoins(s, p, 3, 'cred');
       break;
+    case 'chance':
+      p.stats.chaos += 1;
+      runChance(s, p);
+      break;
+    case 'bank': {
+      const amount = s.pot;
+      s.pot = 0;
+      if (amount > 0) addCoins(s, p, amount, 'bank');
+      else addCoins(s, p, 3, 'cred');
+      s.events.push({ kind: 'bank-payout', who: p.index, amount });
+      break;
+    }
+    case 'warp': {
+      const to = s.board.warps?.[node.id];
+      if (to && s.map[to]) {
+        p.node = to;
+        s.events.push({ kind: 'warp', who: p.index, from: node.id, to });
+        collectSpawns(s, p, to, true);
+        addCoins(s, p, 2, 'cred');
+      }
+      break;
+    }
   }
   // An ARCHON trap (-1 owner) burns coins with no beneficiary.
   if (s.traps[p.node] === -1) {
@@ -608,7 +713,7 @@ function resolveSpace(s: BoardState, p: BoardPlayer) {
   settleTurnBonuses(s, p, node.kind, streakBefore);
 }
 
-const GOOD_SPACES = new Set<SpaceKind>(['cred', 'supply', 'event', 'start']);
+const GOOD_SPACES = new Set<SpaceKind>(['cred', 'supply', 'event', 'start', 'chance', 'bank', 'warp']);
 
 /** Streaks, the hot district and the leader's bounty, all settled once when a turn's move ends. */
 export function settleTurnBonuses(s: BoardState, p: BoardPlayer, kind: SpaceKind, streakBefore: number) {
@@ -670,7 +775,8 @@ export function pickHotDistrict(s: BoardState): void {
 const EVENT_TABLE: BoardEventName[] = ['boulder-run', 'night-market', 'gantry-lift', 'blackout'];
 
 function runEvent(s: BoardState, p: BoardPlayer) {
-  const name = EVENT_TABLE[Math.floor(s.rng() * EVENT_TABLE.length)];
+  const table = s.board.events?.length ? s.board.events : EVENT_TABLE;
+  const name = table[Math.floor(s.rng() * table.length)];
   s.events.push({ kind: 'event', name, who: p.index });
   switch (name) {
     case 'boulder-run':
@@ -688,7 +794,83 @@ function runEvent(s: BoardState, p: BoardPlayer) {
       s.night = !s.night;
       s.events.push({ kind: 'night', night: s.night });
       break;
+    case 'royal-decree': {
+      // The crown's tax: the leader pays into the pot, and the board turns over (the drawbridge moves).
+      const leader = [...s.players].sort((a, b) => b.crowns - a.crowns || b.coins - a.coins || a.index - b.index)[0];
+      const paid = -addCoins(s, leader, -5, 'decree');
+      s.pot += paid;
+      turnCycle(s);
+      break;
+    }
+    case 'tide-surge': {
+      // The river takes from everyone down on the street, and the tide turns now.
+      for (const o of s.players)
+        if (s.map[o.node]?.street) {
+          const paid = -addCoins(s, o, -3, 'surge');
+          s.pot += paid;
+        }
+      turnCycle(s);
+      break;
+    }
+    case 'lucky-wind':
+      p.tailwind = true;
+      addCoins(s, p, 4, 'event');
+      break;
   }
+}
+
+/** Turn the board cycle over (no-op on a board without one). */
+function turnCycle(s: BoardState) {
+  const c = s.board.cycle;
+  if (!c) return;
+  s.cycle = (s.cycle + 1) % Math.max(2, c.states);
+  s.events.push({ kind: 'cycle', state: s.cycle });
+}
+
+/**
+ * Chance Time: a giver, a receiver and a deal, drawn from the board rng so every client agrees. The lander
+ * is never safe: they can be either side, which is the whole joke.
+ */
+function runChance(s: BoardState, p: BoardPlayer) {
+  const n = s.players.length;
+  const giver = Math.floor(s.rng() * n);
+  const receiver = (giver + 1 + Math.floor(s.rng() * (n - 1))) % n;
+  let deal = CHANCE_DEALS[Math.floor(s.rng() * CHANCE_DEALS.length)];
+  const g = s.players[giver];
+  const r = s.players[receiver];
+  if (deal === 'give-crown' && g.crowns < 1) deal = 'give-20';
+  let amount = 0;
+  switch (deal) {
+    case 'give-10':
+    case 'give-20': {
+      const want = deal === 'give-10' ? 10 : 20;
+      amount = Math.min(want, g.coins);
+      g.coins -= amount;
+      r.coins += amount;
+      break;
+    }
+    case 'swap-coins': {
+      amount = Math.abs(g.coins - r.coins);
+      const t = g.coins;
+      g.coins = r.coins;
+      r.coins = t;
+      break;
+    }
+    case 'split': {
+      const total = g.coins + r.coins;
+      amount = total;
+      g.coins = Math.floor(total / 2);
+      r.coins = total - g.coins;
+      break;
+    }
+    case 'give-crown':
+      amount = 1;
+      g.crowns -= 1;
+      r.crowns += 1;
+      checkGoal(s, r);
+      break;
+  }
+  s.events.push({ kind: 'chance', who: p.index, giver, receiver, deal, amount });
 }
 
 function endTurn(s: BoardState) {
@@ -733,6 +915,7 @@ export function boardMinigameResult(s: BoardState, placements: number[]): void {
     s.events.push({ kind: 'night', night: s.night });
   }
   if (s.goal.kind === 'rounds' && s.round === s.maxRounds - 2) s.events.push({ kind: 'overtime' });
+  if (s.board.cycle && (s.round - 1) % s.board.cycle.every === 0) turnCycle(s);
   spawnRound(s);
   s.turnOf = 0;
   beginTurn(s);
@@ -910,7 +1093,12 @@ export function botAction(s: BoardState): BoardAction | null {
       for (const o of pend.options) {
         // Never draw from s.rng here: only the host runs bots online, so a draw would desync guests.
         const toPrize = prize.length ? Math.min(...prize.map((sp) => hopDistance(s.board, o, sp.node))) : Infinity;
-        const d = want ? hopDistance(s.board, o, s.vendor) : Number.isFinite(toPrize) && toPrize <= 8 ? toPrize : ((o.length * 131 + s.round * 17 + s.turnOf * 7 + o.charCodeAt(o.length - 1)) % 97) / 97;
+        const toll = s.board.tolls?.[edgeKey(p.node, o)] ?? 0;
+        // A toll is worth it only when the shortcut still leaves the crown money (or a fat pot is ahead).
+        const tollCost = toll ? (want && p.coins - toll < CROWN_COST ? 99 : toll / 3) : 0;
+        const bankPull = s.board.bank && s.pot >= 15 ? Math.max(0, 6 - hopDistance(s.board, o, s.board.bank)) * 0.5 : 0;
+        const base = want ? hopDistance(s.board, o, s.vendor) : Number.isFinite(toPrize) && toPrize <= 8 ? toPrize : ((o.length * 131 + s.round * 17 + s.turnOf * 7 + o.charCodeAt(o.length - 1)) % 97) / 97;
+        const d = base + tollCost - bankPull;
         if (d < bd) {
           bd = d;
           best = o;
