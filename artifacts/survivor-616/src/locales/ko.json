@@ -962,6 +962,8 @@
   "lokChat.settings.feature.moods.description": "승무원은 자신의 말에 따라 좋은 날과 힘든 날을 보냅니다.",
   "lokChat.settings.feature.presence.title": "멀리 그리고 뒤로",
   "lokChat.settings.feature.presence.description": "승무원은 시간을 갖고 있으며, 귀하가 없는 동안 무슨 일이 일어났는지 알게 됩니다.",
+  "lokChat.settings.feature.understanding.title": "용서하는 이해",
+  "lokChat.settings.feature.understanding.description": "제작진은 오타나 다른 표현 방법을 이해하고, 당신이 뭔가 느낌이 없다고 말할 때를 이해합니다.",
   "lokChat.settings.feature.reactions.title": "반응",
   "lokChat.settings.feature.reactions.description": "메시지에 반응하고 승무원이 귀하의 메시지에 어떻게 반응하는지 확인하세요.",
   "lokChat.quick.yes": "예",
