@@ -2576,5 +2576,10 @@
   "lokParty.passport.best": "Лучшие короны {{n}}",
   "lokParty.results.stamp": "Новая марка {{stamp}} на {{board}}",
   "lokParty.results.dailyStreak": "Оригинальное название: {{n}} Days",
-  "lokParty.results.dailyDone": "Ежедневная вечеринка завершена"
+  "lokParty.results.dailyDone": "Ежедневная вечеринка завершена",
+  "lokParty.leave.button": "Уйти",
+  "lokParty.leave.ask": "Покинуть этот матч?",
+  "lokParty.leave.stay": "Продолжайте играть",
+  "lokParty.leave.hint": "B или Esc продолжают играть. Стартовые листья.",
+  "lokParty.music.label": "Музыка"
 }

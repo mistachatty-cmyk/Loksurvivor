@@ -2576,5 +2576,10 @@
   "lokParty.passport.best": "Las mejores coronas {{n}}",
   "lokParty.results.stamp": "Nuevo sello: {{stamp}} en {{board}}",
   "lokParty.results.dailyStreak": "Racha de fiesta diaria: {{n}} días",
-  "lokParty.results.dailyDone": "Fiesta diaria completa"
+  "lokParty.results.dailyDone": "Fiesta diaria completa",
+  "lokParty.leave.button": "salir",
+  "lokParty.leave.ask": "¿Dejar este partido?",
+  "lokParty.leave.stay": "sigue jugando",
+  "lokParty.leave.hint": "B o Esc siguen reproduciéndose. Comienza a salir.",
+  "lokParty.music.label": "musica"
 }

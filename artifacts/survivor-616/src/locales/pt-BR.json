@@ -2576,5 +2576,10 @@
   "lokParty.passport.best": "Melhores coroas {{n}}",
   "lokParty.results.stamp": "Novo selo: {{stamp}} em {{board}}",
   "lokParty.results.dailyStreak": "Sequência diária de festas: dias {{n}}",
-  "lokParty.results.dailyDone": "Festa Diária concluída"
+  "lokParty.results.dailyDone": "Festa Diária concluída",
+  "lokParty.leave.button": "Sair",
+  "lokParty.leave.ask": "Sair desta partida?",
+  "lokParty.leave.stay": "Continue jogando",
+  "lokParty.leave.hint": "B ou Esc continua tocando. Comece as folhas.",
+  "lokParty.music.label": "Música"
 }

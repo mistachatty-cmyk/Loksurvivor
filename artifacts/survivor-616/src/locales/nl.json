@@ -2576,5 +2576,10 @@
   "lokParty.passport.best": "Beste {{n}} kronen",
   "lokParty.results.stamp": "Nieuwe stempel: {{stamp}} op {{board}}",
   "lokParty.results.dailyStreak": "Dagelijkse Party streak: {{n}} dagen",
-  "lokParty.results.dailyDone": "Dagelijks feest voltooid"
+  "lokParty.results.dailyDone": "Dagelijks feest voltooid",
+  "lokParty.leave.button": "Vertrekken",
+  "lokParty.leave.ask": "Deze wedstrijd verlaten?",
+  "lokParty.leave.stay": "Blijf spelen",
+  "lokParty.leave.hint": "B of Esc blijft spelen. Begin met bladeren.",
+  "lokParty.music.label": "Muziek"
 }

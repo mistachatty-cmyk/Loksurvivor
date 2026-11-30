@@ -2576,5 +2576,10 @@
   "lokParty.passport.best": "Best {{n}} crowns",
   "lokParty.results.stamp": "Neuer Stempel: {{stamp}} auf {{board}}",
   "lokParty.results.dailyStreak": "Tägliche Partysträhne: {{n}} Tage",
-  "lokParty.results.dailyDone": "Daily Party complete"
+  "lokParty.results.dailyDone": "Daily Party complete",
+  "lokParty.leave.button": "Geh",
+  "lokParty.leave.ask": "Dieses Spiel verlassen?",
+  "lokParty.leave.stay": "Spielen Sie weiter",
+  "lokParty.leave.hint": "B oder Esc spielt weiter. Startblätter.",
+  "lokParty.music.label": "Musik"
 }

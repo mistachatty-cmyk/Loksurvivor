@@ -2576,5 +2576,10 @@
   "lokParty.passport.best": "최고의 {{n}} 크라운",
   "lokParty.results.stamp": "새 스탬프: {{board}}의 {{stamp}}",
   "lokParty.results.dailyStreak": "일일 파티 연속: {{n}}일",
-  "lokParty.results.dailyDone": "일일 파티 완료"
+  "lokParty.results.dailyDone": "일일 파티 완료",
+  "lokParty.leave.button": "휴가",
+  "lokParty.leave.ask": "이 경기에서 나가시겠습니까?",
+  "lokParty.leave.stay": "계속 플레이하세요",
+  "lokParty.leave.hint": "B 또는 Esc가 계속 재생됩니다. 잎을 시작하십시오.",
+  "lokParty.music.label": "음악"
 }

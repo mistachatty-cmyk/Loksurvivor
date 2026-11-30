@@ -2576,5 +2576,10 @@
   "lokParty.passport.best": "Migliori corone {{n}}",
   "lokParty.results.stamp": "Nuovo timbro: {{stamp}} su {{board}}",
   "lokParty.results.dailyStreak": "striscia del partito quotidiano: {{n}} giorni",
-  "lokParty.results.dailyDone": "Festa quotidiana completa"
+  "lokParty.results.dailyDone": "Festa quotidiana completa",
+  "lokParty.leave.button": "Lascia",
+  "lokParty.leave.ask": "Lasciare questa partita?",
+  "lokParty.leave.stay": "Continua a giocare",
+  "lokParty.leave.hint": "B o Esc continuano a suonare. Inizia le foglie.",
+  "lokParty.music.label": "Musica"
 }

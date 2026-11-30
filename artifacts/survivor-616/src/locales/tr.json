@@ -2576,5 +2576,10 @@
   "lokParty.passport.best": "En İyi {{n}} taçlar",
   "lokParty.results.stamp": "Yeni damga: {{stamp}} on {{board}}",
   "lokParty.results.dailyStreak": "Günlük Parti çizgisi: {{n}} günler",
-  "lokParty.results.dailyDone": "Günlük Parti Tamamlandı"
+  "lokParty.results.dailyDone": "Günlük Parti Tamamlandı",
+  "lokParty.leave.button": "Ayrıl",
+  "lokParty.leave.ask": "Bu maçı bırakalım mı?",
+  "lokParty.leave.stay": "Oynamaya devam et",
+  "lokParty.leave.hint": "B veya Esc oynamaya devam eder. Yaprakları başlatın.",
+  "lokParty.music.label": "Müzik"
 }

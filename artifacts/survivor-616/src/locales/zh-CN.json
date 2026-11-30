@@ -2576,5 +2576,10 @@
   "lokParty.passport.best": "最佳 {{n}} 奖章",
   "lokParty.results.stamp": "新邮票:{{stamp}}在{{board}}上",
   "lokParty.results.dailyStreak": "党日活动:{{n}}日",
-  "lokParty.results.dailyDone": "每日聚会完成"
+  "lokParty.results.dailyDone": "每日聚会完成",
+  "lokParty.leave.button": "离开",
+  "lokParty.leave.ask": "离开这场比赛吗？",
+  "lokParty.leave.stay": "继续玩",
+  "lokParty.leave.hint": "B 或 Esc 继续播放。开始落叶。",
+  "lokParty.music.label": "音乐"
 }

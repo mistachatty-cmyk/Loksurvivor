@@ -2576,5 +2576,10 @@
   "lokParty.passport.best": "Meilleures couronnes {{n}}",
   "lokParty.results.stamp": "Nouveau timbre : {{stamp}} sur {{board}}",
   "lokParty.results.dailyStreak": "Série de fêtes quotidiennes : jours {{n}}",
-  "lokParty.results.dailyDone": "Fête quotidienne terminée"
+  "lokParty.results.dailyDone": "Fête quotidienne terminée",
+  "lokParty.leave.button": "Partir",
+  "lokParty.leave.ask": "Leave this match?",
+  "lokParty.leave.stay": "Continue à jouer",
+  "lokParty.leave.hint": "B or Esc keeps playing. Start leaves.",
+  "lokParty.music.label": "Musique"
 }

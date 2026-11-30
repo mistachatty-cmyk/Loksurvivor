@@ -2576,5 +2576,10 @@
   "lokParty.passport.best": "Najlepsze korony {{n}}",
   "lokParty.results.stamp": "Nowa pieczęć: {{stamp}} na {{board}}",
   "lokParty.results.dailyStreak": "Daily Party pass: {{n}} dni",
-  "lokParty.results.dailyDone": "Strona dzienna zakończona"
+  "lokParty.results.dailyDone": "Strona dzienna zakończona",
+  "lokParty.leave.button": "Wyjdź",
+  "lokParty.leave.ask": "Opuścić ten mecz?",
+  "lokParty.leave.stay": "Graj dalej",
+  "lokParty.leave.hint": "B lub Esc kontynuują odtwarzanie. Zacznij od liści.",
+  "lokParty.music.label": "Muzyka"
 }

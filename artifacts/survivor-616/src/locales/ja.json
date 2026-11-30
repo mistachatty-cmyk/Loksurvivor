@@ -2576,5 +2576,10 @@
   "lokParty.passport.best": "最高の{{n}}クラウン",
   "lokParty.results.stamp": "新しいスタンプ: {{board}} 上の {{stamp}}",
   "lokParty.results.dailyStreak": "毎日のパーティー連続記録: {{n}} 日",
-  "lokParty.results.dailyDone": "デイリーパーティー完了"
+  "lokParty.results.dailyDone": "デイリーパーティー完了",
+  "lokParty.leave.button": "休暇を取る",
+  "lokParty.leave.ask": "この試合を辞めますか?",
+  "lokParty.leave.stay": "遊び続けてください",
+  "lokParty.leave.hint": "B または Esc を押すと再生を続けます。葉を開始します。",
+  "lokParty.music.label": "音楽"
 }

@@ -2576,5 +2576,10 @@
   "lokParty.passport.best": "Mahkota terbaik {{n}}",
   "lokParty.results.stamp": "Stempel baru: {{stamp}} pada {{board}}",
   "lokParty.results.dailyStreak": "Rangkaian Partai Harian: {{n}} hari",
-  "lokParty.results.dailyDone": "Pesta Harian selesai"
+  "lokParty.results.dailyDone": "Pesta Harian selesai",
+  "lokParty.leave.button": "Pergi",
+  "lokParty.leave.ask": "Tinggalkan pertandingan ini?",
+  "lokParty.leave.stay": "Teruslah bermain",
+  "lokParty.leave.hint": "B atau Esc terus diputar. Mulai pergi.",
+  "lokParty.music.label": "Musik"
 }
