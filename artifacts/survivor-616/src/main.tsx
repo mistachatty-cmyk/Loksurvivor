@@ -19,6 +19,7 @@ import { startLokScreenAndPad } from '@/lib/lokScreen';
 import { startConsoleGate } from '@/lib/consoleGate';
 import { startFaith } from '@/faith/faithSettings';
 import { padGameplayActive } from '@/lib/consolePad';
+import { applyConsoleProfile } from '@/lib/lokConsole';
 
 // After a deploy, an already-open or home-screen copy can ask for a code chunk
 // that no longer exists. Reload once to pick up the new build instead of
@@ -115,6 +116,7 @@ function installRuntimeDiagnostics(): void {
 }
 
 installRuntimeDiagnostics();
+applyConsoleProfile();
 restoreUiTransparency();
 applyMotionMode();
 applyTextSize();

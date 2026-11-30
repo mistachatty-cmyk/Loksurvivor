@@ -20,6 +20,7 @@ import { LokWelcomeMount } from '@/components/LokWelcomeMount';
 import { ListenTogetherProvider } from '@/state/listenTogether';
 import { SocialProvider, useSocial, type Doing } from '@/state/socialStore';
 import { CrewOverlay } from '@/ui/CrewOverlay';
+import { CalibratePrompt } from '@/ui/CalibratePrompt';
 import { PartyInviteToast } from '@/party/PartyLobby';
 import { ListenInviteBanner } from '@/ui/ListenTogether';
 import { SnapMoment } from '@/ui/SnapMoment';
@@ -1011,6 +1012,7 @@ function Game() {
       <ListeningTracker />
       <CrewPresenceSync screenName={screen.name} />
       <LokWelcomeMount screenName={screen.name} onOpenAccount={() => setScreen({ name: 'account' })} />
+      <CalibratePrompt screenName={screen.name} />
       <CrewRunController screenName={screen.name} onLaunch={(launch) => setScreen({ name: 'crew-run', ...launch })} />
       <LokChatHost />
       {!(screen.name === 'hub' && chromeLayout === 'new') && screen.name !== 'jukebox' && screen.name !== 'photosensitivity-notice' && screen.name !== 'weapon-training-arena' && screen.name !== 'lok-party' && <MusicNowPlaying placement={['intro', 'hub', 'run', 'arena', 'crew-run'].includes(screen.name) ? 'default' : 'menu'} onOpenMusic={['music', 'run', 'arena', 'crew-run'].includes(screen.name) ? undefined : () => goToScreen('music')} />}

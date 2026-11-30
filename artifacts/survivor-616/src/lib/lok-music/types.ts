@@ -41,6 +41,8 @@ export interface LokTrack {
   bpm?: number;
   gate?: TrackGate;
   credit?: TrackCredit;
+  /** The artist allows listeners to save this song. Off unless the rights holder turns it on. */
+  download?: boolean;
 }
 
 export type ReleaseKind = 'soundtrack' | 'album' | 'ep' | 'playlist' | 'single';
@@ -62,6 +64,8 @@ export interface LokPlaylist {
   artist?: string;
   /** The game or app the songs came from. `url` (https) is where to play it. */
   source?: { app: string; name: string; url?: string };
+  /** Default for `tracks[].download` when a track does not say. Only set it when every song's rights holder agrees. */
+  download?: boolean;
   tracks: LokTrack[];
 }
 

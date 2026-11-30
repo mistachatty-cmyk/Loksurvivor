@@ -32,3 +32,18 @@ Both come from the Supabase project's API settings. Leave them unset to
 ship the game with account features quietly disabled.
 ## Builds are tag-gated (2026-11-24)
 `vercel.json` has an `ignoreCommand`: a push builds only when the latest commit message contains `[deploy]`. It reads Vercel's `VERCEL_GIT_COMMIT_MESSAGE`, not `git log`: `.vercelignore` removes `.git` before the command runs, so a `git log` check always failed and skipped every build (fixed 2026-11-26). Other pushes are skipped, so the free Vercel usage is safe. Add `[deploy]` to the last commit only when Eric says to deploy.
+
+## Approved release path (2026-11-30)
+Holds, all kept on: `git.deploymentEnabled: false` (no build on push) and `ignoreCommand: "exit 0"` in `vercel.json` on `main`.
+The survivor-616 Vercel project's own Ignored Build Step is now
+`! printf '%s\n' "$VERCEL_GIT_COMMIT_REF" | grep -q '^release/.*-build$'`: it builds only branches named
+`release/<date>-build` and skips everything else (Eric approved narrowing it from `exit 0` on 2026-11-30).
+To ship an approved batch: merge it into `main`, make `release/<date>-build` from that commit with only the
+`ignoreCommand` line removed from `vercel.json`, then create a production deployment from that branch and exact
+commit (Vercel API / MCP `create_deployment`). Never release from a feature branch: a release from an old branch on
+2026-11-29 rolled production back 127 commits.
+
+## Release log
+- 2026-11-30: Survivor 616 0.43.31, main `cc397c61` (built from `release/2026-11-30-build` `c714f2d4`), production,
+  deployment `dpl_HeHWj5LyNqyxke2jtSs57GvWRSDH`, READY, aliased to survivor.gsix.online. Restores 0.43.18 to 0.43.30
+  after the 11-29 rollback and adds the Save-songs button, console profiles and Lok Calibrate. Approved by Eric.

@@ -20,7 +20,8 @@ export function ecosystemTracks(releases: LokPlaylist[]) {
       unlockObjectiveCount: track.gate?.objectives ?? 0, unlockApp: track.gate?.app,
       sourceApp: release.source?.app, sourceName: release.source?.name,
       releaseKind: release.kind ?? 'album', releaseId: release.id, authoredBpm: track.bpm,
-      creditLabel: track.credit?.label, creditUrl: track.credit?.url }];
+      creditLabel: track.credit?.label, creditUrl: track.credit?.url,
+      downloadable: track.download === true && !track.gate }];
   }));
 }
 export function ecosystemAlbums(releases: LokPlaylist[]) {

@@ -75,6 +75,7 @@ export function parsePlaylist(input: unknown): LokPlaylist | null {
       track.gate = { app: text(gate.app, 60)!, objectives: Math.floor(gate.objectives) };
       const unit = text(gate.unit, 30); if (unit) track.gate.unit = unit;
     }
+    if (t.download === true || (t.download === undefined && raw.download === true)) track.download = true;
     const credit = t.credit as Record<string, unknown> | undefined;
     if (credit && text(credit.label, 80) && httpsUrl(credit.url)) {
       track.credit = { label: text(credit.label, 80)!, url: httpsUrl(credit.url)! };
@@ -91,6 +92,7 @@ export function parsePlaylist(input: unknown): LokPlaylist | null {
     kind: ['soundtrack', 'album', 'ep', 'playlist', 'single'].includes(String(raw.kind)) ? raw.kind as ReleaseKind : 'album',
     legacyAlbumId: text(raw.legacyAlbumId, 120),
     artist: text(raw.artist),
+    ...(raw.download === true ? { download: true } : {}),
     source: source && text(source.app, 60) && text(source.name, 80)
       ? { app: text(source.app, 60)!, name: text(source.name, 80)!, ...(httpsUrl(source.url) ? { url: httpsUrl(source.url)! } : {}) }
       : undefined,

@@ -59,3 +59,13 @@ test('all shared Survivor releases resolve to actual bundled audio files', () =>
   assert.equal(forgettable.kind, 'soundtrack');
   assert.equal(forgettable.tracks.length, 12);
 });
+
+test('only catalog-approved, ungated songs are downloadable, and saved files are named by title', async () => {
+  const { ECOSYSTEM_RELEASES, ecosystemTracks } = await import('./ecosystemCatalog');
+  const { saveFileName } = await import('./saveTrack');
+  const tracks = ecosystemTracks(ECOSYSTEM_RELEASES);
+  const saveable = tracks.filter((t) => t.downloadable).map((t) => t.id);
+  assert.ok(saveable.includes('forgettable-05-givemeyou22'));
+  assert.ok(tracks.length > saveable.length, 'unapproved songs stay off');
+  assert.equal(saveFileName('Give: Me/You', 'https://x.test/a/b.m4a?v=1'), 'Give Me You.m4a');
+});
