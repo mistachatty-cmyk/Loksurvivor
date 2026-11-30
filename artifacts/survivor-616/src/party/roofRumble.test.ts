@@ -141,3 +141,20 @@ test('Tilting Deck: the lean pushes runners, turns on a schedule and stays seede
   const lean = tiltAt(s.now);
   assert.ok(r.x * lean.dx + r.y * lean.dy > 5, 'slid downhill');
 });
+
+test('a dash with no direction held keeps your heading, then goes for a rival, never just left', () => {
+  const none = { keys: { x: 0, y: 0 }, aim: null, holding: false, tap: null, action: false };
+  // Sliding up and to the right with nothing held: the dash continues that way.
+  const a = createRoofRumble(3, [{ characterId: 'me', bot: false }]);
+  a.nextBarrelAt = 1e9;
+  Object.assign(a.runners[0], { x: 0, y: 0, vx: 150, vy: -150, facing: -1 });
+  stepRoofRumble(a, [{ ...none, action: true }], 1000 / 60);
+  assert.ok(a.runners[0].vx > 100 && a.runners[0].vy < -100, `vx ${a.runners[0].vx} vy ${a.runners[0].vy}`);
+  // Standing still with a rival above: the dash lunges at the rival.
+  const b = createRoofRumble(3, [{ characterId: 'me', bot: false }, { characterId: 'rival', bot: true, botSkill: 0.1 }]);
+  b.nextBarrelAt = 1e9;
+  Object.assign(b.runners[0], { x: 0, y: 0, vx: 0, vy: 0, facing: -1 });
+  Object.assign(b.runners[1], { x: 0, y: -200, vx: 0, vy: 0, thinkAt: 1e9 });
+  stepRoofRumble(b, [{ ...none, action: true }, null], 1000 / 60);
+  assert.ok(b.runners[0].vy < -300 && Math.abs(b.runners[0].vx) < 100, `vx ${b.runners[0].vx} vy ${b.runners[0].vy}`);
+});

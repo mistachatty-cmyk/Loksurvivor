@@ -7,6 +7,22 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
+      "number": 270,
+      "version": "0.43.32",
+      "date": "2026-11-30",
+      "publishedAt": "2026-11-30T12:00:00Z",
+      "kind": "hotfix",
+      "categoryLabel": "Hotfix",
+      "categoryColor": "#fbbf24",
+      "categoryLore": "A fast repair before the night runs on.",
+      "title": "Lok Party: directional dash, a way out, and music",
+      "body": [
+        "Dashing with the keyboard or a controller now goes where you are steering. Before, Roof Rumble ignored your direction and lunged the way you were facing, often left. With nothing held, a dash now keeps your heading or goes for the nearest rival, in Roof Rumble, Gem Vacuum and the Lok Drop.",
+        "The Lok Drop and Ring Run Rush now have a Leave button, and practice minigames can pause and leave like any other match. Escape, or B on a controller, steps back out of every Lok Party menu.",
+        "The music player is now in the Lok Party menus and on the pause screen. The pause button no longer hides under the full screen button, and the pause menu buttons are the right size."
+      ]
+    },
+    {
       "number": 269,
       "version": "0.43.31",
       "date": "2026-11-30",

@@ -501,13 +501,34 @@ export function stepRoofRumble(s: RumbleState, inputs: (StageInput | null)[], dt
         // Dash where you are steering: keys, then a held finger or the mouse, then the way you face.
         let dx = input.keys.x;
         let dy = input.keys.y;
-        if (!dx && !dy && input.holding && input.aim) {
+        let steering = len(dx, dy) > 0.2;
+        if (!steering && input.holding && input.aim) {
           dx = input.aim.x - r.x;
           dy = input.aim.y - r.y;
+          steering = len(dx, dy) >= 4;
         }
-        if (len(dx, dy) < 4) {
-          dx = r.facing;
-          dy = 0;
+        // (Keys and sticks are length 0..1, a held finger is a distance in pixels, so each has its own "is it steering" test.)
+        if (!steering) {
+          // Not steering: keep going the way you are already sliding, else lunge at the nearest rival, else face forward.
+          if (len(r.vx, r.vy) > 40) {
+            dx = r.vx;
+            dy = r.vy;
+          } else {
+            let nd = Infinity;
+            for (const o of s.runners) {
+              if (o === r || !onRoof(o, s.now)) continue;
+              const od = len(o.x - r.x, o.y - r.y);
+              if (od < nd) {
+                nd = od;
+                dx = o.x - r.x;
+                dy = o.y - r.y;
+              }
+            }
+            if (nd === Infinity) {
+              dx = r.facing;
+              dy = 0;
+            }
+          }
         }
         const [ax2, ay2] = assist(s, r, dx, dy);
         dash(s, r, ax2, ay2);

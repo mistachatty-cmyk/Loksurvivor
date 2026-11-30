@@ -191,7 +191,14 @@ function startBoost(s: GemState, r: GemRunner, dx: number, dy: number) {
     r.vx = (dx / d) * GEMS.boostSpeed;
     r.vy = (dy / d) * GEMS.boostSpeed;
   } else {
-    r.vx += r.facing * -GEMS.boostSpeed * 0.4;
+    // No direction given: surge the way you are already moving, else the way you face.
+    const v = len(r.vx, r.vy);
+    if (v > 20) {
+      r.vx = (r.vx / v) * GEMS.boostSpeed;
+      r.vy = (r.vy / v) * GEMS.boostSpeed;
+    } else {
+      r.vx = r.facing * GEMS.boostSpeed;
+    }
   }
   s.events.push({ type: 'boost', index: r.index });
 }

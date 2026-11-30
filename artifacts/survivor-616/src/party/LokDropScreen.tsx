@@ -9,13 +9,15 @@
  */
 
 import './partyHaptics';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useMusicPlayer } from '@/game/audio/musicPlayer';
 import { useMeta } from '@/game/state/metaStore';
 import { useT } from '@/lib/i18n';
 import { CapsulePullOverlay } from './CapsulePullOverlay';
 import { BoardScreen } from './BoardScreen';
 import { BoothScreen } from './BoothScreen';
+import { LeaveGuard } from './LeaveGuard';
+import { MusicNowPlaying } from '@/ui/MusicNowPlaying';
 import { PartyLobby } from './PartyLobby';
 import { VaultScreen } from './VaultScreen';
 import type { OnlineSession } from './partyNet';
@@ -178,10 +180,33 @@ export function LokDropScreen({ onBack }: { onBack: () => void }) {
     setPulling(opened.shards);
   }, [meta, ensureAudioContext]);
 
+  // Escape (and B on a controller, which sends Escape) steps back out of every menu screen.
+  const menuPhase = phase === 'hub' || phase === 'lobby' || phase === 'online' || phase === 'results' || phase === 'vault' || phase === 'booth';
+  useEffect(() => {
+    if (!menuPhase || pulling) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      if (phase === 'hub') onBack();
+      else {
+        if (phase === 'results' || phase === 'online') {
+          online?.room.close();
+          setOnline(null);
+        }
+        setPhase('hub');
+      }
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [menuPhase, phase, pulling, online, onBack]);
+
   return (
     <div className="fixed inset-0 select-none overflow-hidden bg-[#07061a] text-white" style={{ touchAction: 'none' }}>
       {phase === 'play' ? (
-        <DropArena key={seed} seed={seed} playerId={pick} onDone={finish} getAudioContext={getAudioContext} ladderTier={meta.ladders.solo.tier} />
+        <>
+          <DropArena key={seed} seed={seed} playerId={pick} onDone={finish} getAudioContext={getAudioContext} ladderTier={meta.ladders.solo.tier} />
+          <LeaveGuard onLeave={() => setPhase('hub')} />
+        </>
       ) : null}
       {phase === 'practice' ? (
         <PracticeRun key={`${practice}-${seed}`} game={practice} seed={seed} pick={pick} tier={meta.ladders.solo.tier} getAudioContext={getAudioContext} onDone={() => setPhase('hub')} />
@@ -275,6 +300,7 @@ export function LokDropScreen({ onBack }: { onBack: () => void }) {
           t={t}
         />
       ) : null}
+      {menuPhase && !pulling ? <MusicNowPlaying placement="menu" /> : null}
       {pulling ? (
         <CapsulePullOverlay
           characterId={pick}

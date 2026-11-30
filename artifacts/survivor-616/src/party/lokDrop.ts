@@ -365,8 +365,13 @@ function movePlayer(s: DropState, p: DropPlayer, inp: PlayerInput, dt: number): 
     let dx = mx;
     let dy = my;
     if (Math.hypot(dx, dy) < 0.2) {
-      dx = p.facing;
-      dy = 0;
+      if (Math.hypot(p.vx, p.vy) > 40) {
+        dx = p.vx;
+        dy = p.vy;
+      } else {
+        dx = p.facing;
+        dy = 0;
+      }
     }
     const d = Math.hypot(dx, dy) || 1;
     p.vx = (dx / d) * DROP.dashSpeed;

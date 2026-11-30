@@ -9,6 +9,7 @@
  */
 
 import { press } from './press';
+import { LeaveGuard } from './LeaveGuard';
 import { BoardPicker } from './BoardPicker';
 import { useEffect, useRef } from 'react';
 import { CHARACTERS_BY_ID } from '@/game/data/characters';
@@ -408,9 +409,13 @@ export function ModePreview({ mode }: { mode: Mode }) {
 export function PracticeRun({ game, seed, pick, tier, getAudioContext, onDone }: { game: PracticeGame; seed: number; pick: string; tier: number; getAudioContext: () => AudioContext | null; onDone: () => void }) {
   const seats = seatOrder(pick).map((id, i) => ({ characterId: id, bot: i !== 0, botSkill: [0, ...botSkillsForTier(tier)][i] }));
   return game !== 'rush' && isKitGame(game) ? (
-    <MinigameStage cartridge={CARTRIDGES[game]} seed={seed} seats={seats} getAudioContext={getAudioContext} onDone={onDone} />
+    // Practice can pause and leave like any offline match.
+    <MinigameStage cartridge={CARTRIDGES[game]} seed={seed} seats={seats} getAudioContext={getAudioContext} onDone={onDone} canPause onQuit={onDone} />
   ) : (
-    <RingRushArena seed={seed} roster={seats} getAudioContext={getAudioContext} onDone={onDone} />
+    <>
+      <RingRushArena seed={seed} roster={seats} getAudioContext={getAudioContext} onDone={onDone} />
+      <LeaveGuard onLeave={onDone} />
+    </>
   );
 }
 

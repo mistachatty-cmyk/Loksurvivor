@@ -2576,5 +2576,10 @@
   "lokParty.passport.best": "Best {{n}} crowns",
   "lokParty.results.stamp": "New stamp: {{stamp}} on {{board}}",
   "lokParty.results.dailyStreak": "Daily Party streak: {{n}} days",
-  "lokParty.results.dailyDone": "Daily Party complete"
+  "lokParty.results.dailyDone": "Daily Party complete",
+  "lokParty.leave.button": "Leave",
+  "lokParty.leave.ask": "Leave this match?",
+  "lokParty.leave.stay": "Keep playing",
+  "lokParty.leave.hint": "B or Esc keeps playing. Start leaves.",
+  "lokParty.music.label": "Music"
 }

@@ -484,7 +484,7 @@ export function MinigameStage<S>({ cartridge, seed, seats, onDone, getAudioConte
     <>
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" style={{ touchAction: 'none' }} aria-label={labels.title} />
       {canPause && !paused ? (
-        <button type="button" onClick={() => setPaused(true)} className="absolute right-3 top-3 z-40 rounded-full border-[3px] px-3 py-1 text-[11px] font-black uppercase" style={{ background: CREAM, borderColor: ESPRESSO, color: ESPRESSO }} data-testid="button-minigame-pause">{t('lokParty.pause.title')}</button>
+        <button type="button" onClick={() => setPaused(true)} className="absolute right-16 top-3 z-40 rounded-full border-[3px] px-3 py-1 text-[11px] font-black uppercase" style={{ background: CREAM, borderColor: ESPRESSO, color: ESPRESSO }} data-testid="button-minigame-pause">{t('lokParty.pause.title')}</button>
       ) : null}
       {canPause && paused ? <PauseMenu mode={mode} onResume={() => setPaused(false)} onQuit={() => onQuit?.()} /> : null}
     </>
