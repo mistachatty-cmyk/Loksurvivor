@@ -406,7 +406,7 @@ export function PracticeRun({ game, seed, pick, tier, getAudioContext, onDone }:
   );
 }
 
-export function Hub({ onPractice, missions, vault, onCrack, onVault, onPick, onBack, t }: { onVault: () => void; onPractice: (g: PracticeGame) => void; missions: LokPartyMeta['weekly']['missions']; vault: LokPartyMeta['vault']; onCrack: () => void; onPick: (m: Mode) => void; onBack: () => void; t: ReturnType<typeof useT> }) {
+export function Hub({ onPractice, missions, vault, onCrack, onVault, onBooth, onPick, onBack, t }: { onVault: () => void; onBooth: () => void; onPractice: (g: PracticeGame) => void; missions: LokPartyMeta['weekly']['missions']; vault: LokPartyMeta['vault']; onCrack: () => void; onPick: (m: Mode) => void; onBack: () => void; t: ReturnType<typeof useT> }) {
   return (
     <div className="absolute inset-0 overflow-y-auto" style={{ background: 'radial-gradient(ellipse at 50% 20%, #2a1d5c 0%, #07061a 70%)' }}>
       <div className="flex min-h-full flex-col items-center justify-center gap-4 p-4">
@@ -437,6 +437,15 @@ export function Hub({ onPractice, missions, vault, onCrack, onVault, onPick, onB
                 </button>
               ))}
             </div>
+          </CreamCard>
+        </div>
+        <div className="w-full max-w-xl">
+          <CreamCard>
+            <div className="text-xl font-black">{t('lokParty.hub.boothTitle')}</div>
+            <p className="mt-1 text-sm opacity-80">{t('lokParty.hub.boothPitch')}</p>
+            <button type="button" {...press(onBooth)} className="mt-3 w-full rounded-xl border-[3px] py-3 text-base font-black active:translate-y-[3px]" style={{ background: '#ff3fd2', borderColor: ESPRESSO, color: ESPRESSO, boxShadow: `0 3px 0 ${ESPRESSO}` }}>
+              {t('lokParty.hub.boothOpen')}
+            </button>
           </CreamCard>
         </div>
         {missions.length ? (

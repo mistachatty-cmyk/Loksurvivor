@@ -107,7 +107,7 @@ export function drawTollTag(ctx: CanvasRenderingContext2D, a: BoardNode, b: Boar
 }
 
 /** The whole board, baked once at a small size: ground, buildings, paths and spaces. For the lobby picker. */
-export function renderBoardThumb(board: BoardDef, w: number, night = false): HTMLCanvasElement {
+export function renderBoardThumb(board: BoardDef, w: number, night = false, spaces = true): HTMLCanvasElement {
   const k = w / WORLD_W;
   const h = Math.round(WORLD_H * k);
   const c = document.createElement('canvas');
@@ -143,7 +143,7 @@ export function renderBoardThumb(board: BoardDef, w: number, night = false): HTM
     ents.push({ sort: SLIDE_SORT, draw: () => ctx.drawImage(sl.canvas, sl.x, sl.y, sl.w, sl.h) });
     for (const pr of PROPS) ents.push({ sort: propSortY(pr), draw: () => drawProp(ctx, pr, mood, city, 0) });
   }
-  for (const n of board.nodes) {
+  for (const n of spaces ? board.nodes : []) {
     for (const tId of n.next) {
       const m = map[tId];
       ents.push({ sort: Math.max(nodeSortY(n), nodeSortY(m)) - 0.5, draw: () => drawEdge(ctx, n, m, n.via?.[tId] ?? 'walk', mood) });

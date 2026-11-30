@@ -103,7 +103,7 @@ export function RigPreview({ id, size = 96 }: { id: string; size?: number }) {
 // ------------------------------------------------------------------ screen
 
 
-export type Phase = 'hub' | 'lobby' | 'online' | 'play' | 'board' | 'results' | 'practice' | 'vault';
+export type Phase = 'hub' | 'lobby' | 'online' | 'play' | 'board' | 'results' | 'practice' | 'vault' | 'booth';
 export type PracticeGame = KitGameId | 'rush';
 export type Mode = 'blitz' | 'drop' | 'friends';
 

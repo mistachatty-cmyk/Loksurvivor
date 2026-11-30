@@ -15,6 +15,7 @@ import { useMeta } from '@/game/state/metaStore';
 import { useT } from '@/lib/i18n';
 import { CapsulePullOverlay } from './CapsulePullOverlay';
 import { BoardScreen } from './BoardScreen';
+import { BoothScreen } from './BoothScreen';
 import { PartyLobby } from './PartyLobby';
 import { VaultScreen } from './VaultScreen';
 import type { OnlineSession } from './partyNet';
@@ -169,6 +170,7 @@ export function LokDropScreen({ onBack }: { onBack: () => void }) {
           vault={meta.vault}
           onCrack={crack}
           onVault={() => setPhase('vault')}
+          onBooth={() => setPhase('booth')}
           onPick={(m) => {
             setMode(m);
             setPhase(m === 'friends' ? 'online' : 'lobby');
@@ -177,6 +179,7 @@ export function LokDropScreen({ onBack }: { onBack: () => void }) {
           t={t}
         />
       ) : null}
+      {phase === 'booth' ? <BoothScreen initialCharacter={pick} onBack={() => setPhase('hub')} /> : null}
       {phase === 'vault' ? (
         <VaultScreen
           meta={meta}
