@@ -2581,5 +2581,6 @@
   "lokParty.leave.ask": "Deze wedstrijd verlaten?",
   "lokParty.leave.stay": "Blijf spelen",
   "lokParty.leave.hint": "B of Esc blijft spelen. Begin met bladeren.",
-  "lokParty.music.label": "Muziek"
+  "lokParty.music.label": "Muziek",
+  "lokParty.booth.padHint": "Controller: rechter joystick schuift het personage, LB en RB wisselen van personage, Y is Verras me."
 }

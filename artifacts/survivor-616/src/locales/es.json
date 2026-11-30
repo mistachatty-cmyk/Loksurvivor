@@ -2581,5 +2581,6 @@
   "lokParty.leave.ask": "¿Dejar este partido?",
   "lokParty.leave.stay": "sigue jugando",
   "lokParty.leave.hint": "B o Esc siguen reproduciéndose. Comienza a salir.",
-  "lokParty.music.label": "musica"
+  "lokParty.music.label": "musica",
+  "lokParty.booth.padHint": "Controlador: el joystick derecho desliza el personaje, LB y RB cambian de personaje, Y es Sorpréndeme."
 }

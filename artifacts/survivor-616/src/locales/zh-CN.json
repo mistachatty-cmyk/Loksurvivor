@@ -2581,5 +2581,6 @@
   "lokParty.leave.ask": "离开这场比赛吗？",
   "lokParty.leave.stay": "继续玩",
   "lokParty.leave.hint": "B 或 Esc 继续播放。开始落叶。",
-  "lokParty.music.label": "音乐"
+  "lokParty.music.label": "音乐",
+  "lokParty.booth.padHint": "控制器：右摇杆滑动角色，LB和RB切换角色，Y是Surprise me。"
 }

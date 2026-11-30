@@ -2581,5 +2581,6 @@
   "lokParty.leave.ask": "Opuścić ten mecz?",
   "lokParty.leave.stay": "Graj dalej",
   "lokParty.leave.hint": "B lub Esc kontynuują odtwarzanie. Zacznij od liści.",
-  "lokParty.music.label": "Muzyka"
+  "lokParty.music.label": "Muzyka",
+  "lokParty.booth.padHint": "Kontroler: prawy drążek przesuwa postać, LB i RB przełączają postać, Y to Zaskocz mnie."
 }

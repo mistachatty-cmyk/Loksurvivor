@@ -2581,5 +2581,6 @@
   "lokParty.leave.ask": "Dieses Spiel verlassen?",
   "lokParty.leave.stay": "Spielen Sie weiter",
   "lokParty.leave.hint": "B oder Esc spielt weiter. Startblätter.",
-  "lokParty.music.label": "Musik"
+  "lokParty.music.label": "Musik",
+  "lokParty.booth.padHint": "Controller: Rechter Stick verschiebt den Charakter, LB und RB wechseln den Charakter, Y ist Überraschung."
 }

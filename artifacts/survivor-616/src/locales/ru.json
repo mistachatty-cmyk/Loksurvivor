@@ -2581,5 +2581,6 @@
   "lokParty.leave.ask": "Покинуть этот матч?",
   "lokParty.leave.stay": "Продолжайте играть",
   "lokParty.leave.hint": "B или Esc продолжают играть. Стартовые листья.",
-  "lokParty.music.label": "Музыка"
+  "lokParty.music.label": "Музыка",
+  "lokParty.booth.padHint": "Контроллер: правый джойстик перемещает персонажа, LB и RB переключают персонажа, Y — «Удиви меня»."
 }

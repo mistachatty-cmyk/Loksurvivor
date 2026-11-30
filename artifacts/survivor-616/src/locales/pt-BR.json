@@ -2581,5 +2581,6 @@
   "lokParty.leave.ask": "Sair desta partida?",
   "lokParty.leave.stay": "Continue jogando",
   "lokParty.leave.hint": "B ou Esc continua tocando. Comece as folhas.",
-  "lokParty.music.label": "Música"
+  "lokParty.music.label": "Música",
+  "lokParty.booth.padHint": "Controlador: o controle direito desliza o personagem, LB e RB trocam de personagem, Y é Surpreenda-me."
 }

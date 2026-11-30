@@ -2581,5 +2581,6 @@
   "lokParty.leave.ask": "Rời khỏi trận đấu này?",
   "lokParty.leave.stay": "Tiếp tục chơi",
   "lokParty.leave.hint": "B hoặc Esc tiếp tục chơi. Bắt đầu lá.",
-  "lokParty.music.label": "Âm nhạc"
+  "lokParty.music.label": "Âm nhạc",
+  "lokParty.booth.padHint": "Bộ điều khiển: cần gạt bên phải trượt nhân vật, nhân vật chuyển đổi LB và RB, Y làm tôi ngạc nhiên."
 }

@@ -2581,5 +2581,6 @@
   "lokParty.leave.ask": "Lasciare questa partita?",
   "lokParty.leave.stay": "Continua a giocare",
   "lokParty.leave.hint": "B o Esc continuano a suonare. Inizia le foglie.",
-  "lokParty.music.label": "Musica"
+  "lokParty.music.label": "Musica",
+  "lokParty.booth.padHint": "Controller: la levetta destra fa scorrere il personaggio, LB e RB cambiano personaggio, Y è Sorprendimi."
 }

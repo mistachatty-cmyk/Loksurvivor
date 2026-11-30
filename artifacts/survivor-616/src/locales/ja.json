@@ -2581,5 +2581,6 @@
   "lokParty.leave.ask": "この試合を辞めますか?",
   "lokParty.leave.stay": "遊び続けてください",
   "lokParty.leave.hint": "B または Esc を押すと再生を続けます。葉を開始します。",
-  "lokParty.music.label": "音楽"
+  "lokParty.music.label": "音楽",
+  "lokParty.booth.padHint": "コントローラー：右スティックでキャラクターをスライド、LBとRBでキャラクターを切り替え、Yはサプライズミーです。"
 }

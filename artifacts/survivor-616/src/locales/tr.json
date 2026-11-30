@@ -2581,5 +2581,6 @@
   "lokParty.leave.ask": "Bu maçı bırakalım mı?",
   "lokParty.leave.stay": "Oynamaya devam et",
   "lokParty.leave.hint": "B veya Esc oynamaya devam eder. Yaprakları başlatın.",
-  "lokParty.music.label": "Müzik"
+  "lokParty.music.label": "Müzik",
+  "lokParty.booth.padHint": "Denetleyici: sağ çubuk karakteri kaydırır, LB ve RB karakterini değiştirir, Y beni şaşırt."
 }

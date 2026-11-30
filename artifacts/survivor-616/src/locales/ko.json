@@ -2581,5 +2581,6 @@
   "lokParty.leave.ask": "이 경기에서 나가시겠습니까?",
   "lokParty.leave.stay": "계속 플레이하세요",
   "lokParty.leave.hint": "B 또는 Esc가 계속 재생됩니다. 잎을 시작하십시오.",
-  "lokParty.music.label": "음악"
+  "lokParty.music.label": "음악",
+  "lokParty.booth.padHint": "컨트롤러: 오른쪽 스틱은 캐릭터를 슬라이드하고, LB와 RB는 캐릭터를 전환하고, Y는 나를 놀라게 합니다."
 }

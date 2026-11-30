@@ -2581,5 +2581,6 @@
   "lokParty.leave.ask": "Tinggalkan pertandingan ini?",
   "lokParty.leave.stay": "Teruslah bermain",
   "lokParty.leave.hint": "B atau Esc terus diputar. Mulai pergi.",
-  "lokParty.music.label": "Musik"
+  "lokParty.music.label": "Musik",
+  "lokParty.booth.padHint": "Pengontrol: tongkat kanan menggeser karakter, karakter saklar LB dan RB, Y adalah Kejutan saya."
 }
