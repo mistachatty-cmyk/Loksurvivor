@@ -40,6 +40,7 @@ import {
   type PoseId,
   type RigGeom,
 } from './boothPuppet';
+import { lokPad } from '../../../../lib/lok-universe/src/gamepad';
 import { CREAM, ESPRESSO, prefersReducedMotion } from './dropShared';
 import { CreamCard } from './LobbyScreens';
 import { press } from './press';
@@ -272,6 +273,26 @@ export function BoothScreen({ onBack, initialCharacter }: { onBack: () => void; 
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
   }, [paintStage, reduced]);
+
+  // Controller: the right stick slides the selected character, LB and RB switch character, Y is Surprise me.
+  // (The left stick and A still move through the buttons, as on every Lok Party menu.)
+  const padRef = useRef({ sel, order: [] as number[], surprise: () => {} });
+  useEffect(() => {
+    const off = lokPad.subscribe((f) => {
+      const p = padRef.current;
+      if (f.pressed.has('lb') || f.pressed.has('rb')) {
+        const i = p.order.indexOf(p.sel);
+        const step = f.pressed.has('rb') ? 1 : -1;
+        const next = p.order[(i + step + p.order.length) % p.order.length];
+        if (next !== undefined) setSel(next);
+      }
+      if (f.pressed.has('y')) p.surprise();
+      if (Math.abs(f.rx) > 0.2 || Math.abs(f.ry) > 0.2) {
+        patchActor(p.sel, (a) => ({ ...a, pl: { ...a.pl, x: Math.min(STAGE_W - 20, Math.max(20, a.pl.x + f.rx * 9)), y: Math.min(STAGE_H - 4, Math.max(120, a.pl.y + f.ry * 9)) } }));
+      }
+    });
+    return off;
+  }, [patchActor]);
 
   // ---------------------------------------------------------------- pointer
 
@@ -512,6 +533,8 @@ export function BoothScreen({ onBack, initialCharacter }: { onBack: () => void; 
     setNight(rnd() < 0.3);
   };
 
+  padRef.current = { sel, order: actors.map((a) => a.id), surprise };
+
   // ---------------------------------------------------------------- ui
 
   const tabLabel = (k: Tool) => tt(`lokParty.booth.tab.${k}`);
@@ -579,6 +602,7 @@ export function BoothScreen({ onBack, initialCharacter }: { onBack: () => void; 
               {tool === 'pose' ? (
                 <div className="flex flex-col gap-3">
                   <p className="text-xs opacity-80">{tt('lokParty.booth.poseHint')}</p>
+                  <p className="text-xs opacity-80">{tt('lokParty.booth.padHint')}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {POSE_IDS.map((id: PoseId) => (
                       <button key={id} type="button" {...press(() => setPoseFor((g, a) => presetPose(g, id, a.pose)))} className={CHIP} style={chip(false)}>

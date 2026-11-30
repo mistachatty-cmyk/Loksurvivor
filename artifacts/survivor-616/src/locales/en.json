@@ -2581,5 +2581,6 @@
   "lokParty.leave.ask": "Leave this match?",
   "lokParty.leave.stay": "Keep playing",
   "lokParty.leave.hint": "B or Esc keeps playing. Start leaves.",
-  "lokParty.music.label": "Music"
+  "lokParty.music.label": "Music",
+  "lokParty.booth.padHint": "Controller: right stick slides the character, LB and RB switch character, Y is Surprise me."
 }
