@@ -47,3 +47,9 @@ commit (Vercel API / MCP `create_deployment`). Never release from a feature bran
 - 2026-11-30: Survivor 616 0.43.31, main `cc397c61` (built from `release/2026-11-30-build` `c714f2d4`), production,
   deployment `dpl_HeHWj5LyNqyxke2jtSs57GvWRSDH`, READY, aliased to survivor.gsix.online. Restores 0.43.18 to 0.43.30
   after the 11-29 rollback and adds the Save-songs button, console profiles and Lok Calibrate. Approved by Eric.
+- 2026-11-30: Survivor 616 0.43.31 + translations, main `d1bff19e` (built from `release/2026-11-30b-build` `0d3688c4`),
+  production, deployment `dpl_8crf27bnRccxEj7y9XPYbRVvY3MC`, READY, survivor.gsix.online. Lok Party 0.43.32/0.43.33
+  (merged to main after this, `6f29375d`) is NOT released yet: needs its own approval.
+- 2026-11-30: G6 Live (main `c661ab2`) and Lok Dispatch (main `ba8cdc1`) release attempts were canceled by each
+  Vercel project's own Ignored Build Step (`exit 0`). Release branches `release/2026-11-30-build` are ready in both
+  repos; they need Eric to narrow or lift that project setting before they can build.
