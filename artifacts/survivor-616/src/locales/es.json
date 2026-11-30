@@ -68,6 +68,8 @@
   "settings.jukebox.openLibrary": "Abrir la biblioteca de música",
   "jukebox.settings": "Configuraciones de música",
   "jukebox.library": "biblioteca de música",
+  "music.save": "Guardar",
+  "music.saveTrack": "Guarde {{title}} en este dispositivo",
   "music.newFits.kicker": "Expansión destacada",
   "music.newFits.body": "New Fits es una lista de reproducción de expansión de artistas invitados, abierta desde el principio. DJ Misfit es el primer artista destacado y con el tiempo se agregarán más canciones.",
   "music.newFits.play": "Jugar",

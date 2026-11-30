@@ -68,6 +68,8 @@
   "settings.jukebox.openLibrary": "打开音乐库",
   "jukebox.settings": "音乐设置",
   "jukebox.library": "音乐库",
+  "music.save": "节省",
+  "music.saveTrack": "将 {{title}} 保存到该设备",
   "music.newFits.kicker": "特色扩展",
   "music.newFits.body": "New Fits 是客座艺术家的扩展播放列表，从一开始就开放。 DJ Misfit 是第一位精选艺术家，随着时间的推移，将会添加更多歌曲。",
   "music.newFits.play": "玩",

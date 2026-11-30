@@ -68,6 +68,8 @@
   "settings.jukebox.openLibrary": "음악 라이브러리 열기",
   "jukebox.settings": "음악 설정",
   "jukebox.library": "음악 라이브러리",
+  "music.save": "저장",
+  "music.saveTrack": "이 장치에 {{title}} 저장",
   "music.newFits.kicker": "주요 확장",
   "music.newFits.body": "New Fits는 처음부터 열려 있는 게스트 아티스트의 확장 재생 목록입니다. DJ Misfit가 첫 번째 피처링 아티스트이며, 시간이 지남에 따라 더 많은 노래가 추가될 예정입니다.",
   "music.newFits.play": "플레이",

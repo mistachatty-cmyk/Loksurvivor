@@ -68,6 +68,8 @@
   "settings.jukebox.openLibrary": "音楽ライブラリを開く",
   "jukebox.settings": "音楽設定",
   "jukebox.library": "音楽ライブラリ",
+  "music.save": "保存",
+  "music.saveTrack": "{{title}}をこのデバイスに保存します",
   "music.newFits.kicker": "注目の拡張機能",
   "music.newFits.body": "New Fits はゲストアーティストによる拡張プレイリストで、最初から公開されています。 DJ Misfit が最初のフィーチャーアーティストであり、時間の経過とともにさらに多くの曲が追加される予定です。",
   "music.newFits.play": "遊ぶ",
