@@ -7,6 +7,20 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
+      "number": 238,
+      "version": "0.42.99",
+      "date": "2026-11-30",
+      "publishedAt": "2026-11-30T04:10:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Save songs to your device",
+      "body": [
+        "Songs the artist has opened for saving now show a Save button in the music player. GiveMeYou22 is the first."
+      ]
+    },
+    {
       "number": 237,
       "version": "0.42.98",
       "date": "2026-11-27",

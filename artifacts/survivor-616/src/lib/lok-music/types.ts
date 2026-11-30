@@ -41,6 +41,8 @@ export interface LokTrack {
   bpm?: number;
   gate?: TrackGate;
   credit?: TrackCredit;
+  /** The artist allows listeners to save this song. Off unless the rights holder turns it on. */
+  download?: boolean;
 }
 
 export type ReleaseKind = 'soundtrack' | 'album' | 'ep' | 'playlist' | 'single';
@@ -62,6 +64,8 @@ export interface LokPlaylist {
   artist?: string;
   /** The game or app the songs came from. `url` (https) is where to play it. */
   source?: { app: string; name: string; url?: string };
+  /** Default for `tracks[].download` when a track does not say. Only set it when every song's rights holder agrees. */
+  download?: boolean;
   tracks: LokTrack[];
 }
 
@@ -132,6 +136,10 @@ export interface PlayerSnapshot {
   muted: boolean;
   shuffle: boolean;
   repeat: RepeatMode;
+  /** Playback speed (0.75 to 1.5). */
+  rate: number;
+  /** When the sleep timer will pause the music (ms since epoch), or null when off. */
+  sleepAt: number | null;
   catalogStatus: 'idle' | 'loading' | 'ready' | 'partial';
   error: string | null;
   /** Drops open right now, including ones the listener already earned. */

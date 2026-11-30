@@ -186,7 +186,8 @@
         }
       ],
       "kind": "soundtrack",
-      "legacyAlbumId": "album-lokifed-take-1"
+      "legacyAlbumId": "album-lokifed-take-1",
+      "download": true
     },
     {
       "schema": "lok.playlist/v1",
@@ -271,7 +272,8 @@
           "mime": "audio/mp4",
           "durationSec": 132.354,
           "trackNumber": 5,
-          "sha256": "e74fbd228a531f3ad321277b8aad42c3b208a95b94cec67755afecc5adec47bd"
+          "sha256": "e74fbd228a531f3ad321277b8aad42c3b208a95b94cec67755afecc5adec47bd",
+          "download": true
         },
         {
           "id": "forgettable-06-uhuhuh",

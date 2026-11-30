@@ -7,6 +7,7 @@
 import { useRef, useState } from 'react';
 import { formatBytes } from '@/game/audio/localTrackLibrary';
 import { formatTime, NEW_FITS_ALBUM_ID, useMusicPlayer, type Track } from '@/game/audio/musicPlayer';
+import { saveTrack } from '@/game/audio/saveTrack';
 import { useT } from '@/lib/i18n';
 import { ScreenLayout } from './ScreenLayout';
 import {
@@ -30,6 +31,7 @@ import {
   GripVertical,
   Loader2,
   ExternalLink,
+  Download,
   Heart,
   LockKeyhole,
   Disc3,
@@ -560,6 +562,19 @@ export function MusicPanel({ onBack }: MusicPanelProps) {
                     </button>
 
                     <div className="flex shrink-0 items-center gap-1">
+                      {track.downloadable && !track.locked && (
+                        <button
+                          type="button"
+                          onClick={() => void saveTrack(track)}
+                          className="flex items-center gap-1 border border-border px-2 py-1.5 text-[10px] font-bold uppercase tracking-widest text-muted-foreground transition-colors hover:border-primary hover:text-primary focus-visible:border-primary focus-visible:text-primary active:scale-95"
+                          title={t('music.save')}
+                          aria-label={t('music.saveTrack', { title: track.title })}
+                          data-testid={`button-save-${track.id}`}
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          {t('music.save')}
+                        </button>
+                      )}
                       {track.source === 'local' && (
                         <button type="button" onClick={() => player.toggleTrackFavorite(track.id)} className={`p-2 transition-colors ${track.favorite ? 'text-primary' : 'text-muted-foreground opacity-70 hover:text-primary group-hover:opacity-100'}`} title={track.favorite ? 'Remove from favorites' : 'Add to favorites'} aria-label={track.favorite ? `Remove ${track.title} from favorites` : `Add ${track.title} to favorites`} data-testid={`button-favorite-${track.id}`}>
                           <Heart className="h-4 w-4" fill={track.favorite ? 'currentColor' : 'none'} />

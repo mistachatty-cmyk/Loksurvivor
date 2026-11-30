@@ -88,6 +88,8 @@ export interface Track {
    * or inherited from the track's album -- see `CreditLink` below.
    */
   creditLabel?: string;
+  /** True when the catalog allows saving this song to the listener's device. */
+  downloadable?: boolean;
   creditUrl?: string;
 }
 
