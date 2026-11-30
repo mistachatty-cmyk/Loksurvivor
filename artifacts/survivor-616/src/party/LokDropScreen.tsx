@@ -24,6 +24,7 @@ import { BOARDS } from './boards';
 import { dropPerformance, dropResults, type DropState } from './lokDrop';
 import {
   applyMatch,
+  dayKey,
   loadLokPartyMeta,
   markGrantPaid,
   openCapsule,
@@ -33,6 +34,7 @@ import {
   type LokPartyMeta,
   type Shard,
 } from './lokPartyMeta';
+import { DAILY_ROUNDS, dailyBoardIndex, dailySeed, loadPassport, recordMatch, savePassport, type Passport } from './partyPassport';
 import { Mode, Phase, PracticeGame, ROSTER_IDS, inviteCode, storage } from './dropShared';
 import { DropArena } from './DropArena';
 import { Hub, Lobby, PracticeRun, RACE_TARGETS, ReportData, Results } from './LobbyScreens';
@@ -72,6 +74,9 @@ export function LokDropScreen({ onBack }: { onBack: () => void }) {
   const [pulling, setPulling] = useState<Shard[] | null>(null);
   const [seed, setSeed] = useState(() => (Date.now() ^ 0x616) >>> 0);
   const [practice, setPractice] = useState<PracticeGame>('rumble');
+  const [passport, setPassport] = useState<Passport>(() => loadPassport(storage()));
+  // True while the match on screen is today's Daily Party, so finishing it feeds the streak.
+  const [dailyRun, setDailyRun] = useState(false);
 
   const startMatch = useCallback(() => {
     ensureAudioContext();
@@ -80,8 +85,26 @@ export function LokDropScreen({ onBack }: { onBack: () => void }) {
     setReport(null);
     setShards(null);
     setOnline(null);
+    setDailyRun(false);
     setPhase(mode === 'drop' ? 'play' : 'board');
   }, [ensureAudioContext, getAudioContext, mode]);
+
+  /** Today's party: the same board, length and dice seed for everyone, so the streak means showing up. */
+  const startDaily = useCallback(() => {
+    ensureAudioContext();
+    void getAudioContext()?.resume?.();
+    const day = dayKey(Date.now());
+    setMode('blitz');
+    setGoalKind('rounds');
+    setRounds(DAILY_ROUNDS);
+    setBoardIdxState(dailyBoardIndex(day, BOARDS.length));
+    setSeed(dailySeed(day));
+    setReport(null);
+    setShards(null);
+    setOnline(null);
+    setDailyRun(true);
+    setPhase('board');
+  }, [ensureAudioContext, getAudioContext]);
 
   const settle = useCallback(
     (perf: Parameters<typeof applyMatch>[1], seedUsed: number, extra: Omit<ReportData, 'report'>, ranked = true) => {
@@ -116,6 +139,10 @@ export function LokDropScreen({ onBack }: { onBack: () => void }) {
       const place = standings.find((r) => r.index === localSeat)?.place ?? 4;
       const totalCrowns = s.players.reduce((n, p) => n + p.crowns, 0) || 1;
       const rounds = Math.max(1, s.goal.kind === 'rounds' ? s.maxRounds : Math.min(s.round, s.maxRounds));
+      // Passport stamps and the Daily Party streak live in their own save, apart from ranks and currency.
+      const update = recordMatch(passport, { boardId: s.board.id, won: place === 1, crowns: me.crowns, day: dayKey(Date.now()), daily: dailyRun && !online });
+      savePassport(storage(), update.passport);
+      setPassport(update.passport);
       settle(
         {
           characterId: me.characterId,
@@ -132,12 +159,13 @@ export function LokDropScreen({ onBack }: { onBack: () => void }) {
           placement: place,
           players: s.players.length,
           standings: standings.map((r) => ({ characterId: s.players[r.index].characterId, place: r.place, crowns: s.players[r.index].crowns, coins: s.players[r.index].coins, human: r.index === localSeat })),
+          passport: { stamps: update.newStamps.map((stamp) => ({ stamp, boardId: s.board.id })), streak: update.streakNow },
         },
         // Friends' results cannot be checked yet, so online parties never move a rank.
         !online,
       );
     },
-    [settle, online],
+    [settle, online, passport, dailyRun],
   );
 
   const crack = useCallback(() => {
@@ -171,6 +199,8 @@ export function LokDropScreen({ onBack }: { onBack: () => void }) {
           onCrack={crack}
           onVault={() => setPhase('vault')}
           onBooth={() => setPhase('booth')}
+          onDaily={startDaily}
+          passport={passport}
           onPick={(m) => {
             setMode(m);
             setPhase(m === 'friends' ? 'online' : 'lobby');

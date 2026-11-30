@@ -13,6 +13,9 @@ import { BoardPicker } from './BoardPicker';
 import { useEffect, useRef } from 'react';
 import { CHARACTERS_BY_ID } from '@/game/data/characters';
 import { useT } from '@/lib/i18n';
+import type { MessageKey } from '@/lib/i18n';
+import { BOARDS } from './boards';
+import { STAMPS, dailyBoardIndex, dailyDone, liveStreak, stampCount, stampsOf, type Passport, type StampId } from './partyPassport';
 import { MinigameStage } from './MinigameStage';
 import { RingRushArena } from './RingRushArena';
 import { CARTRIDGES, PRACTICE_ORDER, isKitGame } from './cartridges';
@@ -25,6 +28,7 @@ import {
 import { botSkillsForTier, type DropState } from './lokDrop';
 import {
   COSMETICS_BY_ID,
+  dayKey,
   ladderLabel,
   passTier,
   type LokPartyMeta,
@@ -137,6 +141,8 @@ export interface ReportData {
   banked?: number;
   standings?: Standing[];
   unranked?: boolean;
+  /** Stamps earned and the Daily Party streak, when this match moved them. */
+  passport?: { stamps: { stamp: StampId; boardId: string }[]; streak: number | null };
 }
 
 export function Results({
@@ -172,6 +178,8 @@ export function Results({
     ...r.missionsCompleted.map(() => t('lokParty.results.mission')),
     ...r.milestones.map((m) => t('lokParty.results.milestone', { value: m.value, stat: m.stat.replace(/-/g, ' ') })),
     ...(r.victoriousUnlocked ? [t('lokParty.results.victorious')] : []),
+    ...(data.passport?.streak ? [t('lokParty.results.dailyStreak', { n: data.passport.streak })] : []),
+    ...(data.passport?.stamps ?? []).map((x) => t('lokParty.results.stamp', { stamp: t(`lokParty.passport.${x.stamp}` as MessageKey), board: t(`lokParty.boardName.${x.boardId}` as MessageKey) })),
   ];
   return (
     <div className="absolute inset-0 flex items-center justify-center overflow-y-auto bg-black/70 p-4">
@@ -406,7 +414,9 @@ export function PracticeRun({ game, seed, pick, tier, getAudioContext, onDone }:
   );
 }
 
-export function Hub({ onPractice, missions, vault, onCrack, onVault, onBooth, onPick, onBack, t }: { onVault: () => void; onBooth: () => void; onPractice: (g: PracticeGame) => void; missions: LokPartyMeta['weekly']['missions']; vault: LokPartyMeta['vault']; onCrack: () => void; onPick: (m: Mode) => void; onBack: () => void; t: ReturnType<typeof useT> }) {
+export function Hub({ onPractice, missions, vault, onCrack, onVault, onBooth, onDaily, passport, onPick, onBack, t }: { onVault: () => void; onBooth: () => void; onDaily: () => void; passport: Passport; onPractice: (g: PracticeGame) => void; missions: LokPartyMeta['weekly']['missions']; vault: LokPartyMeta['vault']; onCrack: () => void; onPick: (m: Mode) => void; onBack: () => void; t: ReturnType<typeof useT> }) {
+  const today = dayKey(Date.now());
+  const streak = liveStreak(passport, today);
   return (
     <div className="absolute inset-0 overflow-y-auto" style={{ background: 'radial-gradient(ellipse at 50% 20%, #2a1d5c 0%, #07061a 70%)' }}>
       <div className="flex min-h-full flex-col items-center justify-center gap-4 p-4">
@@ -425,6 +435,50 @@ export function Hub({ onPractice, missions, vault, onCrack, onVault, onBooth, on
               </button>
             </CreamCard>
           ))}
+        </div>
+        <div className="w-full max-w-5xl">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <CreamCard>
+              <div className="flex items-baseline justify-between gap-2">
+                <div className="text-xl font-black">{t('lokParty.daily.title')}</div>
+                <div className="text-xs font-black">{streak > 0 ? t('lokParty.daily.streak', { n: streak }) : t('lokParty.daily.streakNone')}{passport.daily.best > 0 ? ` · ${t('lokParty.daily.best', { n: passport.daily.best })}` : ''}</div>
+              </div>
+              <p className="mt-1 text-sm opacity-80">{t('lokParty.daily.pitch')}</p>
+              <div className="mt-1 text-sm font-black">{t('lokParty.daily.board', { board: t(`lokParty.boardName.${BOARDS[dailyBoardIndex(today, BOARDS.length)].id}` as MessageKey) })}</div>
+              {dailyDone(passport, today) ? (
+                <div className="mt-3 rounded-xl border-[3px] px-3 py-2 text-center text-sm font-black" style={{ background: '#e4f7d8', borderColor: ESPRESSO }}>{t('lokParty.daily.done')}</div>
+              ) : (
+                <button type="button" {...press(onDaily)} className="mt-3 w-full rounded-xl border-[3px] py-3 text-base font-black active:translate-y-[3px]" style={{ background: '#ffcf3c', borderColor: ESPRESSO, color: ESPRESSO, boxShadow: `0 3px 0 ${ESPRESSO}` }}>
+                  {t('lokParty.daily.play')}
+                </button>
+              )}
+            </CreamCard>
+            <CreamCard>
+              <div className="flex items-baseline justify-between gap-2">
+                <div className="text-xl font-black">{t('lokParty.passport.title')}</div>
+                <div className="text-xs font-black">{t('lokParty.passport.count', { n: stampCount(passport), max: BOARDS.length * STAMPS.length })}</div>
+              </div>
+              <p className="mt-1 text-sm opacity-80">{t('lokParty.passport.pitch')}</p>
+              <div className="mt-2 flex flex-col gap-1.5">
+                {BOARDS.map((b) => {
+                  const rec = passport.boards[b.id];
+                  const have = stampsOf(rec);
+                  return (
+                    <div key={b.id} className="flex items-center justify-between gap-2">
+                      <div className="min-w-0 truncate text-sm font-black">{t(`lokParty.boardName.${b.id}` as MessageKey)}</div>
+                      <div className="flex shrink-0 gap-1.5">
+                        {STAMPS.map((st) => (
+                          <span key={st} title={t(`lokParty.passport.${st}` as MessageKey)} aria-label={`${t(`lokParty.passport.${st}` as MessageKey)}: ${have[st] ? '1' : '0'}`} className="grid h-8 w-8 place-items-center rounded-full border-[3px] text-[9px] font-black leading-none" style={{ borderColor: have[st] ? '#b8860b' : '#c9bda5', background: have[st] ? '#ffcf3c' : 'transparent', color: have[st] ? ESPRESSO : '#a89a80', transform: have[st] ? 'rotate(-8deg)' : 'none' }}>
+                            {t(`lokParty.passport.${st}` as MessageKey).slice(0, 3).toUpperCase()}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </CreamCard>
+          </div>
         </div>
         <div className="w-full max-w-xl">
           <CreamCard>

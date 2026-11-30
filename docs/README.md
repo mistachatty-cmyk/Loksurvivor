@@ -15,6 +15,8 @@ Everything written down about the game, grouped by what you are trying to do. Th
 ## Design and plans
 - [LOK_PARTY.md](./LOK_PARTY.md): Lok Party Slice 1 (juice engine, party progression, The Lok Drop), the blueprint gaps that were filled, and the next slices.
 - [LOK_PARTY_NEXT.md](./LOK_PARTY_NEXT.md): everything Lok Party still needs, sized and ordered.
+- [LOK_PARTY_BOARDS_AND_BOOTH.md](./LOK_PARTY_BOARDS_AND_BOOTH.md): the Pawnford and Floodwall boards, the Photo Booth, Daily Party and Board Passport.
+- [LOK_PARTY_RETENTION.md](./LOK_PARTY_RETENTION.md): retention and social ideas, including the ones that need a backend.
 - [FAITH_MODE.md](./FAITH_MODE.md): optional Faith Mode (verse bar, bouncing Bible, Bible reader), ported from Queens N Kings.
 - [616_BACKGROUND_OPTIONS_PLAN.md](./616_BACKGROUND_OPTIONS_PLAN.md): plan for selectable interactive backgrounds (mockups first).
 - [Lok Party visuals](art-library/lok-party/README.md): vault mockups and minigame screenshots, with how each was made.
