@@ -2404,7 +2404,9 @@
   "bestiary.noFactionsMatchCurrentSearch": "Không có nhóm nào khớp với tiêu chuẩn tìm kiếm hiện thời",
   "bestiary.noThreatsMatchCurrentFilter": "Không có mối đe dọa nào khớp với tiêu chuẩn lọc hiện thời",
   "music.save": "Lưu",
+  "music.saveTrack": "Lưu {{title}} vào thiết bị này",
   "lokParty.console.controls": "Sang trái hoặc D-pad di chuyển. Xác nhận và gạch ngang. Trở lại.",
+  "calibrate.title": "Hiệu chỉnh Lok",
   "calibrate.found": "Chúng tôi tìm thấy: {{device}}",
   "calibrate.pitch": "Bật cái này lên và các điều chỉnh độ sắc, tốc độ khung và hiệu ứng cho thiết bị của bạn.",
   "calibrate.turnOn": "Bật lên",
@@ -2413,6 +2415,7 @@
   "calibrate.never": "Đừng hỏi lại",
   "calibrate.ok": "Tốt",
   "calibrate.turnOff": "Tắt",
+  "calibrate.doneTitle": "Hiệu chuẩn cho {{device}}",
   "calibrate.doneLine": "Sắc tới {{dpr}}x, {{fps}} fps, hiệu ứng {{effects}}.",
   "calibrate.tier.low": "ánh sáng",
   "calibrate.tier.mid": "cân bằng",
@@ -2433,6 +2436,7 @@
   "gameMode.aria": "Bật/ tắt chế độ trò chơi, mà lấp đầy toàn màn hình",
   "gameMode.hint": "Esc cũng thoát",
   "lokParty.bots.title": "Thử thách Bot",
+  "lokParty.bots.aria": "Độ khó của {{name}}",
   "lokParty.bots.auto": "Phù hợp với cấp bậc của tôi",
   "lokParty.bots.easy": "Dễ dàng",
   "lokParty.bots.medium": "Vừa",
@@ -2471,5 +2475,6 @@
   "lokParty.online.ready": "Chào.",
   "lokParty.online.notReady": "Chưa sẵn sàng",
   "lokParty.online.readyUp": "Sẵn sàng",
-  "lokParty.online.readyOn": "Sẵn sàng (tap để hoàn tác)"
+  "lokParty.online.readyOn": "Sẵn sàng (tap để hoàn tác)",
+  "lokParty.online.waitReady": "Đang chờ bạn bè: {{ready}} của {{guests}} đã sẵn sàng"
 }
