@@ -2562,6 +2562,7 @@
   "lokParty.daily.title": "デイリーパーティー",
   "lokParty.daily.pitch": "今日は誰もが同じボードで同じサイコロを使います。 5ラウンドの短いパーティー。",
   "lokParty.daily.play": "今日のパーティーで遊ぶ",
+  "lokParty.daily.rematch": "練習のために今日のボードを再生します (連続記録なし)",
   "lokParty.daily.done": "今日はこれで完了です。連勝記録を維持するために明日また来てください。",
   "lokParty.daily.board": "今日のボード：{{board}}",
   "lokParty.daily.streak": "{{n}} 日連続",

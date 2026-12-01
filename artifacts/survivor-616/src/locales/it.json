@@ -2562,6 +2562,7 @@
   "lokParty.daily.title": "Festa quotidiana",
   "lokParty.daily.pitch": "Tutti giocano la stessa tavola con gli stessi dadi oggi. Una festa di cinque giri.",
   "lokParty.daily.play": "Gioca la festa di oggi",
+  "lokParty.daily.rematch": "Rigioca il tabellone di oggi per esercitarti (nessuna serie)",
   "lokParty.daily.done": "Fatto per oggi. Torna domani per mantenere la striscia.",
   "lokParty.daily.board": "Scheda di oggi: {{board}}",
   "lokParty.daily.streak": "Striscia di giorno {{n}}",
