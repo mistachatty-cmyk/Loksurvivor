@@ -975,6 +975,8 @@
   "lokChat.offer.accept": "수락",
   "lokChat.offer.decline": "지금은 아님",
   "lokChat.offer.hunt": "사냥 시작",
+  "lokChat.offer.mayhem": "코인 대혼란을 플레이하세요",
+  "lokChat.mayhem.offer": "좋은 달리기. 당신을 위한 파티가 있습니다: Coin Mayhem. 모든 패배는 동전으로 터져 어디든 날아갑니다. 짧고 시끄럽고 지불금이 제한되어 있으므로 재미있게 즐기십시오. 하루에 두 번.",
   "lokChat.quick.yes": "예",
   "lokChat.quick.no": "별로",
   "lokChat.quick.unsure": "확실하지 않음",

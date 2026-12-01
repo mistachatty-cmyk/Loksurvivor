@@ -975,6 +975,8 @@
   "lokChat.offer.accept": "Accepter",
   "lokChat.offer.decline": "Pas maintenant",
   "lokChat.offer.hunt": "Commencer la chasse",
+  "lokChat.offer.mayhem": "Jouer à Coin Mayhem",
+  "lokChat.mayhem.offer": "Bonne course. J'ai une fête pour vous : Coin Mayhem. Chaque défaite éclate en pièces de monnaie qui volent partout. C'est court, bruyant et les gains sont plafonnés, alors amusez-vous. Deux fois par jour.",
   "lokChat.quick.yes": "Oui",
   "lokChat.quick.no": "Pas vraiment",
   "lokChat.quick.unsure": "Je ne suis pas sûr",
