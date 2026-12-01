@@ -85,7 +85,8 @@ import { RunSetupScreen } from '@/ui/RunSetupScreen';
 import { createLokPetArchiveFixtureResult } from '@/test/lokpetArchiveFixture';
 import { RELIC_BY_DISCOVERY_ID } from '@/game/data/relics';
 import { customMapToArea } from '@/game/data/customMaps';
-import { bountyHuntArea, bountyIdFromHuntArea, huntAreaId, isHuntAreaId } from '@/game/data/bounties';
+import { mayhemArea, isMayhemAreaId, MAYHEM_AREA_ID, MAYHEM_DAILY_PLAYS } from '@/game/data/coinMayhem';
+import { bountyHuntArea, bountyIdFromHuntArea, huntAreaId, isHuntAreaId, mayhemPlaysToday } from '@/game/data/bounties';
 import { MapBuilder } from '@/ui/MapBuilder';
 import { SectorCommandScreen } from '@/ui/SectorCommandScreen';
 import { ArenaSetupScreen } from '@/ui/ArenaSetupScreen';
@@ -253,6 +254,7 @@ function Game() {
 
   /** A hunt map for a bounty that is still open (the same rule for the run and its summary/retry). */
   const huntAreaFor = useCallback((areaId: string) => {
+    if (isMayhemAreaId(areaId)) return mayhemPlaysToday(meta.bountyState, Date.now()) < MAYHEM_DAILY_PLAYS ? mayhemArea() : undefined;
     if (!isHuntAreaId(areaId)) return undefined;
     const b = meta.bountyState.list.find((x) => x.id === bountyIdFromHuntArea(areaId) && x.status === 'active' && Date.now() <= x.expiresAt);
     return (b && bountyHuntArea(b)) ?? undefined;
@@ -544,6 +546,7 @@ function Game() {
     case 'hub':
       return (
         <HubScreen
+          onStartMayhem={() => { sfx.play('uiNav'); prepareRun({ areaId: MAYHEM_AREA_ID }); }}
           onStartHunt={(bountyId) => { sfx.play('uiNav'); prepareRun({ areaId: huntAreaId(bountyId) }); }}
           onPromo={(target) => {
             sfx.play('uiNav');
@@ -737,7 +740,7 @@ function Game() {
       {
         const customMap = meta.customMaps.find((map) => map.id === screen.areaId);
         const huntArea = huntAreaFor(screen.areaId);
-        if ((screen.areaId.startsWith('custom-') && !customMap) || (isHuntAreaId(screen.areaId) && !huntArea)) {
+        if ((screen.areaId.startsWith('custom-') && !customMap) || ((isHuntAreaId(screen.areaId) || isMayhemAreaId(screen.areaId)) && !huntArea)) {
           return <AreaSelect onBack={goHub} onLaunch={(areaId, challengeIds) => prepareRun({ areaId, challengeIds })} />;
         }
         return (
@@ -767,7 +770,7 @@ function Game() {
       return (
         <RunSummary
           result={screen.result}
-          areaOverride={huntAreaFor(screen.result.areaId) ?? (meta.customMaps.find((map) => map.id === screen.result.areaId) ? customMapToArea(meta.customMaps.find((map) => map.id === screen.result.areaId)!) : undefined)}
+          areaOverride={(isMayhemAreaId(screen.result.areaId) ? mayhemArea() : undefined) ?? huntAreaFor(screen.result.areaId) ?? (meta.customMaps.find((map) => map.id === screen.result.areaId) ? customMapToArea(meta.customMaps.find((map) => map.id === screen.result.areaId)!) : undefined)}
           onReturnToHub={goHub}
           onOpenArchive={(variantId) => setScreen({ name: 'archive', variantId })}
           onOpenAccount={() => setScreen({ name: 'account' })}

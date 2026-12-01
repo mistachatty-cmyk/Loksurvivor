@@ -4343,7 +4343,7 @@ function coreReducer(state: StoreState, action: Action): StoreState {
 
       const bountyAdvance = advanceBounties(prev.bountyState ?? emptyBountyState(), result, Date.now());
 
-      const clearedAreaIds = result.cleared && !isHuntAreaId(result.areaId)
+      const clearedAreaIds = result.cleared && !isHuntAreaId(result.areaId) && result.areaId !== 'mayhem-coin'
         ? addUnique(prev.clearedAreaIds, result.areaId)
         : prev.clearedAreaIds;
       const lokPetCatalog = recordLokPetCatalog(prev.lokPetCatalog, result.lokPets);

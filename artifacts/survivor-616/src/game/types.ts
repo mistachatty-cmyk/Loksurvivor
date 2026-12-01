@@ -1386,6 +1386,8 @@ export interface AreaDef {
    * independent of kills or breakables. See oddity-arenas.md.
    */
   randomDrops?: { intervalMs: number };
+  /** Coin Mayhem: defeats burst into coins (which still level you up) and cred is capped. See coinMayhem.ts. */
+  coinMayhem?: true;
 }
 
 export type EndlessThemeId =

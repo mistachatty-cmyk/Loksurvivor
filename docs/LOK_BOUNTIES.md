@@ -16,5 +16,5 @@ A chat contact, not a crew member (not in `ALLIES`: no room, rescue or boost). A
 
 ## Later phases (not built)
 2. Hunt maps (built, v0.45.0): `bountyHuntArea()` makes a finite ~90s `AreaDef` (id `hunt-<bountyId>`) with only the target enemy, run through `areaOverride`. "Start hunt" shows on accepted live revenge bounties. Hunt ids never enter `clearedAreaIds`; kills pay via the normal bounty engine and daily cap.
-3. Coin Mayhem: bonus mode where XP gems become coin pickups, cred-only payout, per-run cap and daily limit, offered from chat.
+3. Coin Mayhem (built, v0.46.0): `data/coinMayhem.ts`, a synthesized 75s map with `AreaDef.coinMayhem`. Kills drop 3-5 flying `cred` coins instead of an XP gem; collecting one still grants XP. Cred is capped at 300 per run (pickup and `buildResult`), 2 plays per local day (`BountyState.mayhemPlays`), offered by the Chief after ~30% of clears via a chat message with a Play button (once a day). Never counts as a district clear.
 Backlog: crew favors reusing the bounty engine, milestone bursts in #hideout, per-crew voice blips, pinned knowledge cards, cross-game postcards.

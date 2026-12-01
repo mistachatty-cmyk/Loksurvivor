@@ -9,6 +9,7 @@
  * snapshots out of it.
  */
 
+import { MAYHEM_RUN_CRED_CAP } from '@/game/data/coinMayhem';
 import { CALL_INS, CALL_IN_COOLDOWN_MS, CALL_IN_FIRST_READY_MS } from '@/game/data/crewCallIns';
 import { BLACKOUT_STALKERS, RELAY_STORM_DRIFT_PX_PER_SEC, RELAY_STORM_MAX_INSIDE_MS, RELAY_STORM_RADIUS, RELAY_STORM_SLOW, BLOCK_PARTY_NEEDED_MS, BLOCK_PARTY_RADIUS, RUN_EVENTS_BY_ID, scheduleRunEvents, type RunEventId, type ScheduledRunEvent } from '@/game/data/runEvents';
 import { QUIRK_SURGE_LORE } from '@/game/data/quirkSurgeLore';
@@ -4545,7 +4546,15 @@ function killEnemy(w: World, enemy: EnemyActor, killerId?: string) {
     w.popups.push({ x: enemy.x, y: enemy.y - 18, text: 'DATA PATCH', color: '#86efac', bornAt: w.now, vy: 26 });
   }
 
-  // Loot.
+  // Loot. Coin Mayhem turns the experience gem into a shower of flying coins.
+  if (w.area.coinMayhem) {
+    const coins = 3 + Math.floor(w.rng() * 3);
+    for (let i = 0; i < coins; i += 1) {
+      const angle = w.rng() * Math.PI * 2;
+      const speed = randRange(w.rng, 70, 190);
+      w.pickups.push({ uid: uid(w), kind: 'cred', x: enemy.x, y: enemy.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, value: Math.max(1, Math.round(enemy.xp / 3)), bornAt: w.now });
+    }
+  } else
   w.pickups.push({
     uid: uid(w),
     kind: 'xp',
@@ -11362,7 +11371,11 @@ function updatePickups(w: World, dt: number) {
           pushSfx(w, 'pickupHealth');
           break;
         case 'cred':
-          w.cred += pickup.value;
+          if (w.area.coinMayhem) {
+            // Coins still level you up, but what they pay is capped for the run.
+            gainXp(w, pickup.value * 3);
+            w.cred = Math.min(MAYHEM_RUN_CRED_CAP, w.cred + pickup.value);
+          } else w.cred += pickup.value;
           pushSfx(w, 'pickupCred');
           break;
         case 'coin':
@@ -13036,7 +13049,8 @@ export function buildResult(w: World, utilityRewardMultiplier = 1): RunResult {
   const e = w.endless;
   const baseCred = w.cred + bonus + Math.floor(survival / 4);
   const challengeMultiplier = w.challenges.reduce((multiplier, challenge) => multiplier * challenge.rewardMultiplier, 1);
-  const finalCred = Math.floor(baseCred * challengeMultiplier * utilityRewardMultiplier);
+  const uncapped = Math.floor(baseCred * challengeMultiplier * utilityRewardMultiplier);
+  const finalCred = w.area.coinMayhem ? Math.min(MAYHEM_RUN_CRED_CAP, uncapped) : uncapped;
   return {
     areaId: w.area.id,
     characterId: w.character.id,

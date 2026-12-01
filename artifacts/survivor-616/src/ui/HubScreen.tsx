@@ -13,7 +13,8 @@ import { allyRig, HUB_ROOMS_BY_ID } from '@/game/data/progression';
 import { AREAS } from '@/game/data/areas';
 import type { ChatContext } from '@/game/engine/lokChat';
 import { deliver, logCrewLine, recordEvent, runScenes, startProactive } from '@/game/state/lokChatActions';
-import { canHunt, planBountyOffer } from '@/game/data/bounties';
+import { canHunt, mayhemPlaysToday, planBountyOffer, todayKey, unitHash } from '@/game/data/bounties';
+import { MAYHEM_DAILY_PLAYS, isMayhemOfferId, mayhemOfferId } from '@/game/data/coinMayhem';
 import { bountyText } from '@/game/data/bountyLines';
 import { CONTACTS, DIGI_BOUNTY_CHIEF_ID, chiefAvailable } from '@/game/data/digiBounty';
 import { ENEMIES_BY_ID } from '@/game/data/enemies';
@@ -101,6 +102,8 @@ export interface HubScreenProps {
   onStartChoiceEvent?: (eventId: string, propId?: string) => void;
   /** Starts the hunt map for an accepted bounty. */
   onStartHunt?: (bountyId: string) => void;
+  /** Starts the Coin Mayhem bonus run the Digi Bounty Chief offers. */
+  onStartMayhem?: () => void;
   /** Returns to the cold-open title screen. */
   onBack?: () => void;
 }
@@ -174,7 +177,7 @@ const NPC_PROP_CAST: Record<string, NpcCastMember> = {
   'luvitnot-keeper': LUVITNOT_KEEPER,
 };
 
-export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpenSectorCommand, onOpenLokPetBattle, onOpenTrainingArena, onOpenArena, onOpenRunSetup, onPromo, onStartChoiceEvent, onStartHunt, onBack }: HubScreenProps) {
+export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpenSectorCommand, onOpenLokPetBattle, onOpenTrainingArena, onOpenArena, onOpenRunSetup, onPromo, onStartChoiceEvent, onStartHunt, onStartMayhem, onBack }: HubScreenProps) {
   const chromeLayout = useUiChromeLayout();
   const { unlockedRooms, lockedRooms, rescuedAllies, selectedCharacter, meta, lastRun, addBounty, respondBounty, celebrateBounties, buyGenerator, refreshGeneratorIncome, claimLegendaryPoliceDog, claimDailyLogin, careForLokPet, completeHideoutEvent, activateHideoutProp, playWithLokPet, lookThroughSpyglass, openLuckyChest, collectHideoutPickup, setHideoutSceneStyle, setHideoutSpeechBubbles } = useMeta();
   const { playTrackOnRepeat, ensureAudioContext } = useMusicPlayer();
@@ -300,6 +303,13 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
       state: meta.bountyState, result: lastRun, runKey, now,
       ctx: { rescuedIds: rescuedAllies.map((a) => a.id), chiefId: chiefAvailable(meta.totalRuns) ? DIGI_BOUNTY_CHIEF_ID : undefined },
     });
+    // The Chief sometimes offers a Coin Mayhem bonus run after a clear (once a day, and only while today's plays are unused).
+    if (lastRun.cleared && chiefAvailable(meta.totalRuns) && mayhemPlaysToday(meta.bountyState, now) < MAYHEM_DAILY_PLAYS && unitHash(runKey, 7) < 0.3) {
+      const day = todayKey(now);
+      let seen = false;
+      try { seen = localStorage.getItem('survivor616.mayhemOffered') === day; if (!seen) localStorage.setItem('survivor616.mayhemOffered', day); } catch { /* the offer is only a convenience */ }
+      if (!seen) setTimeout(() => deliver(DIGI_BOUNTY_CHIEF_ID, t('lokChat.mayhem.offer'), Date.now(), mayhemOfferId(day)), 1500);
+    }
     if (!offer) return;
     addBounty(offer);
     deliver(offer.offeredBy, bountyText(offer, 'offer'), now, offer.id);
@@ -321,12 +331,18 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
 
   const bountyOffers: LokChatOffers = {
     describe: (offerId) => {
+      if (isMayhemOfferId(offerId)) {
+        return onStartMayhem && offerId === mayhemOfferId(todayKey(Date.now())) && mayhemPlaysToday(meta.bountyState, Date.now()) < MAYHEM_DAILY_PLAYS
+          ? { choices: [{ id: 'mayhem', label: t('lokChat.offer.mayhem') }] }
+          : null;
+      }
       const b = meta.bountyState.list.find((x) => x.id === offerId);
       if (!b || Date.now() > b.expiresAt) return null;
       if (b.status === 'offered') return { choices: [{ id: 'accept', label: t('lokChat.offer.accept') }, { id: 'decline', label: t('lokChat.offer.decline') }] };
       return onStartHunt && canHunt(b, Date.now()) ? { choices: [{ id: 'hunt', label: t('lokChat.offer.hunt') }] } : null;
     },
     choose: (offerId, choiceId) => {
+      if (isMayhemOfferId(offerId)) { if (choiceId === 'mayhem' && onStartMayhem) { setShowLokChat(false); onStartMayhem(); } return; }
       const b = meta.bountyState.list.find((x) => x.id === offerId);
       if (b && choiceId === 'hunt' && onStartHunt && canHunt(b, Date.now())) { setShowLokChat(false); onStartHunt(b.id); return; }
       if (!b || b.status !== 'offered') return;

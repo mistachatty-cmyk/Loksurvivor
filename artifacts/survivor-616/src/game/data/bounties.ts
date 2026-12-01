@@ -39,6 +39,9 @@ export interface BountyState {
   /** Local-day key and how many bounties paid in full that day. */
   paidDay: string;
   paidToday: number;
+  /** Local-day key and how many Coin Mayhem runs were played that day. */
+  mayhemDay?: string;
+  mayhemPlays?: number;
 }
 
 export const BOUNTY_MAX_OPEN = 3;
@@ -147,8 +150,13 @@ export function respondToBounty(state: BountyState, id: string, accept: boolean,
 export interface BountyAdvance { state: BountyState; completed: Bounty[]; rewardCred: number; rewardTokens: number }
 
 /** Count a finished run toward every active bounty, expire the stale ones, and work out what is paid. */
+/** Coin Mayhem runs played today (resets with the local day). */
+export const mayhemPlaysToday = (state: BountyState, now: number): number => (state.mayhemDay === dayKeyOf(now) ? state.mayhemPlays ?? 0 : 0);
+export const todayKey = dayKeyOf;
+
 export function advanceBounties(state: BountyState, result: Pick<RunResult, 'cleared' | 'areaId' | 'killsByEnemy'>, now: number): BountyAdvance {
   const day = dayKeyOf(now);
+  const mayhemPlays = mayhemPlaysToday(state, now) + (result.areaId === 'mayhem-coin' ? 1 : 0);
   let paidToday = state.paidDay === day ? state.paidToday : 0;
   const completed: Bounty[] = [];
   let rewardCred = 0;
@@ -169,7 +177,7 @@ export function advanceBounties(state: BountyState, result: Pick<RunResult, 'cle
     completed.push(done);
     return done;
   });
-  return { state: { list: trim(list), paidDay: day, paidToday }, completed, rewardCred, rewardTokens };
+  return { state: { list: trim(list), paidDay: day, paidToday, mayhemDay: day, mayhemPlays }, completed, rewardCred, rewardTokens };
 }
 
 /** Mark finished bounties as celebrated by the chat. */
@@ -185,6 +193,8 @@ export function normalizeBountyState(raw: unknown): BountyState {
   const str = (v: unknown): string => (typeof v === 'string' ? v : '');
   out.paidDay = str(r.paidDay).slice(0, 12);
   out.paidToday = Math.max(0, Math.min(99, Math.floor(num(r.paidToday))));
+  out.mayhemDay = str(r.mayhemDay).slice(0, 12);
+  out.mayhemPlays = Math.max(0, Math.min(99, Math.floor(num(r.mayhemPlays))));
   if (Array.isArray(r.list)) {
     for (const item of r.list) {
       if (!item || typeof item !== 'object') continue;

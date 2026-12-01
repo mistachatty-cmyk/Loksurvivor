@@ -994,6 +994,8 @@
   "lokChat.offer.accept": "Accept",
   "lokChat.offer.decline": "Not now",
   "lokChat.offer.hunt": "Start hunt",
+  "lokChat.offer.mayhem": "Play Coin Mayhem",
+  "lokChat.mayhem.offer": "Good run. I have a party for you: Coin Mayhem. Every defeat bursts into coins and they fly everywhere. It is short, loud and the payout is capped, so just have fun. Twice a day.",
   "lokChat.quick.yes": "Yes",
   "lokChat.quick.no": "Not really",
   "lokChat.quick.unsure": "Not sure",

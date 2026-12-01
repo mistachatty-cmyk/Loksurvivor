@@ -1733,6 +1733,18 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Hunts do not unlock districts or change your clears. They are just a quick way to settle a score.',
     ],
   },
+  {
+    version: '0.46.0',
+    date: '2026-12-01',
+    publishedAt: '2026-12-01T21:00:00Z',
+    kind: 'update',
+    title: 'Coin Mayhem',
+    body: [
+      'After a cleared run, the Digi Bounty Chief may invite you to Coin Mayhem: a short bonus run where every defeat bursts into a shower of coins that fly everywhere. Grab them and you still level up.',
+      'It is a party, not a grind: the cred it pays is capped per run, and you can play it twice a day. Tap Play Coin Mayhem in the chat message. It does not count as a district clear.',
+      'You can turn offers off under Settings, LOK Chat, Bounties and offers.',
+    ],
+  },
 ];
 
 export const CURRENT_VERSION = CHANGELOG[CHANGELOG.length - 1]!.version;
