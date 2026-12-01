@@ -93,3 +93,4 @@
 - [LOK Chat roadmap](../../docs/LOK_CHAT_ROADMAP.md) — system reference plus the phased plan (crew-to-crew scenes, presence, player voice, community via allowlist cards, optional AI gate).
 - [LOK Chat plugin](lok-chat-plugin.md) — `@lok/chat` extraction: cast contract, runtime binding, per-feature switches, quality gates, what is still open.
 - [LOK ecosystem tooling](lok-ecosystem.md) — plugin catalog, manifest checker, status report and new-app starter kit (`packages/lok-ecosystem`).
+- `docs/LOK_IDEAS.md` is the living list of run mix-up ideas: shipped features, backlog, and future (not planned) ideas such as a wanted level.
