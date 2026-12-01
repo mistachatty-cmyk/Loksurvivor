@@ -139,7 +139,7 @@ test('clonePose is deep', () => {
 });
 
 test('booth art catalogs are complete', () => {
-  assert.equal(BG_IDS.length, 8);
+  assert.equal(BG_IDS.length, 9);
   assert.equal(new Set(STICKER_IDS).size, STICKER_IDS.length);
   for (const k of TEXT_STICKERS) assert.ok(STICKER_IDS.includes(k));
 });
