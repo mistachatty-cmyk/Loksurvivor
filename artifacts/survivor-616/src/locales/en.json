@@ -2562,6 +2562,7 @@
   "lokParty.daily.title": "Daily Party",
   "lokParty.daily.pitch": "Everyone plays the same board with the same dice today. A short five-round party.",
   "lokParty.daily.play": "Play today's party",
+  "lokParty.daily.rematch": "Replay today's board for practice (no streak)",
   "lokParty.daily.done": "Done for today. Come back tomorrow to keep the streak.",
   "lokParty.daily.board": "Today's board: {{board}}",
   "lokParty.daily.streak": "{{n}} day streak",

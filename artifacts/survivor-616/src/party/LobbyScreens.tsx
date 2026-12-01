@@ -419,7 +419,7 @@ export function PracticeRun({ game, seed, pick, tier, getAudioContext, onDone }:
   );
 }
 
-export function Hub({ onPractice, missions, vault, onCrack, onVault, onBooth, onDaily, passport, onPick, onBack, t }: { onVault: () => void; onBooth: () => void; onDaily: () => void; passport: Passport; onPractice: (g: PracticeGame) => void; missions: LokPartyMeta['weekly']['missions']; vault: LokPartyMeta['vault']; onCrack: () => void; onPick: (m: Mode) => void; onBack: () => void; t: ReturnType<typeof useT> }) {
+export function Hub({ onPractice, missions, vault, onCrack, onVault, onBooth, onDaily, onDailyPractice, passport, onPick, onBack, t }: { onVault: () => void; onBooth: () => void; onDaily: () => void; onDailyPractice: () => void; passport: Passport; onPractice: (g: PracticeGame) => void; missions: LokPartyMeta['weekly']['missions']; vault: LokPartyMeta['vault']; onCrack: () => void; onPick: (m: Mode) => void; onBack: () => void; t: ReturnType<typeof useT> }) {
   const today = dayKey(Date.now());
   const streak = liveStreak(passport, today);
   return (
@@ -451,7 +451,12 @@ export function Hub({ onPractice, missions, vault, onCrack, onVault, onBooth, on
               <p className="mt-1 text-sm opacity-80">{t('lokParty.daily.pitch')}</p>
               <div className="mt-1 text-sm font-black">{t('lokParty.daily.board', { board: t(`lokParty.boardName.${BOARDS[dailyBoardIndex(today, BOARDS.length)].id}` as MessageKey) })}</div>
               {dailyDone(passport, today) ? (
-                <div className="mt-3 rounded-xl border-[3px] px-3 py-2 text-center text-sm font-black" style={{ background: '#e4f7d8', borderColor: ESPRESSO }}>{t('lokParty.daily.done')}</div>
+                <>
+                  <div className="mt-3 rounded-xl border-[3px] px-3 py-2 text-center text-sm font-black" style={{ background: '#e4f7d8', borderColor: ESPRESSO }}>{t('lokParty.daily.done')}</div>
+                  <button type="button" {...press(onDailyPractice)} className="mt-2 w-full rounded-xl border-[3px] py-2 text-sm font-black active:translate-y-[3px]" style={{ background: 'transparent', borderColor: ESPRESSO, color: ESPRESSO }}>
+                    {t('lokParty.daily.rematch')}
+                  </button>
+                </>
               ) : (
                 <button type="button" {...press(onDaily)} className="mt-3 w-full rounded-xl border-[3px] py-3 text-base font-black active:translate-y-[3px]" style={{ background: '#ffcf3c', borderColor: ESPRESSO, color: ESPRESSO, boxShadow: `0 3px 0 ${ESPRESSO}` }}>
                   {t('lokParty.daily.play')}

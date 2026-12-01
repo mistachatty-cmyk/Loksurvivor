@@ -92,7 +92,7 @@ export function LokDropScreen({ onBack }: { onBack: () => void }) {
   }, [ensureAudioContext, getAudioContext, mode]);
 
   /** Today's party: the same board, length and dice seed for everyone, so the streak means showing up. */
-  const startDaily = useCallback(() => {
+  const startDaily = useCallback((practice = false) => {
     ensureAudioContext();
     void getAudioContext()?.resume?.();
     const day = dayKey(Date.now());
@@ -104,7 +104,7 @@ export function LokDropScreen({ onBack }: { onBack: () => void }) {
     setReport(null);
     setShards(null);
     setOnline(null);
-    setDailyRun(true);
+    setDailyRun(!practice);
     setPhase('board');
   }, [ensureAudioContext, getAudioContext]);
 
@@ -224,7 +224,8 @@ export function LokDropScreen({ onBack }: { onBack: () => void }) {
           onCrack={crack}
           onVault={() => setPhase('vault')}
           onBooth={() => setPhase('booth')}
-          onDaily={startDaily}
+          onDaily={() => startDaily()}
+          onDailyPractice={() => startDaily(true)}
           passport={passport}
           onPick={(m) => {
             setMode(m);

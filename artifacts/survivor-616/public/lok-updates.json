@@ -7,6 +7,20 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
+      "number": 273,
+      "version": "0.43.35",
+      "date": "2026-12-01",
+      "publishedAt": "2026-12-01T07:00:00Z",
+      "kind": "hotfix",
+      "categoryLabel": "Hotfix",
+      "categoryColor": "#fbbf24",
+      "categoryLore": "A fast repair before the night runs on.",
+      "title": "Lok Party: replay the Daily Party for practice",
+      "body": [
+        "Once you have finished the Daily Party, you can replay the same board and dice for practice from the Lok Party hub. Practice runs do not count toward your day streak."
+      ]
+    },
+    {
       "number": 272,
       "version": "0.43.34",
       "date": "2026-12-01",
