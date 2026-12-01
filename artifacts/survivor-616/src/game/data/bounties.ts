@@ -8,7 +8,7 @@
 import { AREAS } from '@/game/data/areas';
 import { ENEMIES_BY_ID } from '@/game/data/enemies';
 import { KNOWLEDGE_PROFILES, enemyDomain } from '@/game/data/knowledgePack';
-import type { RunResult } from '@/game/types';
+import type { AreaDef, RunResult, WaveDef } from '@/game/types';
 
 export type BountyKind = 'revenge' | 'rerun';
 export type BountyStatus = 'offered' | 'active' | 'done' | 'declined' | 'expired';
@@ -211,3 +211,44 @@ export function normalizeBountyState(raw: unknown): BountyState {
 }
 
 export const openBounties = (state: BountyState): Bounty[] => state.list.filter(open);
+
+// ---- Hunt maps ---------------------------------------------------------------------------------------------------------
+export const HUNT_AREA_PREFIX = 'hunt-';
+export const HUNT_DURATION_SEC = 90;
+export const huntAreaId = (bountyId: string): string => `${HUNT_AREA_PREFIX}${bountyId}`;
+export const isHuntAreaId = (areaId: string): boolean => areaId.startsWith(HUNT_AREA_PREFIX);
+export const bountyIdFromHuntArea = (areaId: string): string => areaId.slice(HUNT_AREA_PREFIX.length);
+
+/** A revenge bounty that is accepted and still alive can be hunted on its own map. */
+export const canHunt = (b: Bounty, now: number): boolean => b.kind === 'revenge' && b.status === 'active' && !!b.targetEnemyId && now <= b.expiresAt;
+
+/** The district the target lives in: the first area that spawns it, else the first area. */
+function huntBase(enemyId: string): AreaDef {
+  return AREAS.find((a) => !a.endless && a.waves.some((w) => w.enemyId === enemyId || w.group?.includes(enemyId))) ?? AREAS.find((a) => !a.endless) ?? AREAS[0]!;
+}
+
+/** A short finite map: a real district's look, only the target enemy, no rescue/discovery/music. Pure and deterministic. */
+export function bountyHuntArea(b: Bounty): AreaDef | null {
+  if (!b.targetEnemyId || !ENEMIES_BY_ID[b.targetEnemyId]) return null;
+  const base = huntBase(b.targetEnemyId);
+  const remaining = Math.max(1, b.need - b.progress);
+  const ratePerSec = Math.min(4, Math.max(0.6, (remaining * 1.6) / (HUNT_DURATION_SEC - 15)));
+  const burst = ratePerSec > 1.5 ? 2 : 1;
+  const wave: WaveDef = { fromSec: 0, toSec: HUNT_DURATION_SEC - 10, enemyId: b.targetEnemyId, ratePerSec: ratePerSec / burst, burst };
+  return {
+    ...base,
+    id: huntAreaId(b.id),
+    name: `Hunt: ${ENEMIES_BY_ID[b.targetEnemyId]!.name}`,
+    description: `A short hunt for ${ENEMIES_BY_ID[b.targetEnemyId]!.name} in ${base.name}.`,
+    endless: undefined,
+    endlessTheme: undefined,
+    durationSec: HUNT_DURATION_SEC,
+    waves: [wave],
+    musicEvents: undefined,
+    rescueAllyId: undefined,
+    discoveryId: undefined,
+    landmark: undefined,
+    randomDrops: undefined,
+    unlock: { kind: 'default' },
+  };
+}

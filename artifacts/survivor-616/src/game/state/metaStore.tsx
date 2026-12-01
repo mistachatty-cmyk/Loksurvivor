@@ -6,7 +6,7 @@
  * mirrored into localStorage so a refresh does not wipe the hideout.
  */
 
-import { addBounty, advanceBounties, emptyBountyState, markCelebrated, normalizeBountyState, respondToBounty, type Bounty } from '@/game/data/bounties';
+import { addBounty, advanceBounties, isHuntAreaId, emptyBountyState, markCelebrated, normalizeBountyState, respondToBounty, type Bounty } from '@/game/data/bounties';
 import { ENEMY_QUIRKS, ENEMY_QUIRKS_BY_ID } from '@/game/data/enemyQuirks';
 import {
   createContext,
@@ -4343,7 +4343,7 @@ function coreReducer(state: StoreState, action: Action): StoreState {
 
       const bountyAdvance = advanceBounties(prev.bountyState ?? emptyBountyState(), result, Date.now());
 
-      const clearedAreaIds = result.cleared
+      const clearedAreaIds = result.cleared && !isHuntAreaId(result.areaId)
         ? addUnique(prev.clearedAreaIds, result.areaId)
         : prev.clearedAreaIds;
       const lokPetCatalog = recordLokPetCatalog(prev.lokPetCatalog, result.lokPets);

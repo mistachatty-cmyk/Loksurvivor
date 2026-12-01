@@ -15,6 +15,6 @@ After a finished run, a deterministic chance that someone in LOK Chat offers a b
 A chat contact, not a crew member (not in `ALLIES`: no room, rescue or boost). Appears after the first run. Placeholder art. The faction record (`DIGI_FACTION`) is the groundwork for more chiefs, villages and towns with the V2 designs.
 
 ## Later phases (not built)
-2. Hunt maps: a synthesized `AreaDef` with only the target enemies, passed via `RunScreen` `areaOverride`, result tagged to the bounty.
+2. Hunt maps (built, v0.45.0): `bountyHuntArea()` makes a finite ~90s `AreaDef` (id `hunt-<bountyId>`) with only the target enemy, run through `areaOverride`. "Start hunt" shows on accepted live revenge bounties. Hunt ids never enter `clearedAreaIds`; kills pay via the normal bounty engine and daily cap.
 3. Coin Mayhem: bonus mode where XP gems become coin pickups, cred-only payout, per-run cap and daily limit, offered from chat.
 Backlog: crew favors reusing the bounty engine, milestone bursts in #hideout, per-crew voice blips, pinned knowledge cards, cross-game postcards.

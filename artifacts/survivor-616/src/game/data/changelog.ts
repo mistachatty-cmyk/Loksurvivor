@@ -1722,6 +1722,17 @@ export const CHANGELOG: ChangelogEntry[] = [
       'You can turn all of this off under Settings, LOK Chat, Bounties and offers.',
     ],
   },
+  {
+    version: '0.45.0',
+    date: '2026-12-01',
+    publishedAt: '2026-12-01T18:00:00Z',
+    kind: 'update',
+    title: 'Hunt Maps',
+    body: [
+      'Once you accept a revenge bounty, the chat gives you a Start hunt button. It drops you into a short map that only has the enemy you are after, so you can finish the job fast. Kills there count toward the bounty like anywhere else.',
+      'Hunts do not unlock districts or change your clears. They are just a quick way to settle a score.',
+    ],
+  },
 ];
 
 export const CURRENT_VERSION = CHANGELOG[CHANGELOG.length - 1]!.version;

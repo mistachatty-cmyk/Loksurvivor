@@ -13,7 +13,7 @@ import { allyRig, HUB_ROOMS_BY_ID } from '@/game/data/progression';
 import { AREAS } from '@/game/data/areas';
 import type { ChatContext } from '@/game/engine/lokChat';
 import { deliver, logCrewLine, recordEvent, runScenes, startProactive } from '@/game/state/lokChatActions';
-import { planBountyOffer } from '@/game/data/bounties';
+import { canHunt, planBountyOffer } from '@/game/data/bounties';
 import { bountyText } from '@/game/data/bountyLines';
 import { CONTACTS, DIGI_BOUNTY_CHIEF_ID, chiefAvailable } from '@/game/data/digiBounty';
 import { ENEMIES_BY_ID } from '@/game/data/enemies';
@@ -99,6 +99,8 @@ export interface HubScreenProps {
   onPromo: (target: PromoTarget) => void;
   /** Opens a choice event scene (from a prop or the "something is happening" chip). */
   onStartChoiceEvent?: (eventId: string, propId?: string) => void;
+  /** Starts the hunt map for an accepted bounty. */
+  onStartHunt?: (bountyId: string) => void;
   /** Returns to the cold-open title screen. */
   onBack?: () => void;
 }
@@ -172,7 +174,7 @@ const NPC_PROP_CAST: Record<string, NpcCastMember> = {
   'luvitnot-keeper': LUVITNOT_KEEPER,
 };
 
-export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpenSectorCommand, onOpenLokPetBattle, onOpenTrainingArena, onOpenArena, onOpenRunSetup, onPromo, onStartChoiceEvent, onBack }: HubScreenProps) {
+export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpenSectorCommand, onOpenLokPetBattle, onOpenTrainingArena, onOpenArena, onOpenRunSetup, onPromo, onStartChoiceEvent, onStartHunt, onBack }: HubScreenProps) {
   const chromeLayout = useUiChromeLayout();
   const { unlockedRooms, lockedRooms, rescuedAllies, selectedCharacter, meta, lastRun, addBounty, respondBounty, celebrateBounties, buyGenerator, refreshGeneratorIncome, claimLegendaryPoliceDog, claimDailyLogin, careForLokPet, completeHideoutEvent, activateHideoutProp, playWithLokPet, lookThroughSpyglass, openLuckyChest, collectHideoutPickup, setHideoutSceneStyle, setHideoutSpeechBubbles } = useMeta();
   const { playTrackOnRepeat, ensureAudioContext } = useMusicPlayer();
@@ -320,12 +322,13 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
   const bountyOffers: LokChatOffers = {
     describe: (offerId) => {
       const b = meta.bountyState.list.find((x) => x.id === offerId);
-      return b && b.status === 'offered' && Date.now() <= b.expiresAt
-        ? { choices: [{ id: 'accept', label: t('lokChat.offer.accept') }, { id: 'decline', label: t('lokChat.offer.decline') }] }
-        : null;
+      if (!b || Date.now() > b.expiresAt) return null;
+      if (b.status === 'offered') return { choices: [{ id: 'accept', label: t('lokChat.offer.accept') }, { id: 'decline', label: t('lokChat.offer.decline') }] };
+      return onStartHunt && canHunt(b, Date.now()) ? { choices: [{ id: 'hunt', label: t('lokChat.offer.hunt') }] } : null;
     },
     choose: (offerId, choiceId) => {
       const b = meta.bountyState.list.find((x) => x.id === offerId);
+      if (b && choiceId === 'hunt' && onStartHunt && canHunt(b, Date.now())) { setShowLokChat(false); onStartHunt(b.id); return; }
       if (!b || b.status !== 'offered') return;
       const accept = choiceId === 'accept';
       respondBounty(offerId, accept);

@@ -5,7 +5,7 @@ import { validateCast } from '@lok/chat';
 
 import { SURVIVOR_CAST } from '@/game/chat/cast';
 import {
-  BOUNTY_DAILY_FULL_PAYOUTS, BOUNTY_MAX_OPEN, BOUNTY_TTL_MS, addBounty, advanceBounties, bountyNeed, chooseOfferer, emptyBountyState,
+  BOUNTY_DAILY_FULL_PAYOUTS, bountyHuntArea, canHunt, huntAreaId, isHuntAreaId, bountyIdFromHuntArea, HUNT_DURATION_SEC, BOUNTY_MAX_OPEN, BOUNTY_TTL_MS, addBounty, advanceBounties, bountyNeed, chooseOfferer, emptyBountyState,
   normalizeBountyState, openBounties, planBountyOffer, respondToBounty, unitHash, type Bounty, type BountyState,
 } from '@/game/data/bounties';
 import { BOUNTY_LINE_STRINGS, bountyText } from '@/game/data/bountyLines';
@@ -157,5 +157,27 @@ describe('the Digi Bounty Chief and the words', () => {
     const text = bountyText({ ...offer, kind: 'revenge', targetEnemyId: 'nightcrawler', rewardTokens: 1 }, 'offer');
     assert.match(text, /Nightcrawler/);
     assert.match(text, /loot token/);
+  });
+});
+
+describe('hunt maps', () => {
+  const rev = (): Bounty => {
+    const { offer } = firstOffer();
+    return { ...offer, kind: 'revenge', targetEnemyId: 'nightcrawler', areaId: undefined, need: 12, progress: 0, status: 'active' };
+  };
+  it('is a finite map with only the target, no rescue or discovery, and is deterministic', () => {
+    const a = bountyHuntArea(rev())!;
+    assert.equal(JSON.stringify(a), JSON.stringify(bountyHuntArea(rev())));
+    assert.ok(isHuntAreaId(a.id) && bountyIdFromHuntArea(a.id) === rev().id && a.id === huntAreaId(rev().id));
+    assert.ok(!a.endless && a.durationSec === HUNT_DURATION_SEC);
+    assert.ok(a.waves.length === 1 && a.waves.every((w) => w.enemyId === 'nightcrawler' && !w.group?.length && w.ratePerSec * w.burst > 0));
+    assert.ok(!a.rescueAllyId && !a.discoveryId && !a.musicEvents);
+    assert.equal(bountyHuntArea({ ...rev(), targetEnemyId: 'no-such' }), null);
+  });
+  it('only an accepted, live revenge bounty can be hunted', () => {
+    assert.equal(canHunt(rev(), NOW), true);
+    assert.equal(canHunt({ ...rev(), status: 'offered' }, NOW), false);
+    assert.equal(canHunt({ ...rev(), kind: 'rerun' }, NOW), false);
+    assert.equal(canHunt(rev(), rev().expiresAt + 1), false);
   });
 });

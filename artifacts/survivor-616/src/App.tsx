@@ -85,6 +85,7 @@ import { RunSetupScreen } from '@/ui/RunSetupScreen';
 import { createLokPetArchiveFixtureResult } from '@/test/lokpetArchiveFixture';
 import { RELIC_BY_DISCOVERY_ID } from '@/game/data/relics';
 import { customMapToArea } from '@/game/data/customMaps';
+import { bountyHuntArea, bountyIdFromHuntArea, huntAreaId, isHuntAreaId } from '@/game/data/bounties';
 import { MapBuilder } from '@/ui/MapBuilder';
 import { SectorCommandScreen } from '@/ui/SectorCommandScreen';
 import { ArenaSetupScreen } from '@/ui/ArenaSetupScreen';
@@ -249,6 +250,13 @@ function Game() {
     if (previous) setScreen(previous);
     else goHub();
   }, [goHub]);
+
+  /** A hunt map for a bounty that is still open (the same rule for the run and its summary/retry). */
+  const huntAreaFor = useCallback((areaId: string) => {
+    if (!isHuntAreaId(areaId)) return undefined;
+    const b = meta.bountyState.list.find((x) => x.id === bountyIdFromHuntArea(areaId) && x.status === 'active' && Date.now() <= x.expiresAt);
+    return (b && bountyHuntArea(b)) ?? undefined;
+  }, [meta.bountyState]);
 
   const prepareRun = useCallback((run: Omit<Extract<Screen, { name: 'run' }>, 'name'>) => {
     // Looks & LokPets is a persistent preference surface, not a mandatory
@@ -536,6 +544,7 @@ function Game() {
     case 'hub':
       return (
         <HubScreen
+          onStartHunt={(bountyId) => { sfx.play('uiNav'); prepareRun({ areaId: huntAreaId(bountyId) }); }}
           onPromo={(target) => {
             sfx.play('uiNav');
             switch (target.screen) {
@@ -727,7 +736,8 @@ function Game() {
     case 'run':
       {
         const customMap = meta.customMaps.find((map) => map.id === screen.areaId);
-        if (screen.areaId.startsWith('custom-') && !customMap) {
+        const huntArea = huntAreaFor(screen.areaId);
+        if ((screen.areaId.startsWith('custom-') && !customMap) || (isHuntAreaId(screen.areaId) && !huntArea)) {
           return <AreaSelect onBack={goHub} onLaunch={(areaId, challengeIds) => prepareRun({ areaId, challengeIds })} />;
         }
         return (
@@ -735,7 +745,7 @@ function Game() {
             <RunScreen
               key={`${screen.areaId}-${selectedCharacter.id}-${screen.episodeId ?? 'standard'}-${(screen.challengeIds ?? []).join('-')}`}
               areaId={screen.areaId}
-              areaOverride={customMap ? customMapToArea(customMap) : undefined}
+              areaOverride={huntArea ?? (customMap ? customMapToArea(customMap) : undefined)}
               missionId={screen.missionId}
               characterId={selectedCharacter.id}
               challengeIds={screen.challengeIds}
@@ -752,12 +762,12 @@ function Game() {
 
     case 'summary': {
       // If the run unlocked the next district, retry should still work.
-      const canRetry = unlockedAreas.some((a) => a.id === screen.result.areaId) ||
+      const canRetry = unlockedAreas.some((a) => a.id === screen.result.areaId) || huntAreaFor(screen.result.areaId) !== undefined ||
         meta.customMaps.some((map) => map.id === screen.result.areaId);
       return (
         <RunSummary
           result={screen.result}
-          areaOverride={meta.customMaps.find((map) => map.id === screen.result.areaId) ? customMapToArea(meta.customMaps.find((map) => map.id === screen.result.areaId)!) : undefined}
+          areaOverride={huntAreaFor(screen.result.areaId) ?? (meta.customMaps.find((map) => map.id === screen.result.areaId) ? customMapToArea(meta.customMaps.find((map) => map.id === screen.result.areaId)!) : undefined)}
           onReturnToHub={goHub}
           onOpenArchive={(variantId) => setScreen({ name: 'archive', variantId })}
           onOpenAccount={() => setScreen({ name: 'account' })}

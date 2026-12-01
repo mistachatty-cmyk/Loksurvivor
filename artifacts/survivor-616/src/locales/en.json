@@ -993,6 +993,7 @@
   "lokChat.autopsy.where": "Where do I find {{name}}?",
   "lokChat.offer.accept": "Accept",
   "lokChat.offer.decline": "Not now",
+  "lokChat.offer.hunt": "Start hunt",
   "lokChat.quick.yes": "Yes",
   "lokChat.quick.no": "Not really",
   "lokChat.quick.unsure": "Not sure",
