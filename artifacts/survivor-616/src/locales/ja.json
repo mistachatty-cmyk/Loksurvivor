@@ -975,6 +975,8 @@
   "lokChat.offer.accept": "受け入れる",
   "lokChat.offer.decline": "今ではありません",
   "lokChat.offer.hunt": "狩りを開始する",
+  "lokChat.offer.mayhem": "コインメイヘムをプレイする",
+  "lokChat.mayhem.offer": "良い走りだ。あなたのためにパーティーを用意しました：コインメイヘムです。すべての敗北はコインに爆発し、どこにでも飛び散ります。短くて大音量で、支払いには上限があるので、とにかく楽しんでください。 1日2回。",
   "lokChat.quick.yes": "はい",
   "lokChat.quick.no": "そうではない",
   "lokChat.quick.unsure": "よくわからない",
