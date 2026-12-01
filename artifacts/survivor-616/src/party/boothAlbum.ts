@@ -69,8 +69,8 @@ export interface BoothLook {
 }
 
 /** The backdrop and day/night mood from the last visit, so the Booth opens the way you left it. */
-export function loadLook(store: { getItem(k: string): string | null } | null, validBgs: readonly string[]): BoothLook {
-  const fallback: BoothLook = { bg: 'studio', night: false };
+export function loadLook(store: { getItem(k: string): string | null } | null, validBgs: readonly string[], firstBg = 'studio'): BoothLook {
+  const fallback: BoothLook = { bg: validBgs.includes(firstBg) ? firstBg : 'studio', night: false };
   try {
     const raw = JSON.parse(store?.getItem(LOOK_KEY) ?? 'null');
     if (raw && typeof raw.bg === 'string' && validBgs.includes(raw.bg)) return { bg: raw.bg, night: raw.night === true };

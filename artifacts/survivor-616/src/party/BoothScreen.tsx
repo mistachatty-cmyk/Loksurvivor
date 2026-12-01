@@ -10,6 +10,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CHARACTERS, CHARACTERS_BY_ID } from '@/game/data/characters';
 import { useT } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/i18n';
+import { useMeta } from '@/game/state/metaStore';
+import { activeSeason } from '@/game/data/seasonalPalette';
 import { BG_IDS, BRUSH_COLORS, BRUSH_SIZES, STAGE_H, STAGE_W, STICKER_IDS, TEXT_STICKERS, backdrop, drawSticker, type BgId, type StickerId } from './boothArt';
 import { ALBUM_MAX, addToAlbum, loadAlbum, loadLook, promptOfDay, saveLook, removeFromAlbum, type AlbumShot } from './boothAlbum';
 import {
@@ -160,7 +162,12 @@ export function BoothScreen({ onBack, initialCharacter }: { onBack: () => void; 
   const [sel, setSel] = useState<number>(() => 1);
   const [stickers, setStickers] = useState<StickerItem[]>([]);
   const [selSticker, setSelSticker] = useState<number | null>(null);
-  const [look0] = useState(() => loadLook(safeStore(), BG_IDS));
+  const { meta } = useMeta();
+  // First visit: open on the season's backdrop (winter or autumn) when the Season overlay is on.
+  const [look0] = useState(() => {
+    const season = activeSeason(meta.seasonMode, new Date().getMonth() + 1);
+    return loadLook(safeStore(), BG_IDS, season === 'winter' ? 'snow' : season === 'autumn' ? 'harvest' : 'studio');
+  });
   const [bg, setBg] = useState<BgId>(look0.bg as BgId);
   const [night, setNight] = useState(look0.night);
   useEffect(() => saveLook(safeStore(), { bg, night }), [bg, night]);

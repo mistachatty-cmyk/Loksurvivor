@@ -219,3 +219,11 @@ test('the booth remembers its backdrop and mood, and ignores anything it does no
   st.data.set(LOOK_KEY, '{oops');
   assert.deepEqual(loadLook(st, BG_IDS), { bg: 'studio', night: false });
 });
+
+test('a first visit opens on the season backdrop, a saved look still wins', () => {
+  const st = memoryStore();
+  assert.equal(loadLook(st, BG_IDS, 'harvest').bg, 'harvest');
+  assert.equal(loadLook(st, BG_IDS, 'nope').bg, 'studio');
+  saveLook(st, { bg: 'neon', night: false });
+  assert.equal(loadLook(st, BG_IDS, 'harvest').bg, 'neon');
+});

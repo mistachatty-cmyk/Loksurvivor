@@ -13,10 +13,10 @@ import { hash } from './sceneKit';
 export const STAGE_W = 960;
 export const STAGE_H = 640;
 
-export type BgId = 'pawnford' | 'floodwall' | 'monroe' | 'studio' | 'neon' | 'comic' | 'rooftop' | 'snow';
-export const BG_IDS: BgId[] = ['pawnford', 'floodwall', 'monroe', 'studio', 'neon', 'comic', 'rooftop', 'snow'];
+export type BgId = 'pawnford' | 'floodwall' | 'monroe' | 'studio' | 'neon' | 'comic' | 'rooftop' | 'snow' | 'harvest';
+export const BG_IDS: BgId[] = ['pawnford', 'floodwall', 'monroe', 'studio', 'neon', 'comic', 'rooftop', 'snow', 'harvest'];
 /** The floor line actors stand on for each backdrop (stage y). */
-export const BG_FLOOR: Record<BgId, number> = { pawnford: 560, floodwall: 560, monroe: 560, studio: 560, neon: 560, comic: 580, rooftop: 560, snow: 570 };
+export const BG_FLOOR: Record<BgId, number> = { pawnford: 560, floodwall: 560, monroe: 560, studio: 560, neon: 560, comic: 580, rooftop: 560, snow: 570, harvest: 570 };
 
 const BOARD_CROP: Partial<Record<BgId, { board: string; x: number; y: number; w: number }>> = {
   pawnford: { board: 'pawnford', x: 430, y: 40, w: 1050 },
@@ -267,6 +267,52 @@ function paint(ctx: CanvasRenderingContext2D, id: BgId, night: boolean) {
     for (let i = 0; i < 160; i += 1) {
       ctx.fillStyle = hash(i * 7) > 0.85 ? 'rgba(56,242,255,0.8)' : 'rgba(255,255,255,0.85)';
       ctx.fillRect(hash(i * 3) * W, hash(i * 5) * H, 3, 3);
+    }
+  } else if (id === 'harvest') {
+    const sky = ctx.createLinearGradient(0, 0, 0, H * 0.62);
+    sky.addColorStop(0, night ? '#1a1038' : '#f4a35a');
+    sky.addColorStop(1, night ? '#5a3a5a' : '#ffe2a8');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+    // A fat harvest moon or low sun.
+    ctx.fillStyle = night ? '#ffe9b0' : '#ffb347';
+    ctx.beginPath();
+    ctx.arc(W * 0.74, H * 0.3, 74, 0, Math.PI * 2);
+    ctx.fill();
+    // Rolling fields in bands of stubble and soil.
+    const bands = [
+      [H * 0.52, night ? '#4a3a2a' : '#c98a3a', 26],
+      [H * 0.6, night ? '#3a2c22' : '#a96a2a', 22],
+      [H * 0.7, night ? '#2a2018' : '#7a4a22', 18],
+    ] as const;
+    for (const [base, col, amp] of bands) {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 20) ctx.lineTo(x, base - amp * Math.sin(x / 120 + base));
+      ctx.lineTo(W, H);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Voxel haystacks and a fence.
+    for (let i = 0; i < 5; i += 1) {
+      const hx = 70 + i * 190 + hash(i + 11) * 50;
+      const hy = H * 0.64 + hash(i + 2) * 14;
+      ctx.fillStyle = night ? '#6a5a2a' : '#e8c15a';
+      ctx.fillRect(hx - 30, hy - 26, 60, 26);
+      ctx.fillRect(hx - 22, hy - 44, 44, 18);
+      ctx.fillStyle = night ? '#4a3a1a' : '#b8913a';
+      ctx.fillRect(hx - 30, hy - 8, 60, 8);
+      ctx.fillRect(hx - 14, hy - 56, 28, 12);
+    }
+    ctx.fillStyle = night ? '#3a2a1a' : '#6a4222';
+    for (let x = 0; x < W; x += 56) ctx.fillRect(x, H * 0.7 - 30, 8, 34);
+    ctx.fillRect(0, H * 0.7 - 22, W, 6);
+    // Falling leaves in autumn colors.
+    const leaf = ['#d9531e', '#f0a020', '#b83a1a', '#e8c030'];
+    for (let i = 0; i < 70; i += 1) {
+      ctx.fillStyle = leaf[i % leaf.length];
+      ctx.fillRect(hash(i * 3 + 1) * W, hash(i * 5 + 3) * H, 6, 4);
     }
   }
 }

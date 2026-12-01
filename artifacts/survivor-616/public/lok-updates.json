@@ -7,6 +7,21 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
+      "number": 274,
+      "version": "0.43.36",
+      "date": "2026-12-01",
+      "publishedAt": "2026-12-01T12:00:00Z",
+      "kind": "hotfix",
+      "categoryLabel": "Hotfix",
+      "categoryColor": "#fbbf24",
+      "categoryLore": "A fast repair before the night runs on.",
+      "title": "Lok Photo Booth: a harvest backdrop and seasonal start",
+      "body": [
+        "The Photo Booth has a ninth backdrop, a harvest field with haystacks, a fence and falling leaves, in day and night versions.",
+        "The first time you open the Booth it starts on the season backdrop (snow in winter, harvest in autumn) when the Season overlay setting is on. After that it remembers your last choice."
+      ]
+    },
+    {
       "number": 273,
       "version": "0.43.35",
       "date": "2026-12-01",
