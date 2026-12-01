@@ -974,6 +974,7 @@
   "lokChat.autopsy.where": "{{name}}はどこで見つけられますか?",
   "lokChat.offer.accept": "受け入れる",
   "lokChat.offer.decline": "今ではありません",
+  "lokChat.offer.hunt": "狩りを開始する",
   "lokChat.quick.yes": "はい",
   "lokChat.quick.no": "そうではない",
   "lokChat.quick.unsure": "よくわからない",
