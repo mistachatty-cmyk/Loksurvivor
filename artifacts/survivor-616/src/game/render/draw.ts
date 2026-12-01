@@ -6,6 +6,7 @@
  * reads as pixel art without needing image atlases.
  */
 
+import { LOK_BOTS_BY_ID } from '@/game/data/lokBots';
 import { shakeScale } from '@/anim/motion';
 import { ENEMY_QUIRKS_BY_ID } from '@/game/data/enemyQuirks';
 import { drawStyledPickup } from './pickupArtStyles';
@@ -3178,6 +3179,14 @@ export function drawPickupClassic(ctx: CanvasRenderingContext2D, pickup: Pickup,
       ctx.rotate(-0.12); ctx.shadowColor = '#f0abfc'; ctx.shadowBlur = 20 * pulse; ctx.fillStyle = '#4a044e'; ctx.fillRect(x - 8, y - 11, 16, 22); ctx.strokeStyle = '#f0abfc'; ctx.lineWidth = 2; ctx.strokeRect(x - 8, y - 11, 16, 22); ctx.fillStyle = '#fdf4ff'; ctx.font = 'bold 7px monospace'; ctx.textAlign = 'center'; ctx.fillText('LP', x, y + 2);
       break;
     }
+    case 'poison-coin': {
+      const pulse = 0.6 + Math.sin((now - pickup.bornAt) / 140) * 0.4;
+      ctx.fillStyle = '#65a30d'; ctx.shadowColor = '#bef264'; ctx.shadowBlur = 10 * pulse;
+      ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#1a2e05'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#1a2e05'; ctx.fillRect(x - 3, y - 2, 2, 2); ctx.fillRect(x + 1, y - 2, 2, 2); ctx.fillRect(x - 2, y + 2, 4, 1);
+      break;
+    }
     case 'coin': {
       ctx.fillStyle = '#e8d48a'; ctx.shadowColor = '#fde68a'; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#7c5f18'; ctx.stroke();
       break;
@@ -3464,7 +3473,30 @@ function drawPickups(ctx: CanvasRenderingContext2D, w: World) {
   drawRunEventMarker(ctx, w);
   for (const pickup of w.pickups) {
     ctx.save();
-    if (w.dropStyle !== 'classic' && w.graphicsQuality !== 'performance') {
+    if (pickup.bounce) {
+      // Lok Bot coins: a ground shadow, a streak behind a fast one, and the arc height.
+      const z = pickup.z ?? 0;
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath(); ctx.ellipse(pickup.x, pickup.y + 3, 5, 2.4, 0, 0, Math.PI * 2); ctx.fill();
+      const speed = Math.hypot(pickup.vx, pickup.vy + (pickup.vz ?? 0) * 0.3);
+      if (speed > 120) {
+        ctx.strokeStyle = pickup.kind === 'xp' ? 'rgba(110,231,255,0.55)' : 'rgba(253,224,71,0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(pickup.x, pickup.y - z);
+        ctx.lineTo(pickup.x - pickup.vx * 0.045, pickup.y - z - pickup.vy * 0.045 + (pickup.vz ?? 0) * 0.03);
+        ctx.stroke();
+      }
+      ctx.translate(0, -z);
+    }
+    if (pickup.kind === 'poison-coin') {
+      // The hint: a slow warning ring around a coin that is not quite right.
+      const age = w.now - pickup.bornAt;
+      ctx.strokeStyle = `rgba(190,242,100,${0.35 + 0.35 * Math.sin(age / 170)})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(pickup.x, pickup.y, 12 + 2 * Math.sin(age / 170), 0, Math.PI * 2); ctx.stroke();
+      drawPickupClassic(ctx, pickup, w.now);
+    } else if (w.dropStyle !== 'classic' && w.graphicsQuality !== 'performance') {
       drawStyledPickup(ctx, pickup, w.now, w.dropStyle, w.graphicsQuality !== 'high', w.pickups.length > 120);
     } else {
       drawPickupClassic(ctx, pickup, w.now);
@@ -5323,6 +5355,40 @@ function drawAmbient(ctx: CanvasRenderingContext2D, w: World) {
   }
 }
 
+/** Lok Bots and their timed drops. Placeholder rig, recolored per variant. */
+function drawLokBots(ctx: CanvasRenderingContext2D, w: World) {
+  for (const h of w.lokBotHazards) {
+    const left = Math.max(0, h.fuseAt - w.now);
+    const total = Math.max(1, h.fuseAt - h.bornAt);
+    const color = h.kind === 'shock' ? '56,189,248' : '249,115,22';
+    ctx.save();
+    ctx.strokeStyle = `rgba(${color},${0.35 + 0.5 * (1 - left / total)})`;
+    ctx.fillStyle = `rgba(${color},${0.08 + 0.2 * (1 - left / total)})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(h.x, h.y, h.radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = `rgb(${color})`;
+    ctx.beginPath(); ctx.arc(h.x, h.y, 5 + 2 * Math.sin(w.now / 70), 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  for (const bot of w.lokBots) {
+    const def = LOK_BOTS_BY_ID[bot.defId];
+    if (!def) continue;
+    const pulse = Math.max(0, 1 - (w.now - bot.tapPulseAt) / 200);
+    ctx.save();
+    drawShadow(ctx, bot.x, bot.y + 2, 12);
+    drawRig(ctx, def.rig, def.palette, 'walk', w.now - bot.bornAt, bot.x, bot.y - Math.abs(Math.sin((w.now - bot.bornAt) / 90)) * 5, bot.facing, SPRITE_SCALE * (1.1 + pulse * 0.25), { outline: true });
+    if (def.behavior === 'pinata') {
+      ctx.fillStyle = '#fde047'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+      ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 3;
+      const label = `TAP ${bot.taps}/${bot.need}`;
+      ctx.strokeText(label, bot.x, bot.y - 44); ctx.fillText(label, bot.x, bot.y - 44);
+      ctx.strokeStyle = `rgba(253,224,71,${0.35 + 0.4 * Math.sin(w.now / 120) ** 2})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(bot.x, bot.y - 10, 30 + pulse * 8, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
 function coneColorForKind(kind: 'pull' | 'slow' | 'chill' | 'burn' | 'shock'): string {
   return kind === 'pull' ? '#f472b6'
     : kind === 'slow' ? '#38bdf8'
@@ -6973,6 +7039,7 @@ export function renderWorld(ctx: CanvasRenderingContext2D, w: World, view: Viewp
   if (!overlay) {
     drawPotholes(ctx, w);
     drawAmbient(ctx, w);
+    drawLokBots(ctx, w);
     drawObstacles(ctx, w, viewBounds);
     drawAwarenessArrow(ctx, w);
     drawRoamingDetectors(ctx, w);

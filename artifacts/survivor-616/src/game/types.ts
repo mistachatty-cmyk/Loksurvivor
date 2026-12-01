@@ -2842,6 +2842,8 @@ export interface RunResult {
   deathCause?: 'lethal-pothole' | 'ordinary-hazard';
   /** The enemy type that landed the hit that ended a failed run, when one did (not for hazards or the clock). */
   killedByEnemyId?: string;
+  /** Taps landed on Lok Bots this run. */
+  lokBotsTapped?: number;
   /** Sector Command: which mission this run was, if any. */
   missionId?: string;
   /**

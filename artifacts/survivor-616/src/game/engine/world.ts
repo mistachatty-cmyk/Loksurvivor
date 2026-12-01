@@ -18,6 +18,7 @@ import type { DropStyle } from '@/game/data/dropPacks';
 import { getEnemy, ENEMIES } from '@/game/data/enemies';
 import { CASCADE_STACK_PER_ENEMY, CASCADE_STACK_STEP, DAMAGE_TIERS, cascadeLifeMs, damageTier, type DamageNumberStyle } from '@/game/data/damageNumbers';
 import { AMBIENT_KINDS } from '@/game/data/ambient';
+import { LOK_BOTS_BY_ID, LOK_BOT_RAIN_COINS, LOK_BOT_RAIN_GEMS, LOK_BOT_RUN_CHANCE, lokBotTapCoins, pickLokBot, type LokBotBuff, type LokBotDef } from '@/game/data/lokBots';
 import { DUNGEON_ERAS } from '@/game/data/dungeonEras';
 import { EVOLUTIONS, EVOLUTIONS_BY_ID } from '@/game/data/evolutions';
 import { PASSIVES, PASSIVES_BY_ID } from '@/game/data/passives';
@@ -479,7 +480,9 @@ export type PickupKind =
   | 'prism-quartz'
   | 'water-flask'
   | 'rootglass-cell'
-  | 'magnet-coil';
+  | 'magnet-coil'
+  /** Dropped by a Poison Lok Bot: leave it alone, picking it up hurts. */
+  | 'poison-coin';
 
 export interface Pickup {
   uid: number;
@@ -490,6 +493,44 @@ export interface Pickup {
   vy: number;
   value: number;
   bornAt: number;
+  /** Lok Bot coins: height above the ground and its speed, so they arc and bounce. */
+  z?: number;
+  vz?: number;
+  bounce?: true;
+}
+
+/** A Lok Bot crossing the arena. Tapped, never shot. */
+export interface LokBotActor {
+  uid: number;
+  defId: string;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  facing: 1 | -1;
+  bornAt: number;
+  leaveAt: number;
+  taps: number;
+  need: number;
+  tapPulseAt: number;
+  dropsLeft: number;
+  nextDropAt: number;
+}
+
+/** A timed drop from a Lok Bot that goes off near the player. */
+export interface LokBotHazard {
+  x: number;
+  y: number;
+  kind: 'blast' | 'shock';
+  bornAt: number;
+  fuseAt: number;
+  radius: number;
+}
+
+interface LokBotBuffRecord {
+  uid: number;
+  kind: LokBotBuff;
+  until: number;
 }
 
 /** A burst of key pickups shown as one short stack above the player. */
@@ -1177,6 +1218,14 @@ export interface World {
   followers: Follower[];
   /** Cosmetic background life; never collided with or damaged. */
   ambient: AmbientActor[];
+  /** Rare tap-only runners (see data/lokBots.ts). Separate rng so gameplay rolls never shift. */
+  lokBots: LokBotActor[];
+  lokBotRng: () => number;
+  lokBotPlan: { atSec: number; defId: string } | null;
+  lokBotHazards: LokBotHazard[];
+  lokBotBuffs: LokBotBuffRecord[];
+  lokBotTaps: number;
+  lokPoison: { until: number; nextTickAt: number };
   lokPets: LokPetInstance[];
   /** Dynamic companion cap: normal four in-run companions plus Collector slots. */
   maxLokPets: number;
@@ -1712,6 +1761,11 @@ export function createWorld(
   };
 
   const rng = createRng(seed);
+  // Lok Bots roll on their own stream, so whether one shows up never shifts any other roll for this seed.
+  const lokBotRng = createRng(seed + 0xb07);
+  const lokBotPlan: { atSec: number; defId: string } | null = !area.coinMayhem && lokBotRng() < LOK_BOT_RUN_CHANCE
+    ? { atSec: 15 + lokBotRng() * Math.max(10, (area.endless ? 150 : Math.min(area.durationSec, 240) * 0.6)), defId: pickLokBot(lokBotRng).id }
+    : null;
   const selectedIncursion = chooseDistrictIncursion(area.id, rng, setup.districtIncursionId);
   // Keep this rare event on its own deterministic stream so adding/tuning its
   // presentation can never shift normal enemy, loot, or objective rolls.
@@ -1836,6 +1890,13 @@ export function createWorld(
     particles: [],
     followers: [],
     ambient: [],
+    lokBots: [],
+    lokBotRng: lokBotRng,
+    lokBotPlan: lokBotPlan,
+    lokBotHazards: [],
+    lokBotBuffs: [],
+    lokBotTaps: 0,
+    lokPoison: { until: 0, nextTickAt: 0 },
     lokPets: [],
     maxLokPets: 4 + (character.lokPetCollector?.extraTeamSlots ?? 0),
     lokPetHistory: [],
@@ -3827,6 +3888,158 @@ function spawnAmbientActor(w: World): AmbientActor {
  * Deliberately outside every collision/damage path: they are scenery that
  * happens to move.
  */
+// ---- Lok Bots ----------------------------------------------------------------------------------------------------------
+const LOK_BOT_HIT_RADIUS = 46;
+const LOK_BOT_BUFF_MS = 8000;
+const LOK_BOT_MAX_BUFFED = 40;
+
+function pushBotCoin(w: World, x: number, y: number, kind: 'cred' | 'xp', value: number, power: number) {
+  const angle = w.lokBotRng() * Math.PI * 2;
+  const speed = power * (0.35 + w.lokBotRng() * 0.65);
+  w.pickups.push({
+    uid: uid(w), kind, x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed * 0.7,
+    value, bornAt: w.now, bounce: true, z: 10, vz: 160 + w.lokBotRng() * (kind === 'xp' ? 260 : 420),
+  });
+}
+
+/** A tap at a world point. True when it landed on a Coin Pinata Bot (so the tap is used up and does not steer). */
+export function tapLokBot(w: World, worldX: number, worldY: number): boolean {
+  if (w.outcome !== 'running') return false;
+  for (const bot of w.lokBots) {
+    const def = LOK_BOTS_BY_ID[bot.defId];
+    if (!def || def.behavior !== 'pinata' || bot.taps >= bot.need) continue;
+    if (dist2(bot.x, bot.y - 10, worldX, worldY) > LOK_BOT_HIT_RADIUS * LOK_BOT_HIT_RADIUS) continue;
+    bot.taps += 1;
+    bot.tapPulseAt = w.now;
+    w.lokBotTaps += 1;
+    if (bot.taps < bot.need) {
+      const coins = lokBotTapCoins(bot.taps - 1);
+      for (let i = 0; i < coins; i += 1) pushBotCoin(w, bot.x, bot.y - 12, 'cred', 1, 150 + bot.taps * 8);
+      spawnParticles(w, bot.x, bot.y - 12, '#fde047', 5 + Math.min(12, bot.taps), 110);
+      w.popups.push({ x: bot.x, y: bot.y - 40, text: `${bot.taps}/${bot.need}`, color: '#fde047', bornAt: w.now, vy: 40 });
+      pushSfx(w, 'pickupCred');
+    } else {
+      // The last tap: it bursts and it rains.
+      for (let i = 0; i < LOK_BOT_RAIN_COINS; i += 1) pushBotCoin(w, bot.x, bot.y - 12, 'cred', 1, 420);
+      for (let i = 0; i < LOK_BOT_RAIN_GEMS; i += 1) pushBotCoin(w, bot.x, bot.y - 12, 'xp', 20, 260);
+      spawnParticles(w, bot.x, bot.y - 12, '#fde047', 36, 260);
+      w.popups.push({ x: bot.x, y: bot.y - 44, text: 'JACKPOT!', color: '#fde047', bornAt: w.now, vy: 50 });
+      pushAlert(w, 'COIN PINATA BURST!');
+      pushSfx(w, 'pickupCred');
+      bot.leaveAt = w.now; // gone
+    }
+    return true;
+  }
+  return false;
+}
+
+function applyLokBuff(w: World, enemy: EnemyActor, kind: LokBotBuff) {
+  const existing = w.lokBotBuffs.find((b) => b.uid === enemy.uid);
+  if (existing) { existing.until = w.now + LOK_BOT_BUFF_MS; return; }
+  if (w.lokBotBuffs.length >= LOK_BOT_MAX_BUFFED) return;
+  if (kind === 'haste') enemy.speed *= 1.5;
+  else if (kind === 'big') { enemy.radius *= 1.3; enemy.baseRadius = enemy.radius; }
+  else if (kind === 'power') enemy.damage *= 1.5;
+  else enemy.invisibleUntil = Math.max(enemy.invisibleUntil, w.now + LOK_BOT_BUFF_MS);
+  w.lokBotBuffs.push({ uid: enemy.uid, kind, until: w.now + LOK_BOT_BUFF_MS });
+  w.popups.push({ x: enemy.x, y: enemy.y - 22, text: kind.toUpperCase(), color: '#e879f9', bornAt: w.now, vy: 28 });
+}
+
+function expireLokBuffs(w: World) {
+  for (let i = w.lokBotBuffs.length - 1; i >= 0; i -= 1) {
+    const rec = w.lokBotBuffs[i]!;
+    if (w.now < rec.until) continue;
+    const enemy = w.enemies.find((e) => e.uid === rec.uid);
+    if (enemy) {
+      if (rec.kind === 'haste') enemy.speed /= 1.5;
+      else if (rec.kind === 'big') { enemy.radius /= 1.3; enemy.baseRadius = enemy.radius; }
+      else if (rec.kind === 'power') enemy.damage /= 1.5;
+    }
+    w.lokBotBuffs.splice(i, 1);
+  }
+}
+
+function dropFromLokBot(w: World, bot: LokBotActor, def: LokBotDef) {
+  if (def.behavior === 'bomb') {
+    w.lokBotHazards.push({ x: bot.x, y: bot.y, kind: def.hazard ?? 'blast', bornAt: w.now, fuseAt: w.now + (def.fuseMs ?? 1200), radius: def.hazard === 'shock' ? 80 : 72 });
+  } else if (def.behavior === 'poison-coin') {
+    w.pickups.push({ uid: uid(w), kind: 'poison-coin', x: bot.x, y: bot.y, vx: 0, vy: 0, value: 12, bornAt: w.now });
+  } else if (def.behavior === 'splash') {
+    const buffs = def.buffs ?? ['haste'];
+    const kind = buffs[Math.floor(w.lokBotRng() * buffs.length)]!;
+    const live = w.enemies.filter((e) => e.hp > 0);
+    if (live.length === 0) return;
+    const target = live[Math.floor(w.lokBotRng() * live.length)]!;
+    w.popups.push({ x: target.x, y: target.y - 30, text: 'SPLASH', color: '#e879f9', bornAt: w.now, vy: 26 });
+    spawnParticles(w, target.x, target.y, '#e879f9', 10, 90);
+    if (def.radiusForm) {
+      for (const e of live) if (dist2(e.x, e.y, target.x, target.y) <= 130 * 130) applyLokBuff(w, e, kind);
+    } else applyLokBuff(w, target, kind);
+  }
+}
+
+function updateLokBots(w: World, dt: number) {
+  if (w.outcome !== 'running') return;
+  expireLokBuffs(w);
+
+  // Spawn the planned bot once; one is on screen at a time.
+  const plan = w.lokBotPlan;
+  if (plan && w.now / 1000 >= plan.atSec && w.lokBots.length === 0) {
+    w.lokBotPlan = null;
+    const def = LOK_BOTS_BY_ID[plan.defId];
+    if (def) {
+      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]] as const;
+      const [dx, dy] = dirs[Math.floor(w.lokBotRng() * dirs.length)]!;
+      const span = 1040;
+      const sideJitter = (w.lokBotRng() - 0.5) * 300;
+      const startX = w.player.x - dx * span / 2 - dy * sideJitter;
+      const startY = w.player.y - dy * span / 2 + dx * sideJitter;
+      const speed = span / def.crossSec;
+      const [lo, hi] = def.tapsNeeded ?? [1, 1];
+      const drops = def.drops ?? 0;
+      w.lokBots.push({
+        uid: uid(w), defId: def.id, x: startX, y: startY, vx: dx * speed, vy: dy * speed, facing: dx < 0 ? -1 : 1,
+        bornAt: w.now, leaveAt: w.now + def.crossSec * 1000, taps: 0, need: lo + Math.floor(w.lokBotRng() * (hi - lo + 1)),
+        tapPulseAt: -1e9, dropsLeft: drops, nextDropAt: w.now + (def.crossSec * 1000) / (drops + 1),
+      });
+      pushAlert(w, `${def.name.toUpperCase()} RUNNING THROUGH${def.behavior === 'pinata' ? ': TAP IT!' : ''}`);
+    }
+  }
+
+  for (let i = w.lokBots.length - 1; i >= 0; i -= 1) {
+    const bot = w.lokBots[i]!;
+    const def = LOK_BOTS_BY_ID[bot.defId];
+    if (!def || w.now >= bot.leaveAt) { w.lokBots.splice(i, 1); continue; }
+    bot.x += bot.vx * dt;
+    bot.y += bot.vy * dt;
+    if (Math.abs(bot.vx) > 20) bot.facing = bot.vx < 0 ? -1 : 1;
+    if (bot.dropsLeft > 0 && w.now >= bot.nextDropAt) {
+      bot.dropsLeft -= 1;
+      bot.nextDropAt = w.now + (def.crossSec * 1000) / ((def.drops ?? 1) + 1);
+      dropFromLokBot(w, bot, def);
+    }
+  }
+
+  // Timed drops: telegraphed by their ring, then they go off if the player is inside.
+  for (let i = w.lokBotHazards.length - 1; i >= 0; i -= 1) {
+    const h = w.lokBotHazards[i]!;
+    if (w.now < h.fuseAt) continue;
+    const p = w.player;
+    spawnParticles(w, h.x, h.y, h.kind === 'shock' ? '#38bdf8' : '#f97316', 18, 200);
+    if (dist2(h.x, h.y, p.x, p.y) <= (h.radius + p.radius) * (h.radius + p.radius)) {
+      damagePlayer(w, h.kind === 'shock' ? 9 : 14, h.x, h.y, 'hazard');
+      if (h.kind === 'shock') w.popups.push({ x: p.x, y: p.y - 24, text: 'ZAP', color: '#38bdf8', bornAt: w.now, vy: 30 });
+    }
+    w.lokBotHazards.splice(i, 1);
+  }
+
+  // Poison ticks until it wears off.
+  if (w.now < w.lokPoison.until && w.now >= w.lokPoison.nextTickAt) {
+    w.lokPoison.nextTickAt = w.now + 1000;
+    damagePlayer(w, 3, w.player.x, w.player.y, 'hazard');
+  }
+}
+
 function updateAmbient(w: World, dt: number) {
   if (ambientSuppressed(w)) return;
 
@@ -11342,7 +11555,7 @@ function updatePickups(w: World, dt: number) {
     const dx = p.x - pickup.x;
     const dy = p.y - pickup.y;
     const distance = Math.sqrt(dx * dx + dy * dy) || 1;
-    const magnet = coilOn && (pickup.kind === 'xp' || pickup.kind === 'cred' || pickup.kind === 'coin' || pickup.kind === 'health') ? baseMagnet * 4 : baseMagnet;
+    const magnet = pickup.kind === 'poison-coin' ? 0 : coilOn && (pickup.kind === 'xp' || pickup.kind === 'cred' || pickup.kind === 'coin' || pickup.kind === 'health') ? baseMagnet * 4 : baseMagnet;
 
     if (distance < magnet) {
       // Accelerate toward the player once inside the magnet radius.
@@ -11353,8 +11566,29 @@ function updatePickups(w: World, dt: number) {
 
     pickup.x += pickup.vx * dt;
     pickup.y += pickup.vy * dt;
-    pickup.vx *= pickupDrag;
-    pickup.vy *= pickupDrag;
+    if (pickup.bounce) {
+      // Lok Bot coins arc, bounce off the ground and the arena edge, and slide to a stop.
+      let z = (pickup.z ?? 0) + (pickup.vz ?? 0) * dt;
+      let vz = (pickup.vz ?? 0) - 900 * dt;
+      if (z <= 0) {
+        z = 0;
+        vz = Math.abs(vz) > 70 ? -vz * 0.55 : 0;
+      }
+      pickup.z = z;
+      pickup.vz = vz;
+      const slide = z > 0 ? Math.pow(0.7, dt) : Math.pow(0.12, dt);
+      pickup.vx *= slide;
+      pickup.vy *= slide;
+      if (!w.area.endless) {
+        const hw = w.bounds.w / 2 - 8;
+        const hh = w.bounds.h / 2 - 8;
+        if (pickup.x > hw || pickup.x < -hw) { pickup.x = clamp(pickup.x, -hw, hw); pickup.vx *= -0.7; }
+        if (pickup.y > hh || pickup.y < -hh) { pickup.y = clamp(pickup.y, -hh, hh); pickup.vy *= -0.7; }
+      }
+    } else {
+      pickup.vx *= pickupDrag;
+      pickup.vy *= pickupDrag;
+    }
 
     if (distance < p.radius + (pickup.kind === 'loot-box' || pickup.kind === 'card-pack' ? 18 : 10)) {
       switch (pickup.kind) {
@@ -11380,6 +11614,13 @@ function updatePickups(w: World, dt: number) {
           break;
         case 'coin':
           collectSkeletonKey(w, pickup.value);
+          break;
+        case 'poison-coin':
+          // It looked wrong for a reason: it goes off and leaves you poisoned.
+          spawnParticles(w, pickup.x, pickup.y, '#84cc16', 14, 120);
+          w.popups.push({ x: p.x, y: p.y - 24, text: 'POISON', color: '#84cc16', bornAt: w.now, vy: 30 });
+          damagePlayer(w, pickup.value, pickup.x, pickup.y, 'hazard');
+          w.lokPoison = { until: w.now + 4000, nextTickAt: w.now + 1000 };
           break;
         case 'loot-box': {
           // The prize is deliberately not granted until its reel lands. RunScreen
@@ -12712,6 +12953,7 @@ export function stepWorld(w: World, dtSeconds: number, input: StepInput) {
   updateStatusEffects(w);
   updatePlayerConeEffects(w);
   updateAmbient(w, dt);
+  updateLokBots(w, dt);
   updateLokPets(w, dt);
   updateFollowers(w, dt);
   updateStormCloud(w, dt);
@@ -13064,6 +13306,7 @@ export function buildResult(w: World, utilityRewardMultiplier = 1): RunResult {
     kills: w.kills,
     level: w.level,
     cred: finalCred,
+    lokBotsTapped: w.lokBotTaps || undefined,
     killsByEnemy: { ...w.killsByEnemy },
     weaponKills: { ...w.weaponKills },
     killsByQuirk: { ...w.killsByQuirk },

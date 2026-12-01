@@ -1745,6 +1745,18 @@ export const CHANGELOG: ChangelogEntry[] = [
       'You can turn offers off under Settings, LOK Chat, Bounties and offers.',
     ],
   },
+  {
+    version: '0.47.0',
+    date: '2026-12-01',
+    publishedAt: '2026-12-01T23:30:00Z',
+    kind: 'update',
+    title: 'Lok Bots',
+    body: [
+      'Rare Lok Bots now run across the screen. You cannot shoot the Coin Pinata Bot: tap it. Every tap bursts out more coins than the last, and if you get it enough times it explodes into a rain of bouncing coins and gems.',
+      'Watch out for the others. Fuse Bots and Zap Bots drop timed blasts, Sour Coin Bots leave poison coins that hurt if you grab them, and Brew and Splash Bots throw potions that speed up, enlarge, strengthen or hide enemies.',
+      'About one run in two or three has one. The Coin Pinata pays a modest amount of cred, so it is a fun moment and not a grind. The looks are placeholders for now.',
+    ],
+  },
 ];
 
 export const CURRENT_VERSION = CHANGELOG[CHANGELOG.length - 1]!.version;

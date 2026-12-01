@@ -74,6 +74,7 @@ import {
   updateCommandSelection,
   updateArtisteDraw,
   primePhysicsObject,
+  tapLokBot,
   rollUpgradeChoices,
   setStormCloudMode,
   stepWorld,
@@ -166,7 +167,7 @@ interface StickState {
   dy: number;
 }
 
-type PointerMode = 'none' | 'stick' | 'object' | 'cloud' | 'freezeSelect' | 'commandSelect' | 'draw';
+type PointerMode = 'none' | 'stick' | 'object' | 'bot' | 'cloud' | 'freezeSelect' | 'commandSelect' | 'draw';
 
 interface TapRecord {
   time: number;
@@ -683,6 +684,17 @@ export function RunScreen({
       }
     }
 
+    // Lok Bots are played by tapping them; a tap that lands on one is used up (it does not steer or shoot).
+    if (canvas && world && world.lokBots.length > 0) {
+      const rect = canvas.getBoundingClientRect();
+      const width = Math.max(1, rect.width);
+      const zoom = width / targetViewForWidth(width);
+      if (tapLokBot(world, (event.clientX - rect.left - width / 2) / zoom + world.camera.x, (event.clientY - rect.top - rect.height / 2) / zoom + world.camera.y)) {
+        pointerModeRef.current = 'bot';
+        return;
+      }
+    }
+
     if (physicsObjectClicksEnabled && canvas && world) {
       const rect = canvas.getBoundingClientRect();
       const width = Math.max(1, rect.width);
@@ -842,6 +854,11 @@ export function RunScreen({
       cloudPointerIdRef.current = null;
       const world = worldRef.current;
       if (world?.stormCloud) world.stormCloud.dragging = false;
+      return;
+    }
+    if (pointerModeRef.current === 'bot') {
+      // Bot taps never count toward the double-tap dash.
+      pointerModeRef.current = 'none';
       return;
     }
     if (pointerModeRef.current === 'object') {
