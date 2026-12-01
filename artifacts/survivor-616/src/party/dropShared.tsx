@@ -9,7 +9,7 @@
  */
 
 import { useEffect, useRef } from 'react';
-import { CHARACTERS_BY_ID } from '@/game/data/characters';
+import { CHARACTERS, CHARACTERS_BY_ID } from '@/game/data/characters';
 import { drawRig, drawShadow } from '@/game/render/sprite';
 import { type KitGameId } from './cartridges';
 import { DROP } from './lokDrop';
@@ -17,9 +17,12 @@ import { DROP } from './lokDrop';
 
 export const ROSTER_IDS = ['zero-day', 'shade', 'quarry-kid', 'golden-hour'] as const;
 
-/** The four seats for a match: the human first, then the rest of the launch roster. */
+/** Every survivor is playable in Lok Party, whether or not it is unlocked in the main game. */
+export const PICKABLE_IDS: readonly string[] = CHARACTERS.map((c) => c.id);
+
+/** The four seats for a match: the human first, then three rivals from the launch roster. */
 export function seatOrder(humanId: string): string[] {
-  return [humanId, ...ROSTER_IDS.filter((id) => id !== humanId)];
+  return [humanId, ...ROSTER_IDS.filter((id) => id !== humanId)].slice(0, 4);
 }
 export const LANE_COLORS = ['#38f2ff', '#ff3fd2', '#ffd23f', '#7cff6b'];
 export const VIEW_W = 1000;

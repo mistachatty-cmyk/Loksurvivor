@@ -36,7 +36,7 @@ import {
   type MatchReport,
   type Shard,
 } from './lokPartyMeta';
-import { CREAM, ESPRESSO, Mode, PracticeGame, ROSTER_IDS, RigPreview, Standing, seatOrder } from './dropShared';
+import { CREAM, ESPRESSO, Mode, PICKABLE_IDS, PracticeGame, RigPreview, Standing, seatOrder } from './dropShared';
 
 
 export function CreamCard({ children, className = '' }: { children: React.ReactNode; className?: string }) {
@@ -62,8 +62,8 @@ export function Lobby({ mode, rounds, setRounds, goalKind, setGoalKind, raceLen,
       </div>
       <CreamCard className="w-full max-w-md">
         <div className="mb-2 text-xs font-bold uppercase tracking-widest">{t('lokParty.drop.pick')}</div>
-        <div className="grid grid-cols-4 gap-2">
-          {ROSTER_IDS.map((id) => {
+        <div className="grid max-h-60 grid-cols-4 gap-2 overflow-y-auto">
+          {PICKABLE_IDS.map((id) => {
             const def = CHARACTERS_BY_ID[id];
             const m = meta.characters[id];
             const on = id === pick;

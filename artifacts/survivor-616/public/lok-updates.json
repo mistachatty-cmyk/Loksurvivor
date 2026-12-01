@@ -7,6 +7,21 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
+      "number": 272,
+      "version": "0.43.34",
+      "date": "2026-12-01",
+      "publishedAt": "2026-12-01T06:00:00Z",
+      "kind": "hotfix",
+      "categoryLabel": "Hotfix",
+      "categoryColor": "#fbbf24",
+      "categoryLore": "A fast repair before the night runs on.",
+      "title": "Lok Party: every survivor is playable, and the Booth remembers",
+      "body": [
+        "Every survivor can now be picked in Lok Party, whether or not you have unlocked them in the main game. The picker scrolls, and a match always seats four.",
+        "The Lok Photo Booth now opens on the backdrop and day or night mood you used last time."
+      ]
+    },
+    {
       "number": 271,
       "version": "0.43.33",
       "date": "2026-11-30",

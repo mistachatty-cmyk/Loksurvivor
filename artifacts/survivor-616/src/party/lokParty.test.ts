@@ -756,3 +756,15 @@ test('party invite: the join link always makes a scannable QR code, offline', ()
     assert.ok(link.includes(`party=${code}`));
   }
 });
+
+import { PICKABLE_IDS, seatOrder } from './dropShared';
+import { CHARACTERS } from '../game/data/characters';
+test('every survivor is pickable and a match always seats exactly four', () => {
+  assert.equal(PICKABLE_IDS.length, CHARACTERS.length);
+  for (const id of PICKABLE_IDS) {
+    const seats = seatOrder(id);
+    assert.equal(seats.length, 4);
+    assert.equal(seats[0], id);
+    assert.equal(new Set(seats).size, 4);
+  }
+});
