@@ -974,6 +974,7 @@
   "lokChat.autopsy.where": "{{name}}는 어디서 찾을 수 있나요?",
   "lokChat.offer.accept": "수락",
   "lokChat.offer.decline": "지금은 아님",
+  "lokChat.offer.hunt": "사냥 시작",
   "lokChat.quick.yes": "예",
   "lokChat.quick.no": "별로",
   "lokChat.quick.unsure": "확실하지 않음",
