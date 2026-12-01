@@ -2535,6 +2535,7 @@
   "lokParty.booth.bg.comic": "코닉 파열",
   "lokParty.booth.bg.rooftop": "루프탑",
   "lokParty.booth.bg.snow": "눈의 날",
+  "lokParty.booth.bg.harvest": "수확장",
   "lokParty.booth.day": "* 이름",
   "lokParty.booth.night": "이름 *",
   "lokParty.booth.cast": "던지기 {{n}}/{{max}}",
