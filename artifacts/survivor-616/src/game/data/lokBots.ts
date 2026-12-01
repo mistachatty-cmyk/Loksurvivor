@@ -9,7 +9,7 @@ import { palette } from '@/game/data/authoring';
 import { blobRig } from '@/game/sprites/rigs';
 import type { SpritePalette, SpriteRig } from '@/game/types';
 
-export type LokBotBehavior = 'pinata' | 'bomb' | 'poison-coin' | 'splash';
+export type LokBotBehavior = 'pinata' | 'thief' | 'bomb' | 'poison-coin' | 'splash';
 export type LokBotHazard = 'blast' | 'shock';
 export type LokBotBuff = 'haste' | 'big' | 'power' | 'invisible';
 
@@ -19,8 +19,11 @@ export interface LokBotDef {
   behavior: LokBotBehavior;
   /** Seconds the bot takes to run across the screen. */
   crossSec: number;
-  /** Pinata: taps needed is rolled in this range. */
+  /** Pinata / thief: taps needed is rolled in this range. */
   tapsNeeded?: [number, number];
+  /** Coins and gems the last tap rains (defaults to the Pinata's). */
+  finalCoins?: number;
+  finalGems?: number;
   /** Bomb: what the drops are, how many, and the fuse. */
   hazard?: LokBotHazard;
   drops?: number;
@@ -37,6 +40,8 @@ export interface LokBotDef {
 const botRig = blobRig({ height: 14, width: 10, spikes: true, tendrils: true });
 
 export const LOK_BOTS: LokBotDef[] = [
+  { id: 'heist-bot', name: 'Heist Bot', behavior: 'thief', crossSec: 4.5, tapsNeeded: [3, 4], finalCoins: 70, finalGems: 2, rig: botRig, weight: 2.5,
+    palette: palette({ ink: '#1a1a1a', body: '#94a3b8', bodyDark: '#475569', accent: '#fde047' }) },
   { id: 'coin-pinata', name: 'Coin Pinata Bot', behavior: 'pinata', crossSec: 9, tapsNeeded: [15, 25], rig: botRig, weight: 5,
     palette: palette({ ink: '#2b1d05', body: '#f5c542', bodyDark: '#b8860b', accent: '#fff3b0' }) },
   { id: 'bomb-runner', name: 'Fuse Bot', behavior: 'bomb', crossSec: 6, hazard: 'blast', drops: 7, fuseMs: 1300, rig: botRig, weight: 2,

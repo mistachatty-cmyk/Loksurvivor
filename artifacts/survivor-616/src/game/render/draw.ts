@@ -7,6 +7,7 @@
  */
 
 import { LOK_BOTS_BY_ID } from '@/game/data/lokBots';
+import { TWIST_BEAT_MS, TWIST_RELAY_HITS_NEEDED, TWIST_RELAY_WINDOW_MS } from '@/game/data/twists';
 import { shakeScale } from '@/anim/motion';
 import { ENEMY_QUIRKS_BY_ID } from '@/game/data/enemyQuirks';
 import { drawStyledPickup } from './pickupArtStyles';
@@ -5355,6 +5356,51 @@ function drawAmbient(ctx: CanvasRenderingContext2D, w: World) {
   }
 }
 
+/** Twists: the Gamble Gate, the Rhythm Relay ring, the Wanted marker and the active boosts. */
+function drawTwists(ctx: CanvasRenderingContext2D, w: World) {
+  const t = w.twists;
+  if (t.gate) {
+    const left = Math.max(0, t.gate.expiresAt - w.now) / 18000;
+    ctx.save();
+    ctx.strokeStyle = `rgba(251,191,36,${0.5 + 0.4 * Math.sin(w.now / 160) ** 2})`;
+    ctx.fillStyle = 'rgba(251,191,36,0.1)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(t.gate.x, t.gate.y, 64, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(t.gate.x, t.gate.y, 64, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (t.gate.insideMs / 1000)); ctx.stroke();
+    ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('2x OR NOTHING', t.gate.x, t.gate.y + 4);
+    ctx.globalAlpha = 0.5; ctx.fillRect(t.gate.x - 30, t.gate.y + 12, 60 * left, 2);
+    ctx.restore();
+  }
+  if (t.relay) {
+    const phase = ((w.now - t.relay.bornAt) % TWIST_BEAT_MS) / TWIST_BEAT_MS;
+    const near = Math.min(phase, 1 - phase) * TWIST_BEAT_MS <= TWIST_RELAY_WINDOW_MS;
+    const flash = Math.max(0, 1 - (w.now - t.relay.flashAt) / 220);
+    ctx.save();
+    ctx.strokeStyle = near ? '#67e8f9' : 'rgba(103,232,249,0.4)';
+    ctx.lineWidth = near ? 4 : 2;
+    ctx.beginPath(); ctx.arc(t.relay.x, t.relay.y, 26 + 30 * (1 - phase), 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = flash > 0 ? (t.relay.flashGood ? `rgba(103,232,249,${0.3 + flash * 0.5})` : `rgba(148,163,184,${0.2 + flash * 0.3})`) : 'rgba(103,232,249,0.12)';
+    ctx.strokeStyle = '#67e8f9'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(t.relay.x, t.relay.y, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e0f2fe'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(`${t.relay.hits}/${TWIST_RELAY_HITS_NEEDED}`, t.relay.x, t.relay.y + 4);
+    ctx.restore();
+  }
+  const wanted = t.wantedEnemy;
+  if (wanted && !wanted.dying) {
+    ctx.save();
+    ctx.strokeStyle = `rgba(248,113,113,${0.5 + 0.4 * Math.sin(w.now / 140) ** 2})`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(wanted.x, wanted.y, wanted.radius + 10, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#f87171'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+    ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 3;
+    ctx.strokeText('WANTED', wanted.x, wanted.y - wanted.radius - 18); ctx.fillText('WANTED', wanted.x, wanted.y - wanted.radius - 18);
+    ctx.restore();
+  }
+}
+
 /** Lok Bots and their timed drops. Placeholder rig, recolored per variant. */
 function drawLokBots(ctx: CanvasRenderingContext2D, w: World) {
   for (const h of w.lokBotHazards) {
@@ -7040,6 +7086,7 @@ export function renderWorld(ctx: CanvasRenderingContext2D, w: World, view: Viewp
     drawPotholes(ctx, w);
     drawAmbient(ctx, w);
     drawLokBots(ctx, w);
+    drawTwists(ctx, w);
     drawObstacles(ctx, w, viewBounds);
     drawAwarenessArrow(ctx, w);
     drawRoamingDetectors(ctx, w);

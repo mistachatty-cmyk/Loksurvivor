@@ -74,7 +74,7 @@ import {
   updateCommandSelection,
   updateArtisteDraw,
   primePhysicsObject,
-  tapLokBot,
+  tapWorldMoment,
   rollUpgradeChoices,
   setStormCloudMode,
   stepWorld,
@@ -482,6 +482,7 @@ export function RunScreen({
         grpdActiveWeaponIds: meta.grpdActiveWeaponIds.filter((id) => meta.grpdUnlockedWeaponIds.includes(id) || grpdEndgameWeaponEarned(id, meta.totalKills, endgameReached(meta))),
         endgameEvolutionsEnabled: isFeatureEnabled('weaponEvolutions'),
         callInAllyIds: callInRoster(meta.rescuedAllyIds),
+        wantedEnemyIds: meta.bountyState.list.filter((b) => b.kind === 'revenge' && b.status === 'active' && !!b.targetEnemyId && Date.now() <= b.expiresAt).map((b) => b.targetEnemyId!),
         runEvents: { mapsCleared: mapsCleared(meta).have, disabledIds: getDisabledRunEvents() },
         quirkSurgeMode: quirkSurgeMode(meta.clearedAreaIds.length, endgameReached(meta), isFeatureEnabled('quirkSurge')),
         enemyQuirks: { enabled: isFeatureEnabled('enemyQuirks'), ...earnedQuirkRunSetup(meta.quirkKills, meta.devModeAllUnlocks) },
@@ -685,11 +686,11 @@ export function RunScreen({
     }
 
     // Lok Bots are played by tapping them; a tap that lands on one is used up (it does not steer or shoot).
-    if (canvas && world && world.lokBots.length > 0) {
+    if (canvas && world && (world.lokBots.length > 0 || world.twists.relay)) {
       const rect = canvas.getBoundingClientRect();
       const width = Math.max(1, rect.width);
       const zoom = width / targetViewForWidth(width);
-      if (tapLokBot(world, (event.clientX - rect.left - width / 2) / zoom + world.camera.x, (event.clientY - rect.top - rect.height / 2) / zoom + world.camera.y)) {
+      if (tapWorldMoment(world, (event.clientX - rect.left - width / 2) / zoom + world.camera.x, (event.clientY - rect.top - rect.height / 2) / zoom + world.camera.y)) {
         pointerModeRef.current = 'bot';
         return;
       }

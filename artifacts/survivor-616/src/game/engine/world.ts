@@ -15,9 +15,10 @@ import { BLACKOUT_STALKERS, RELAY_STORM_DRIFT_PX_PER_SEC, RELAY_STORM_MAX_INSIDE
 import { QUIRK_SURGE_LORE } from '@/game/data/quirkSurgeLore';
 import { ENEMY_QUIRKS, ENEMY_QUIRKS_BY_ID, QUIRK_SURGE_MS, quirkHash, quirkSurgeScheduled, quirkSurgeStart, rollEnemyQuirk, type QuirkSurgeMode } from '@/game/data/enemyQuirks';
 import type { DropStyle } from '@/game/data/dropPacks';
-import { getEnemy, ENEMIES } from '@/game/data/enemies';
+import { getEnemy, ENEMIES, ENEMIES_BY_ID } from '@/game/data/enemies';
 import { CASCADE_STACK_PER_ENEMY, CASCADE_STACK_STEP, DAMAGE_TIERS, cascadeLifeMs, damageTier, type DamageNumberStyle } from '@/game/data/damageNumbers';
 import { AMBIENT_KINDS } from '@/game/data/ambient';
+import { TWIST_BEAT_MS, TWIST_RELAY_HITS_NEEDED, TWIST_RELAY_WINDOW_MS, TWIST_GAMBLE_HP_MULT, TWIST_GAMBLE_COIN_CAP, planTwists, type TwistPlan } from '@/game/data/twists';
 import { LOK_BOTS_BY_ID, LOK_BOT_RAIN_COINS, LOK_BOT_RAIN_GEMS, LOK_BOT_RUN_CHANCE, lokBotTapCoins, pickLokBot, type LokBotBuff, type LokBotDef } from '@/game/data/lokBots';
 import { DUNGEON_ERAS } from '@/game/data/dungeonEras';
 import { EVOLUTIONS, EVOLUTIONS_BY_ID } from '@/game/data/evolutions';
@@ -277,6 +278,8 @@ export interface EnemyActor extends Actor {
   quirk?: string;
   /** Set once `traits.enrage` has triggered. */
   enraged?: boolean;
+  /** A bounty target that showed up mid-run: marked, tougher, and pays out on the spot. */
+  wanted?: boolean;
   /** Firefly spiker pulse sequence tracking */
   spikerPulseCount?: number;
   spikerPulseCooldown?: number;
@@ -518,6 +521,19 @@ export interface LokBotActor {
 }
 
 /** A timed drop from a Lok Bot that goes off near the player. */
+/** Rare mid-run moments (see data/twists.ts); their own rng so no other roll shifts. */
+export interface TwistState {
+  rng: () => number;
+  plan: TwistPlan;
+  wantedIds: string[];
+  wantedEnemy: EnemyActor | null;
+  gate: { x: number; y: number; bornAt: number; expiresAt: number; insideMs: number } | null;
+  gambleUntil: number;
+  gambleCoins: number;
+  relay: { x: number; y: number; bornAt: number; expiresAt: number; hits: number; flashAt: number; flashGood: boolean } | null;
+  relayBuffUntil: number;
+}
+
 export interface LokBotHazard {
   x: number;
   y: number;
@@ -1219,6 +1235,7 @@ export interface World {
   /** Cosmetic background life; never collided with or damaged. */
   ambient: AmbientActor[];
   /** Rare tap-only runners (see data/lokBots.ts). Separate rng so gameplay rolls never shift. */
+  twists: TwistState;
   lokBots: LokBotActor[];
   lokBotRng: () => number;
   lokBotPlan: { atSec: number; defId: string } | null;
@@ -1703,6 +1720,8 @@ export function createWorld(
     quirkSurgeMode?: QuirkSurgeMode;
     /** Standard maps cleared, and beats the player switched off. Omitted = no run events. */
     runEvents?: { mapsCleared: number; disabledIds?: string[] };
+    /** Enemy ids of the player's live revenge bounties: one can show up mid-run as a Wanted elite. */
+    wantedEnemyIds?: string[];
     /** Rescued allies, in rescue order; those with a call-in can be called mid-run. */
     callInAllyIds?: string[];
     enemyQuirks?: { enabled: boolean; disabledIds: string[]; everywhereIds?: string[]; takenIds?: string[] };
@@ -1762,6 +1781,8 @@ export function createWorld(
 
   const rng = createRng(seed);
   // Lok Bots roll on their own stream, so whether one shows up never shifts any other roll for this seed.
+  const twistRng = createRng(seed + 0x7a11);
+  const twistPlan = planTwists(twistRng, area.endless ? 180 : Math.min(area.durationSec, 300), (setup.wantedEnemyIds ?? []).length > 0 && !area.coinMayhem, !area.coinMayhem);
   const lokBotRng = createRng(seed + 0xb07);
   const lokBotPlan: { atSec: number; defId: string } | null = !area.coinMayhem && lokBotRng() < LOK_BOT_RUN_CHANCE
     ? { atSec: 15 + lokBotRng() * Math.max(10, (area.endless ? 150 : Math.min(area.durationSec, 240) * 0.6)), defId: pickLokBot(lokBotRng).id }
@@ -1890,6 +1911,7 @@ export function createWorld(
     particles: [],
     followers: [],
     ambient: [],
+    twists: { rng: twistRng, plan: twistPlan, wantedIds: setup.wantedEnemyIds ?? [], wantedEnemy: null, gate: null, gambleUntil: 0, gambleCoins: 0, relay: null, relayBuffUntil: 0 },
     lokBots: [],
     lokBotRng: lokBotRng,
     lokBotPlan: lokBotPlan,
@@ -2373,7 +2395,7 @@ function damageMult(w: World): number {
   const ult = ultActive(w) ? (w.character.ultimate.effect.damageMult ?? 1) : 1;
   const isLlamaSovereign = w.character.id === 'llama-mama' || w.character.id === 'llama-overlord';
   const ego = (isLlamaSovereign && w.llamaEgoScore) ? (1 + Math.min(2.5, w.llamaEgoScore * 0.05)) : 1;
-  return w.stats.power * ult * ego;
+  return w.stats.power * ult * ego * (w.now < w.twists.relayBuffUntil ? 1.25 : 1);
 }
 
 function areaMult(w: World): number {
@@ -2462,7 +2484,7 @@ function isDenseForQuality(w: World): boolean {
 
 function cooldownMult(w: World): number {
   const ult = ultActive(w) ? (w.character.ultimate.effect.cooldownMult ?? 1) : 1;
-  return w.stats.haste * ult * (w.now < w.rootglassUntil ? 0.85 : 1);
+  return w.stats.haste * ult * (w.now < w.rootglassUntil ? 0.85 : 1) * (w.now < w.twists.relayBuffUntil ? 0.85 : 1);
 }
 
 function weaponDamage(w: World): number {
@@ -2655,6 +2677,7 @@ function spawnEnemy(
   if (w.enemies.length >= enemyCap(w)) return;
   // Booster enemy HP stacks here outside endless areas. Endless spawning composes it inside its own Math.min(1.7, ...) cap instead (see endless-mode-engine.md), so it is never applied twice.
   if (!w.area.endless) hpMult *= w.cardEffects.enemyHpMult;
+  if (w.now < w.twists.gambleUntil) hpMult *= TWIST_GAMBLE_HP_MULT;
 
   let def = incomingDef;
   if (w.disabledEnemyIds && w.disabledEnemyIds.includes(incomingDef.id)) {
@@ -3888,6 +3911,106 @@ function spawnAmbientActor(w: World): AmbientActor {
  * Deliberately outside every collision/damage path: they are scenery that
  * happens to move.
  */
+// ---- Twists: Wanted, Gamble Gate, Rhythm Relay -------------------------------------------------------------------------
+function twistSpot(w: World, distance: number): { x: number; y: number } {
+  const a = w.twists.rng() * Math.PI * 2;
+  let x = w.player.x + Math.cos(a) * distance;
+  let y = w.player.y + Math.sin(a) * distance;
+  if (!w.area.endless) {
+    x = clamp(x, -w.bounds.w / 2 + 60, w.bounds.w / 2 - 60);
+    y = clamp(y, -w.bounds.h / 2 + 60, w.bounds.h / 2 - 60);
+  }
+  return { x, y };
+}
+
+/** Distance in ms from the nearest beat of the relay's fixed pulse. */
+export const relayBeatOffsetMs = (bornAt: number, now: number): number => {
+  const phase = (now - bornAt) % TWIST_BEAT_MS;
+  return Math.min(phase, TWIST_BEAT_MS - phase);
+};
+
+/** A tap on the Rhythm Relay ring. True when it landed on the ring (so the tap is used up). */
+export function tapRelay(w: World, worldX: number, worldY: number): boolean {
+  const r = w.twists.relay;
+  if (!r || w.outcome !== 'running' || dist2(r.x, r.y, worldX, worldY) > 64 * 64) return false;
+  const good = relayBeatOffsetMs(r.bornAt, w.now) <= TWIST_RELAY_WINDOW_MS;
+  r.flashAt = w.now;
+  r.flashGood = good;
+  if (good) {
+    r.hits += 1;
+    w.popups.push({ x: r.x, y: r.y - 34, text: `ON BEAT ${r.hits}/${TWIST_RELAY_HITS_NEEDED}`, color: '#67e8f9', bornAt: w.now, vy: 36 });
+    spawnParticles(w, r.x, r.y, '#67e8f9', 6, 80);
+    pushSfx(w, 'pickupXp');
+    if (r.hits >= TWIST_RELAY_HITS_NEEDED) {
+      w.twists.relayBuffUntil = w.now + 15000;
+      w.twists.relay = null;
+      pushAlert(w, 'RELAY LOCKED: STRONGER AND FASTER');
+      spawnParticles(w, w.player.x, w.player.y, '#67e8f9', 24, 200);
+    }
+  } else {
+    w.popups.push({ x: r.x, y: r.y - 34, text: 'off beat', color: '#94a3b8', bornAt: w.now, vy: 30 });
+  }
+  return true;
+}
+
+/** Any tap-played moment: a Lok Bot or the Rhythm Relay. */
+export function tapWorldMoment(w: World, worldX: number, worldY: number): boolean {
+  return tapLokBot(w, worldX, worldY) || tapRelay(w, worldX, worldY);
+}
+
+function updateTwists(w: World) {
+  if (w.outcome !== 'running') return;
+  const t = w.twists;
+  const sec = w.now / 1000;
+  const plan = t.plan;
+
+  if (plan.wantedAtSec !== null && sec >= plan.wantedAtSec && t.wantedIds.length > 0) {
+    plan.wantedAtSec = null;
+    const id = t.wantedIds[Math.floor(t.rng() * t.wantedIds.length)]!;
+    const def = ENEMIES_BY_ID[id];
+    if (def) {
+      const at = twistSpot(w, 380);
+      const before = w.enemies.length;
+      spawnEnemy(w, def, 3, at);
+      if (w.enemies.length > before) {
+        const e = w.enemies[w.enemies.length - 1]!;
+        e.wanted = true;
+        e.radius *= 1.15; e.baseRadius = e.radius;
+        t.wantedEnemy = e;
+        pushAlert(w, `WANTED: ${def.name.toUpperCase()} IS HERE. TAKE IT DOWN`);
+      }
+    }
+  }
+  if (t.wantedEnemy && (t.wantedEnemy.dying || t.wantedEnemy.hp <= 0)) t.wantedEnemy = null;
+
+  if (plan.gateAtSec !== null && sec >= plan.gateAtSec && !t.gate) {
+    plan.gateAtSec = null;
+    const at = twistSpot(w, 260);
+    t.gate = { ...at, bornAt: w.now, expiresAt: w.now + 18000, insideMs: 0 };
+    pushAlert(w, 'GAMBLE GATE: STAND IN IT FOR DOUBLE OR NOTHING');
+  }
+  if (t.gate) {
+    if (w.now >= t.gate.expiresAt) t.gate = null;
+    else if (dist2(t.gate.x, t.gate.y, w.player.x, w.player.y) < 64 * 64) {
+      t.gate.insideMs += 33;
+      if (t.gate.insideMs >= 1000) {
+        t.gambleUntil = w.now + 20000;
+        spawnParticles(w, t.gate.x, t.gate.y, '#fbbf24', 22, 200);
+        pushAlert(w, 'DOUBLE OR NOTHING: TOUGHER ENEMIES, DOUBLE COINS');
+        t.gate = null;
+      }
+    } else t.gate.insideMs = Math.max(0, t.gate.insideMs - 16);
+  }
+
+  if (plan.relayAtSec !== null && sec >= plan.relayAtSec && !t.relay) {
+    plan.relayAtSec = null;
+    const at = twistSpot(w, 200);
+    t.relay = { ...at, bornAt: w.now, expiresAt: w.now + 14000, hits: 0, flashAt: -1e9, flashGood: false };
+    pushAlert(w, 'RHYTHM RELAY: TAP THE RING ON THE BEAT');
+  }
+  if (t.relay && w.now >= t.relay.expiresAt) t.relay = null;
+}
+
 // ---- Lok Bots ----------------------------------------------------------------------------------------------------------
 const LOK_BOT_HIT_RADIUS = 46;
 const LOK_BOT_BUFF_MS = 8000;
@@ -3907,7 +4030,7 @@ export function tapLokBot(w: World, worldX: number, worldY: number): boolean {
   if (w.outcome !== 'running') return false;
   for (const bot of w.lokBots) {
     const def = LOK_BOTS_BY_ID[bot.defId];
-    if (!def || def.behavior !== 'pinata' || bot.taps >= bot.need) continue;
+    if (!def || (def.behavior !== 'pinata' && def.behavior !== 'thief') || bot.taps >= bot.need) continue;
     if (dist2(bot.x, bot.y - 10, worldX, worldY) > LOK_BOT_HIT_RADIUS * LOK_BOT_HIT_RADIUS) continue;
     bot.taps += 1;
     bot.tapPulseAt = w.now;
@@ -3920,11 +4043,11 @@ export function tapLokBot(w: World, worldX: number, worldY: number): boolean {
       pushSfx(w, 'pickupCred');
     } else {
       // The last tap: it bursts and it rains.
-      for (let i = 0; i < LOK_BOT_RAIN_COINS; i += 1) pushBotCoin(w, bot.x, bot.y - 12, 'cred', 1, 420);
-      for (let i = 0; i < LOK_BOT_RAIN_GEMS; i += 1) pushBotCoin(w, bot.x, bot.y - 12, 'xp', 20, 260);
+      for (let i = 0; i < (def.finalCoins ?? LOK_BOT_RAIN_COINS); i += 1) pushBotCoin(w, bot.x, bot.y - 12, 'cred', 1, 420);
+      for (let i = 0; i < (def.finalGems ?? LOK_BOT_RAIN_GEMS); i += 1) pushBotCoin(w, bot.x, bot.y - 12, 'xp', 20, 260);
       spawnParticles(w, bot.x, bot.y - 12, '#fde047', 36, 260);
-      w.popups.push({ x: bot.x, y: bot.y - 44, text: 'JACKPOT!', color: '#fde047', bornAt: w.now, vy: 50 });
-      pushAlert(w, 'COIN PINATA BURST!');
+      w.popups.push({ x: bot.x, y: bot.y - 44, text: def.behavior === 'thief' ? 'BAG DROPPED!' : 'JACKPOT!', color: '#fde047', bornAt: w.now, vy: 50 });
+      pushAlert(w, def.behavior === 'thief' ? 'HEIST FOILED!' : 'COIN PINATA BURST!');
       pushSfx(w, 'pickupCred');
       bot.leaveAt = w.now; // gone
     }
@@ -4002,7 +4125,7 @@ function updateLokBots(w: World, dt: number) {
         bornAt: w.now, leaveAt: w.now + def.crossSec * 1000, taps: 0, need: lo + Math.floor(w.lokBotRng() * (hi - lo + 1)),
         tapPulseAt: -1e9, dropsLeft: drops, nextDropAt: w.now + (def.crossSec * 1000) / (drops + 1),
       });
-      pushAlert(w, `${def.name.toUpperCase()} RUNNING THROUGH${def.behavior === 'pinata' ? ': TAP IT!' : ''}`);
+      pushAlert(w, `${def.name.toUpperCase()} RUNNING THROUGH${def.behavior === 'pinata' || def.behavior === 'thief' ? ': TAP IT!' : ''}`);
     }
   }
 
@@ -4720,6 +4843,19 @@ function killEnemy(w: World, enemy: EnemyActor, killerId?: string) {
   enemy.animStartedAt = w.now;
   w.kills += 1;
   w.killsByEnemy[enemy.defId] = (w.killsByEnemy[enemy.defId] ?? 0) + 1;
+  if (w.now < w.twists.gambleUntil && w.twists.gambleCoins < TWIST_GAMBLE_COIN_CAP) {
+    // Double or nothing: tougher enemies, and what they drop is doubled (capped for the run).
+    const extra = Math.max(1, Math.round(enemy.xp / 3));
+    w.twists.gambleCoins += extra * 2;
+    for (let i = 0; i < 2; i += 1) w.pickups.push({ uid: uid(w), kind: 'cred', x: enemy.x, y: enemy.y, vx: randRange(w.rng, -60, 60), vy: randRange(w.rng, -60, 60), value: extra, bornAt: w.now });
+  }
+  if (enemy.wanted) {
+    for (let i = 0; i < 24; i += 1) pushBotCoin(w, enemy.x, enemy.y, 'cred', 2, 260);
+    pushBotCoin(w, enemy.x, enemy.y, 'xp', 25, 200);
+    w.popups.push({ x: enemy.x, y: enemy.y - 30, text: 'WANTED DOWN', color: '#f87171', bornAt: w.now, vy: 44 });
+    pushAlert(w, 'WANTED TARGET DOWN');
+    w.twists.wantedEnemy = null;
+  }
   if (enemy.lastDamageWeaponId) w.weaponKills[enemy.lastDamageWeaponId] = (w.weaponKills[enemy.lastDamageWeaponId] ?? 0) + 1;
   if (enemy.quirk) w.killsByQuirk[enemy.quirk] = (w.killsByQuirk[enemy.quirk] ?? 0) + 1;
   if (w.millionHorde) w.millionHorde.defeatedPopulation += 1;
@@ -12954,6 +13090,7 @@ export function stepWorld(w: World, dtSeconds: number, input: StepInput) {
   updatePlayerConeEffects(w);
   updateAmbient(w, dt);
   updateLokBots(w, dt);
+  updateTwists(w);
   updateLokPets(w, dt);
   updateFollowers(w, dt);
   updateStormCloud(w, dt);

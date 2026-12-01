@@ -1757,6 +1757,19 @@ export const CHANGELOG: ChangelogEntry[] = [
       'About one run in two or three has one. The Coin Pinata pays a modest amount of cred, so it is a fun moment and not a grind. The looks are placeholders for now.',
     ],
   },
+  {
+    version: '0.48.0',
+    date: '2026-12-01',
+    publishedAt: '2026-12-01T23:59:00Z',
+    kind: 'update',
+    title: 'Twists',
+    body: [
+      'Four new rare moments mix up your runs. Wanted: if you have a revenge bounty open, its enemy can show up mid-run as a marked, tougher elite, and taking it down bursts into coins on the spot.',
+      'Gamble Gate: stand in the gate for a moment to go double or nothing. Enemies get tougher for 20 seconds, but they drop twice the coins. Skip it and nothing happens.',
+      'Rhythm Relay: a pulsing ring appears. Tap it on the beat eight times for a short damage and speed boost. Missing costs nothing.',
+      'Heist Bot: a fast Lok Bot with a bag of coins. Tap it a few times to knock the bag loose before it gets away.',
+    ],
+  },
 ];
 
 export const CURRENT_VERSION = CHANGELOG[CHANGELOG.length - 1]!.version;
