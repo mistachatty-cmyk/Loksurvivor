@@ -2562,6 +2562,7 @@
   "lokParty.daily.title": "每日聚会",
   "lokParty.daily.pitch": "今天每个人都用同样的骰子玩同样的棋盘. 短五轮会.",
   "lokParty.daily.play": "玩今天的派对",
+  "lokParty.daily.rematch": "重播今天的板子进行练习（无连胜）",
   "lokParty.daily.done": "今天结束 明天回来 保持平稳",
   "lokParty.daily.board": "今天的董事会: {{board}}",
   "lokParty.daily.streak": "{{n}} 日记",

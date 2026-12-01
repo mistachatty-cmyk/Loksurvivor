@@ -2562,6 +2562,7 @@
   "lokParty.daily.title": "매일 파티",
   "lokParty.daily.pitch": "오늘 같은 주사위와 같은 보드를 재생합니다. 짧은 5 라운드 파티.",
   "lokParty.daily.play": "오늘 파티를 재생",
+  "lokParty.daily.rematch": "연습을 위해 오늘의 보드를 다시 재생하세요(연속 없음).",
   "lokParty.daily.done": "오늘 Done. 다시 내일 streak을 유지.",
   "lokParty.daily.board": "오늘의 보드: {{board}}",
   "lokParty.daily.streak": "{{n}} 일 streak",

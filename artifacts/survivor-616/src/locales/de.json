@@ -2562,6 +2562,7 @@
   "lokParty.daily.title": "Tägliche Party",
   "lokParty.daily.pitch": "Jeder spielt heute das gleiche Brett mit den gleichen Würfeln. Eine kurze Fünf-Runden-Party.",
   "lokParty.daily.play": "Spielen Sie die heutige Party",
+  "lokParty.daily.rematch": "Wiederholen Sie das heutige Board zum Üben (kein Streak)",
   "lokParty.daily.done": "Für heute erledigt. Kommen Sie morgen wieder, um die Serie aufrechtzuerhalten.",
   "lokParty.daily.board": "Heutiges Board: {{board}}",
   "lokParty.daily.streak": "{{n}} Tagessträhne",

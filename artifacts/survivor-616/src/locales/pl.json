@@ -2562,6 +2562,7 @@
   "lokParty.daily.title": "Strona dzienna",
   "lokParty.daily.pitch": "Wszyscy grają dziś na tej samej tablicy. Krótka impreza.",
   "lokParty.daily.play": "Zagraj dzisiejszą imprezę",
+  "lokParty.daily.rematch": "Powtórz dzisiejszą planszę do ćwiczeń (bez passy)",
   "lokParty.daily.done": "Zrobione na dziś. Wróć jutro, żeby zachować passę.",
   "lokParty.daily.board": "Dzisiejszy zarząd: {{board}}",
   "lokParty.daily.streak": "{{n}} dzień passa",

@@ -2562,6 +2562,7 @@
   "lokParty.daily.title": "Dagelijkse partij",
   "lokParty.daily.pitch": "Iedereen speelt hetzelfde bord met dezelfde dobbelstenen vandaag. Een kort vijf-ronde feest.",
   "lokParty.daily.play": "Speel het feest van vandaag",
+  "lokParty.daily.rematch": "Speel het bord van vandaag opnieuw af om te oefenen (geen streak)",
   "lokParty.daily.done": "Klaar voor vandaag. Kom morgen terug om de streep te houden.",
   "lokParty.daily.board": "Het bestuur van vandaag: {{board}}",
   "lokParty.daily.streak": "{{n}} dag streep",

@@ -2562,6 +2562,7 @@
   "lokParty.daily.title": "Günlük Parti",
   "lokParty.daily.pitch": "Herkes bugün aynı kuralla aynı tahtayı oynuyor. Kısa beş yuvarlak bir parti.",
   "lokParty.daily.play": "Bugünün partisi",
+  "lokParty.daily.rematch": "Antrenman için bugünkü tahtayı tekrar oynatın (seri yok)",
   "lokParty.daily.done": "Bugün için done. Doğruyu tutmak için yarın geri gel.",
   "lokParty.daily.board": "Bugünün yönetim kurulu: {{board}}",
   "lokParty.daily.streak": "{{n}} gün çizgisi",

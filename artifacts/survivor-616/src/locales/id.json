@@ -2562,6 +2562,7 @@
   "lokParty.daily.title": "Pesta Harian",
   "lokParty.daily.pitch": "Semua orang memainkan papan yang sama dengan dadu yang sama hari ini. Pesta pendek bulat.",
   "lokParty.daily.play": "Bermain pesta hari ini",
+  "lokParty.daily.rematch": "Putar ulang papan hari ini untuk latihan (tanpa pukulan beruntun)",
   "lokParty.daily.done": "Selesai untuk hari ini. Kembalilah besok untuk menjaga beruntun.",
   "lokParty.daily.board": "Hari ini papan {{board}}",
   "lokParty.daily.streak": "Streak hari {{n}}",

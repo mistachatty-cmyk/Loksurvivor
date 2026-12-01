@@ -2562,6 +2562,7 @@
   "lokParty.daily.title": "Fiesta diaria",
   "lokParty.daily.pitch": "Todos juegan hoy en el mismo tablero con los mismos dados. A short five-round party.",
   "lokParty.daily.play": "Juega la fiesta de hoy",
+  "lokParty.daily.rematch": "Vuelve a jugar el tablero de hoy para practicar (sin racha)",
   "lokParty.daily.done": "Hecho por hoy. Come back tomorrow to keep the streak.",
   "lokParty.daily.board": "Tablero de hoy: {{board}}",
   "lokParty.daily.streak": "Racha de días {{n}}",
