@@ -59,3 +59,31 @@ export function promptOfDay(date: Date): number {
   const day = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000);
   return ((day * 5 + 3) % PROMPT_COUNT + PROMPT_COUNT) % PROMPT_COUNT;
 }
+
+// ------------------------------------------------------------------ remembered look
+
+export const LOOK_KEY = 'lokparty.booth.look.v1';
+export interface BoothLook {
+  bg: string;
+  night: boolean;
+}
+
+/** The backdrop and day/night mood from the last visit, so the Booth opens the way you left it. */
+export function loadLook(store: { getItem(k: string): string | null } | null, validBgs: readonly string[]): BoothLook {
+  const fallback: BoothLook = { bg: 'studio', night: false };
+  try {
+    const raw = JSON.parse(store?.getItem(LOOK_KEY) ?? 'null');
+    if (raw && typeof raw.bg === 'string' && validBgs.includes(raw.bg)) return { bg: raw.bg, night: raw.night === true };
+  } catch {
+    /* unreadable: start from the studio */
+  }
+  return fallback;
+}
+
+export function saveLook(store: { setItem(k: string, v: string): void } | null, look: BoothLook): void {
+  try {
+    store?.setItem(LOOK_KEY, JSON.stringify(look));
+  } catch {
+    /* storage full or blocked: the look just is not remembered */
+  }
+}

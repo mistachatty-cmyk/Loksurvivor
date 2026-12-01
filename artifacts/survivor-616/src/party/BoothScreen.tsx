@@ -11,7 +11,7 @@ import { CHARACTERS, CHARACTERS_BY_ID } from '@/game/data/characters';
 import { useT } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/i18n';
 import { BG_IDS, BRUSH_COLORS, BRUSH_SIZES, STAGE_H, STAGE_W, STICKER_IDS, TEXT_STICKERS, backdrop, drawSticker, type BgId, type StickerId } from './boothArt';
-import { ALBUM_MAX, addToAlbum, loadAlbum, promptOfDay, removeFromAlbum, type AlbumShot } from './boothAlbum';
+import { ALBUM_MAX, addToAlbum, loadAlbum, loadLook, promptOfDay, saveLook, removeFromAlbum, type AlbumShot } from './boothAlbum';
 import {
   FACE_IDS,
   POSE_IDS,
@@ -160,8 +160,10 @@ export function BoothScreen({ onBack, initialCharacter }: { onBack: () => void; 
   const [sel, setSel] = useState<number>(() => 1);
   const [stickers, setStickers] = useState<StickerItem[]>([]);
   const [selSticker, setSelSticker] = useState<number | null>(null);
-  const [bg, setBg] = useState<BgId>('studio');
-  const [night, setNight] = useState(false);
+  const [look0] = useState(() => loadLook(safeStore(), BG_IDS));
+  const [bg, setBg] = useState<BgId>(look0.bg as BgId);
+  const [night, setNight] = useState(look0.night);
+  useEffect(() => saveLook(safeStore(), { bg, night }), [bg, night]);
   const [brush, setBrush] = useState(2);
   const [brushSize, setBrushSize] = useState(1);
   const [eraser, setEraser] = useState(false);

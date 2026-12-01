@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CHARACTERS, CHARACTERS_BY_ID } from '@/game/data/characters';
-import { ALBUM_KEY, ALBUM_MAX, PROMPT_COUNT, addToAlbum, loadAlbum, promptOfDay, removeFromAlbum, type AlbumShot } from './boothAlbum';
+import { ALBUM_KEY, ALBUM_MAX, LOOK_KEY, PROMPT_COUNT, addToAlbum, loadAlbum, loadLook, saveLook, promptOfDay, removeFromAlbum, type AlbumShot } from './boothAlbum';
 import { BG_IDS, STICKER_IDS, TEXT_STICKERS } from './boothArt';
 import {
   FACE_IDS,
@@ -207,4 +207,15 @@ test('a cape or tail crest stays with the body, a hat crest moves with the head,
   const tallest = Math.max(...gh.rig.parts.filter((p) => p.key !== 'aura' && p.key !== 'shadow').map((p) => p.y + p.h));
   assert.equal(g.height, tallest);
   assert.ok(g.headBox.y1 - g.headBox.y0 < 20, 'the head box is not stretched down by the cape');
+});
+
+test('the booth remembers its backdrop and mood, and ignores anything it does not know', () => {
+  const st = memoryStore();
+  assert.deepEqual(loadLook(st, BG_IDS), { bg: 'studio', night: false });
+  saveLook(st, { bg: 'neon', night: true });
+  assert.deepEqual(loadLook(st, BG_IDS), { bg: 'neon', night: true });
+  st.data.set(LOOK_KEY, JSON.stringify({ bg: 'not-a-backdrop', night: true }));
+  assert.deepEqual(loadLook(st, BG_IDS), { bg: 'studio', night: false });
+  st.data.set(LOOK_KEY, '{oops');
+  assert.deepEqual(loadLook(st, BG_IDS), { bg: 'studio', night: false });
 });
