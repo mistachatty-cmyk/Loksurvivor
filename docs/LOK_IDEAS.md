@@ -10,6 +10,7 @@ A living list of ways to mix up a run. Rules for every idea: procedural art only
 | 0.46.0 | Coin Mayhem bonus run | `docs/LOK_BOUNTIES.md` |
 | 0.47.0 | Lok Bots (Coin Pinata, Fuse, Zap, Sour Coin, Brew, Splash) | `docs/LOK_BOTS.md` |
 | 0.48.0 | Twists: Wanted elite, Gamble Gate, Rhythm Relay, Heist Bot | `docs/LOK_TWISTS.md` |
+| 0.49.0 | Twists: Cursed Chest, Trade Wagon, Gravity Flip, Echo Wave | `docs/LOK_TWISTS.md` |
 
 ## Backlog
 
@@ -18,15 +19,9 @@ A living list of ways to mix up a run. Rules for every idea: procedural art only
 - **Bubble Wrap**: a sheet of poppable bubbles dropped by a Lok Bot; tap-sweep to pop for small coins and a combo multiplier.
 - **Catch the Courier**: a bot sprints with a package; dash into it (not shoot) to knock the package loose.
 
-### Risk and reward
-- **Cursed Chest**: a big prize with a one-minute curse shown up front (slower, fewer gems, or glass cannon).
-- **Trade Wagon**: a friendly Lok Bot merchant; spend a little cred mid-run on a heal, a weapon level or a reroll.
-
 ### Environment twists
-- **Gravity Flip Pulse**: for 8s knockback and projectiles curve toward the center, so crowds clump for area damage.
 - **Low-Rez Glitch**: the screen drops to a chunky pixel look; enemies drop double xp (canvas scale, no shader).
 - **Coin Tide**: slow coin currents run across the floor; ride or drag them with the magnet.
-- **Echo Wave**: your last weapon hits repeat once a second later for 15s.
 
 ### Enemy-side surprises
 - **Mirror Match**: an enemy in your colors uses your weapon; defeat it to borrow that weapon for 20s.

@@ -1770,6 +1770,19 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Heist Bot: a fast Lok Bot with a bag of coins. Tap it a few times to knock the bag loose before it gets away.',
     ],
   },
+  {
+    version: '0.49.0',
+    date: '2026-12-02',
+    publishedAt: '2026-12-02T12:00:00Z',
+    kind: 'update',
+    title: 'More Twists',
+    body: [
+      'Cursed Chest: a purple chest shows its curse before you commit. Stand in it for a second to take the deal: a loot box and a shower of coins, but for 45 seconds you move slower, gems are worth half, or you take more damage.',
+      'Trade Wagon: a friendly wagon parks for a short while. Stand close and tap a button to spend cred on a heal, a free level-up or bonus experience.',
+      'Gravity Flip: for a few seconds enemies are pulled in toward one spot, so crowds clump up for your area attacks.',
+      'Echo Wave: for 15 seconds every hit you land comes back once, a second later, at half strength.',
+    ],
+  },
 ];
 
 export const CURRENT_VERSION = CHANGELOG[CHANGELOG.length - 1]!.version;

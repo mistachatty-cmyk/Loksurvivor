@@ -7,6 +7,8 @@
  */
 
 import { LOK_BOTS_BY_ID } from '@/game/data/lokBots';
+import { CURSES } from '@/game/data/twists';
+import { wagonButtons } from '@/game/engine/world';
 import { TWIST_BEAT_MS, TWIST_RELAY_HITS_NEEDED, TWIST_RELAY_WINDOW_MS } from '@/game/data/twists';
 import { shakeScale } from '@/anim/motion';
 import { ENEMY_QUIRKS_BY_ID } from '@/game/data/enemyQuirks';
@@ -5386,6 +5388,38 @@ function drawTwists(ctx: CanvasRenderingContext2D, w: World) {
     ctx.beginPath(); ctx.arc(t.relay.x, t.relay.y, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#e0f2fe'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
     ctx.fillText(`${t.relay.hits}/${TWIST_RELAY_HITS_NEEDED}`, t.relay.x, t.relay.y + 4);
+    ctx.restore();
+  }
+  if (t.chest) {
+    ctx.save();
+    ctx.strokeStyle = `rgba(168,85,247,${0.5 + 0.4 * Math.sin(w.now / 150) ** 2})`; ctx.fillStyle = 'rgba(168,85,247,0.12)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(t.chest.x, t.chest.y, 56, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#7c3aed'; ctx.fillRect(t.chest.x - 14, t.chest.y - 10, 28, 20);
+    ctx.fillStyle = '#facc15'; ctx.fillRect(t.chest.x - 3, t.chest.y - 3, 6, 8);
+    ctx.fillStyle = '#e9d5ff'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(`CURSED: ${CURSES[t.chest.curse].name}`, t.chest.x, t.chest.y - 66);
+    ctx.fillText(CURSES[t.chest.curse].text, t.chest.x, t.chest.y - 53);
+    ctx.restore();
+  }
+  if (t.wagon) {
+    ctx.save();
+    ctx.fillStyle = '#334155'; ctx.fillRect(t.wagon.x - 26, t.wagon.y - 18, 52, 30);
+    ctx.fillStyle = '#fde047'; ctx.fillRect(t.wagon.x - 26, t.wagon.y - 22, 52, 6);
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(t.wagon.x - 16, t.wagon.y + 14, 6, 0, Math.PI * 2); ctx.arc(t.wagon.x + 16, t.wagon.y + 14, 6, 0, Math.PI * 2); ctx.fill();
+    for (const b of wagonButtons(t.wagon)) {
+      const afford = w.cred >= b.cost;
+      ctx.fillStyle = afford ? 'rgba(250,204,21,0.9)' : 'rgba(71,85,105,0.85)';
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.fillStyle = afford ? '#1c1917' : '#cbd5e1'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(b.label, b.x + b.w / 2, b.y + 17);
+    }
+    ctx.restore();
+  }
+  if (t.gravity) {
+    const pulse = ((w.now / 600) % 1);
+    ctx.save();
+    ctx.strokeStyle = `rgba(129,140,248,${0.5 * (1 - pulse)})`; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(t.gravity.x, t.gravity.y, 300 * (1 - pulse) + 20, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
   }
   const wanted = t.wantedEnemy;

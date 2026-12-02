@@ -18,6 +18,7 @@ import type { DropStyle } from '@/game/data/dropPacks';
 import { getEnemy, ENEMIES, ENEMIES_BY_ID } from '@/game/data/enemies';
 import { CASCADE_STACK_PER_ENEMY, CASCADE_STACK_STEP, DAMAGE_TIERS, cascadeLifeMs, damageTier, type DamageNumberStyle } from '@/game/data/damageNumbers';
 import { AMBIENT_KINDS } from '@/game/data/ambient';
+import { CURSES, TWIST_CURSE_MS, TWIST_CURSE_PRIZE_COINS, TWIST_WAGON_MS, WAGON_OFFERS, TWIST_GRAVITY_MS, TWIST_ECHO_MS, TWIST_ECHO_DELAY_MS, TWIST_ECHO_MAX_PENDING, type CurseKind, type WagonOfferId } from '@/game/data/twists';
 import { TWIST_BEAT_MS, TWIST_RELAY_HITS_NEEDED, TWIST_RELAY_WINDOW_MS, TWIST_GAMBLE_HP_MULT, TWIST_GAMBLE_COIN_CAP, planTwists, type TwistPlan } from '@/game/data/twists';
 import { LOK_BOTS_BY_ID, LOK_BOT_RAIN_COINS, LOK_BOT_RAIN_GEMS, LOK_BOT_RUN_CHANCE, lokBotTapCoins, pickLokBot, type LokBotBuff, type LokBotDef } from '@/game/data/lokBots';
 import { DUNGEON_ERAS } from '@/game/data/dungeonEras';
@@ -532,6 +533,12 @@ export interface TwistState {
   gambleCoins: number;
   relay: { x: number; y: number; bornAt: number; expiresAt: number; hits: number; flashAt: number; flashGood: boolean } | null;
   relayBuffUntil: number;
+  chest: { x: number; y: number; bornAt: number; expiresAt: number; insideMs: number; curse: CurseKind } | null;
+  curse: { kind: CurseKind; until: number } | null;
+  wagon: { x: number; y: number; bornAt: number; expiresAt: number } | null;
+  gravity: { until: number; x: number; y: number } | null;
+  echoUntil: number;
+  echoes: Array<{ uid: number; at: number; amount: number; x: number; y: number }>;
 }
 
 export interface LokBotHazard {
@@ -1782,7 +1789,7 @@ export function createWorld(
   const rng = createRng(seed);
   // Lok Bots roll on their own stream, so whether one shows up never shifts any other roll for this seed.
   const twistRng = createRng(seed + 0x7a11);
-  const twistPlan = planTwists(twistRng, area.endless ? 180 : Math.min(area.durationSec, 300), (setup.wantedEnemyIds ?? []).length > 0 && !area.coinMayhem, !area.coinMayhem);
+  const twistPlan = planTwists(twistRng, area.endless ? 180 : Math.min(area.durationSec, 300), (setup.wantedEnemyIds ?? []).length > 0 && !area.coinMayhem, !area.coinMayhem && !area.id.startsWith('hunt-'));
   const lokBotRng = createRng(seed + 0xb07);
   const lokBotPlan: { atSec: number; defId: string } | null = !area.coinMayhem && lokBotRng() < LOK_BOT_RUN_CHANCE
     ? { atSec: 15 + lokBotRng() * Math.max(10, (area.endless ? 150 : Math.min(area.durationSec, 240) * 0.6)), defId: pickLokBot(lokBotRng).id }
@@ -1911,7 +1918,7 @@ export function createWorld(
     particles: [],
     followers: [],
     ambient: [],
-    twists: { rng: twistRng, plan: twistPlan, wantedIds: setup.wantedEnemyIds ?? [], wantedEnemy: null, gate: null, gambleUntil: 0, gambleCoins: 0, relay: null, relayBuffUntil: 0 },
+    twists: { rng: twistRng, plan: twistPlan, wantedIds: setup.wantedEnemyIds ?? [], wantedEnemy: null, gate: null, gambleUntil: 0, gambleCoins: 0, relay: null, relayBuffUntil: 0, chest: null, curse: null, wagon: null, gravity: null, echoUntil: 0, echoes: [] },
     lokBots: [],
     lokBotRng: lokBotRng,
     lokBotPlan: lokBotPlan,
@@ -3953,12 +3960,44 @@ export function tapRelay(w: World, worldX: number, worldY: number): boolean {
   return true;
 }
 
-/** Any tap-played moment: a Lok Bot or the Rhythm Relay. */
-export function tapWorldMoment(w: World, worldX: number, worldY: number): boolean {
-  return tapLokBot(w, worldX, worldY) || tapRelay(w, worldX, worldY);
+
+/** Wagon buttons sit in a row above the wagon: world-space rectangles for drawing and tapping. */
+export function wagonButtons(wagon: { x: number; y: number }): Array<{ id: WagonOfferId; x: number; y: number; w: number; h: number; label: string; cost: number }> {
+  return WAGON_OFFERS.map((o, i) => ({ id: o.id, label: o.label, cost: o.cost, x: wagon.x - 99 + i * 68, y: wagon.y - 64, w: 62, h: 26 }));
 }
 
-function updateTwists(w: World) {
+/** A tap on a Trade Wagon button; spends cred and never more than the player has. */
+export function tapWagon(w: World, worldX: number, worldY: number): boolean {
+  const wg = w.twists.wagon;
+  if (!wg || w.outcome !== 'running') return false;
+  for (const b of wagonButtons(wg)) {
+    if (worldX < b.x || worldX > b.x + b.w || worldY < b.y || worldY > b.y + b.h) continue;
+    if (dist2(wg.x, wg.y, w.player.x, w.player.y) > 140 * 140) {
+      w.popups.push({ x: wg.x, y: wg.y - 80, text: 'step closer', color: '#94a3b8', bornAt: w.now, vy: 28 });
+      return true;
+    }
+    if (w.cred < b.cost) {
+      w.popups.push({ x: wg.x, y: wg.y - 80, text: 'not enough cred', color: '#f87171', bornAt: w.now, vy: 28 });
+      return true;
+    }
+    w.cred -= b.cost;
+    if (b.id === 'heal') w.player.hp = clamp(w.player.hp + w.player.maxHp * 0.4, 0, w.player.maxHp);
+    else if (b.id === 'level') w.pendingLevelUps += 1;
+    else gainXp(w, w.xpToNext * 0.25);
+    w.popups.push({ x: wg.x, y: wg.y - 80, text: `${b.label.split(' ')[0]}!`, color: '#fde047', bornAt: w.now, vy: 36 });
+    spawnParticles(w, wg.x, wg.y - 20, '#fde047', 8, 90);
+    pushSfx(w, 'pickupCred');
+    return true;
+  }
+  return false;
+}
+
+/** Any tap-played moment: a Lok Bot or the Rhythm Relay. */
+export function tapWorldMoment(w: World, worldX: number, worldY: number): boolean {
+  return tapWagon(w, worldX, worldY) || tapLokBot(w, worldX, worldY) || tapRelay(w, worldX, worldY);
+}
+
+function updateTwists(w: World, dt: number) {
   if (w.outcome !== 'running') return;
   const t = w.twists;
   const sec = w.now / 1000;
@@ -4009,6 +4048,72 @@ function updateTwists(w: World) {
     pushAlert(w, 'RHYTHM RELAY: TAP THE RING ON THE BEAT');
   }
   if (t.relay && w.now >= t.relay.expiresAt) t.relay = null;
+
+  // Cursed Chest: the curse is shown up front; standing in the ring for a second takes the deal.
+  if (plan.curseAtSec !== null && sec >= plan.curseAtSec && !t.chest) {
+    plan.curseAtSec = null;
+    const kinds = Object.keys(CURSES) as CurseKind[];
+    const at = twistSpot(w, 280);
+    t.chest = { ...at, bornAt: w.now, expiresAt: w.now + 20000, insideMs: 0, curse: kinds[Math.floor(t.rng() * kinds.length)]! };
+    pushAlert(w, `CURSED CHEST: ${CURSES[t.chest.curse].name.toUpperCase()}, ${CURSES[t.chest.curse].text.toUpperCase()}`);
+  }
+  if (t.chest) {
+    if (w.now >= t.chest.expiresAt) t.chest = null;
+    else if (dist2(t.chest.x, t.chest.y, w.player.x, w.player.y) < 56 * 56) {
+      t.chest.insideMs += dt * 1000;
+      if (t.chest.insideMs >= 1000) {
+        t.curse = { kind: t.chest.curse, until: w.now + TWIST_CURSE_MS };
+        w.pickups.push({ uid: uid(w), kind: 'loot-box', x: t.chest.x, y: t.chest.y, vx: 0, vy: 0, value: 1, bornAt: w.now });
+        for (let i = 0; i < TWIST_CURSE_PRIZE_COINS; i += 1) pushBotCoin(w, t.chest.x, t.chest.y - 8, 'cred', 1, 320);
+        spawnParticles(w, t.chest.x, t.chest.y, '#a855f7', 22, 200);
+        pushAlert(w, `CURSED: ${CURSES[t.chest.curse].name.toUpperCase()}`);
+        t.chest = null;
+      }
+    } else t.chest.insideMs = Math.max(0, t.chest.insideMs - dt * 500);
+  }
+  if (t.curse && w.now >= t.curse.until) t.curse = null;
+
+  // Trade Wagon: a friendly merchant parks for a while; tap its buttons while you stand close.
+  if (plan.wagonAtSec !== null && sec >= plan.wagonAtSec && !t.wagon) {
+    plan.wagonAtSec = null;
+    const at = twistSpot(w, 230);
+    t.wagon = { ...at, bornAt: w.now, expiresAt: w.now + TWIST_WAGON_MS };
+    pushAlert(w, 'TRADE WAGON: SPEND CRED ON A HEAL, A LEVEL OR GEMS');
+  }
+  if (t.wagon && w.now >= t.wagon.expiresAt) t.wagon = null;
+
+  // Gravity Flip Pulse: enemies drift toward where you stood, so crowds clump.
+  if (plan.gravityAtSec !== null && sec >= plan.gravityAtSec && !t.gravity) {
+    plan.gravityAtSec = null;
+    t.gravity = { until: w.now + TWIST_GRAVITY_MS, x: w.player.x, y: w.player.y };
+    pushAlert(w, 'GRAVITY FLIP: THEY ARE BEING PULLED IN');
+  }
+  if (t.gravity) {
+    if (w.now >= t.gravity.until) t.gravity = null;
+    else {
+      for (const e of w.enemies) {
+        if (e.dying || e.def.family === 'Boss') continue;
+        const dx = t.gravity.x - e.x; const dy = t.gravity.y - e.y;
+        const len = Math.hypot(dx, dy) || 1;
+        e.kx += (dx / len) * 260 * dt;
+        e.ky += (dy / len) * 260 * dt;
+      }
+    }
+  }
+
+  // Echo Wave: its window opens, and queued hits come back.
+  if (plan.echoAtSec !== null && sec >= plan.echoAtSec && w.now >= t.echoUntil) {
+    plan.echoAtSec = null;
+    t.echoUntil = w.now + TWIST_ECHO_MS;
+    pushAlert(w, 'ECHO WAVE: YOUR HITS COME BACK');
+  }
+  for (let i = t.echoes.length - 1; i >= 0; i -= 1) {
+    const ech = t.echoes[i]!;
+    if (w.now < ech.at) continue;
+    t.echoes.splice(i, 1);
+    const enemy = w.enemiesByUid.get(ech.uid);
+    if (enemy && !enemy.dying && enemy.hp > 0) damageEnemy(w, enemy, ech.amount, 0, ech.x, ech.y, undefined, 1);
+  }
 }
 
 // ---- Lok Bots ----------------------------------------------------------------------------------------------------------
@@ -4308,6 +4413,10 @@ export function damageEnemy(
   // Zero Day: frozen "stone" enemies are untargetable by normal damage --
   // they're resolved directly via killEnemy() when thrown, not damageEnemy().
   if (w.now < enemy.frozenUntil) return;
+  // Echo Wave: each hit comes back once, a second later, at half strength (never an echo of an echo).
+  if (burstDepth === 0 && amount > 0 && w.now < w.twists.echoUntil && w.twists.echoes.length < TWIST_ECHO_MAX_PENDING) {
+    w.twists.echoes.push({ uid: enemy.uid, at: w.now + TWIST_ECHO_DELAY_MS, amount: amount * 0.5, x: fromX, y: fromY });
+  }
   const sourceWeaponId = weaponId ?? w.currentWeaponDamageId;
   if (statusEffectId) applyStatusEffect(w, enemy, statusEffectId, sourceWeaponId);
 
@@ -5210,7 +5319,7 @@ function damagePlayer(
   }
 
   if (source === 'contact') triggerBellShock(w);
-  const reduced = amount * (1 - clamp(w.stats.armor, 0, 0.6));
+  const reduced = amount * (1 - clamp(w.stats.armor, 0, 0.6)) * (w.twists.curse?.kind === 'glass' && w.now < w.twists.curse.until ? 1.3 : 1);
   p.hp -= reduced;
   if (w.character.id === 'llama-mama' && p.hp > 0 && p.hp / p.maxHp <= 0.24 && !w.llamaMamaEnraged) {
     w.llamaMamaEnraged = true;
@@ -6905,7 +7014,7 @@ function applyEffect(w: World, effect: UpgradeDef['effects'][number]) {
 }
 
 function gainXp(w: World, amount: number) {
-  w.xp += amount * w.xpMult;
+  w.xp += amount * w.xpMult * (w.twists.curse?.kind === 'thin' && w.now < w.twists.curse.until ? 0.5 : 1);
   while (w.xp >= w.xpToNext) {
     w.xp -= w.xpToNext;
     w.level += 1;
@@ -8055,7 +8164,7 @@ function updatePlayer(w: World, dt: number, moveX: number, moveY: number) {
     if (w.enemyQuirks.taken.has('adrenaline') && (w.now / 1000) % 5 < 1) quirkSpeed *= 2.4;
     if (w.enemyQuirks.taken.has('regenerating') && p.hp > 0 && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.015 * dt);
   }
-  const speed = (w.stats.speed + rumorSpeed) * speedMult(w) * fluidSpeedMultiplierAt(w, p.x, p.y) * coneSlow * pollenSpeed * quirkSpeed * relayStormSlow(w);
+  const speed = (w.stats.speed + rumorSpeed) * speedMult(w) * fluidSpeedMultiplierAt(w, p.x, p.y) * coneSlow * pollenSpeed * quirkSpeed * relayStormSlow(w) * (w.twists.curse?.kind === 'slow' && w.now < w.twists.curse.until ? 0.85 : 1);
   const len = Math.hypot(moveX, moveY);
   const nx = len > 1 ? moveX / len : moveX;
   const ny = len > 1 ? moveY / len : moveY;
@@ -13090,7 +13199,7 @@ export function stepWorld(w: World, dtSeconds: number, input: StepInput) {
   updatePlayerConeEffects(w);
   updateAmbient(w, dt);
   updateLokBots(w, dt);
-  updateTwists(w);
+  updateTwists(w, dt);
   updateLokPets(w, dt);
   updateFollowers(w, dt);
   updateStormCloud(w, dt);

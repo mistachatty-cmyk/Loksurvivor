@@ -686,7 +686,7 @@ export function RunScreen({
     }
 
     // Lok Bots are played by tapping them; a tap that lands on one is used up (it does not steer or shoot).
-    if (canvas && world && (world.lokBots.length > 0 || world.twists.relay)) {
+    if (canvas && world && (world.lokBots.length > 0 || world.twists.relay || world.twists.wagon)) {
       const rect = canvas.getBoundingClientRect();
       const width = Math.max(1, rect.width);
       const zoom = width / targetViewForWidth(width);
