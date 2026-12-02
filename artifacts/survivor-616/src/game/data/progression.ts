@@ -465,6 +465,20 @@ export const HUB_ROOMS: HubRoomDef[] = [
     features: ['weapon-bans'],
   },
   {
+    id: 'jukebox-room',
+    kind: 'travel',
+    name: 'Jukebox Room',
+    subtitle: 'Neon Arcade, back wall',
+    description:
+      'A dark room behind the cabinets where the arcade’s old jukebox finally has somewhere to play. Pick a disc, sit back, and let the room follow the music.',
+    backdrop: 'art/street.jpeg',
+    biome: 'archive',
+    // Placeholder name. Opens by beating Neon Arcade and picking up the Arcade
+    // Box (see metaStore). Selecting it launches the room through App routing.
+    unlock: { kind: 'discovery', discoveryId: 'arcade-box' },
+    features: ['jukebox'],
+  },
+  {
     id: 'the-back-room',
     kind: 'hideout',
     name: 'The Back Room',
@@ -557,6 +571,10 @@ export const DISCOVERIES: DiscoveryDef[] = [
   { id: 'arcade-high-score', name: 'The High Score', blurb: 'A cabinet screen still glowing under the dust, top of the board initials burned into the phosphor.' },
   { id: 'overflow-manual', name: 'The Overflow Manual', blurb: 'A laminated repair binder for machines that were never supposed to need repairing this often.' },
   { id: 'null-sector-log', name: 'The Null Sector Log', blurb: 'A maintenance log with no author field. Every entry ends the same way: "still running."' },
+  { id: 'abyssal-metro-ledger', name: 'The Metro Ledger', blurb: 'A conductor\'s ledger from the lost rail junction. Every departure is logged. None of them arrive.' },
+  { id: 'null-monolith-core', name: 'The Monolith Core', blurb: 'The darkest rack in the expanse, still warm, still counting something it was never asked to count.' },
+  { id: 'obsidian-quarry-stamp', name: 'The Quarry Stamp', blurb: 'A foreman\'s stamp pressed into black glass deep under the catacombs. The date on it is tomorrow.' },
+  { id: 'blackout-overpass-tag', name: 'The Overpass Tag', blurb: 'Painted across the skyway in the dark: a single arrow, pointing off the edge of the city.' },
   { id: 'lev-core-archive', name: 'The Lev Core Archive', blurb: 'A cracked data slate salvaged from the singularity generator, still cycling schematics for a spire that was never finished.' },
   { id: 'bubble-wash-cleanse', name: 'The Bubble Wash Cleanse', blurb: 'A siren-triggered wall of suds that scours the whole basin clean twice a shift, whether or not anyone is still standing in it.' },
   { id: 'digital-soul-core', name: 'The Digital Soul Core', blurb: "A crystallized fragment of every human essence The Director's foundry has compiled so far. It hums when it recognizes a name." },
@@ -564,6 +582,7 @@ export const DISCOVERIES: DiscoveryDef[] = [
   { id: 'floodline-breach-log', name: 'Floodline Exchange Ledger', blurb: 'A transit ledger that kept printing 616 after the roots reached the platforms.' },
   { id: 'gen-fitting-floor-log', name: 'Fitting Floor Swatch Book', blurb: 'A swatch book of palettes, skins and hats that kept adding pages while the floor was being repainted around it.' },
   { id: 'glassroot-annex-log', name: 'Glassroot Field Note', blurb: 'A field note mapping false trees around the buried shrine.' },
+  { id: 'arcade-box', name: 'The Arcade Box', blurb: 'A hum-warm crate from the Neon Arcade floor, full of old discs. Someone should hear them.' },
   { id: 'breach-616-plate', name: 'The 616 Plate', blurb: 'A fractured station plate found under the Floodline relays. Its rain-worn number follows you home.' },
   { id: 'transit-coil-found', name: 'The Transit Coil', blurb: 'An intact rail coil that powers the Catenary Harpoon.' },
   { id: 'grpd-station-found', name: 'GRPD Station — Division St.', blurb: 'A precinct nobody decommissioned on paper. The lights are still department-metered.' },

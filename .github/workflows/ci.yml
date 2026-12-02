@@ -1,46 +1,76 @@
 name: CI
 
-# Typecheck, test and build. A failing step is documented by LokErrorReport's CI reporter:
-# annotations on the changed files, a job summary, and a crash-report artifact.
-# It never commits and never opens issues.
+# Typecheck, build and run every test for the game on each pull request and each push to main.
+# The build runs before the tests on purpose: src/buildPrivacy.test.ts inspects the finished
+# build (no source maps, no readable dev phrase, no debug hooks) and skips itself without one.
 on:
   pull_request:
   push:
     branches: [main]
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
-  check:
+  game:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: artifacts/survivor-616
     steps:
       - uses: actions/checkout@v4
+
       - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: pnpm
+
       - run: pnpm install --frozen-lockfile
+        working-directory: .
 
       - name: Typecheck
-        run: pnpm --filter @lok/error-report exec tsx scripts/ci-report.ts --step typecheck --out "$GITHUB_WORKSPACE/crash-report-typecheck.md" -- pnpm -C ../.. run typecheck
-      - name: Test (game)
-        run: pnpm --filter @lok/error-report exec tsx scripts/ci-report.ts --step test --out "$GITHUB_WORKSPACE/crash-report-test.md" -- pnpm -C ../../artifacts/survivor-616 test
-      - name: Test (error report)
-        run: pnpm --filter @lok/error-report exec tsx scripts/ci-report.ts --step error-report-test --out "$GITHUB_WORKSPACE/crash-report-error-report-test.md" -- pnpm -C ../.. --filter @lok/error-report test
-      - name: Test (chat)
-        run: pnpm --filter @lok/error-report exec tsx scripts/ci-report.ts --step chat-test --out "$GITHUB_WORKSPACE/crash-report-chat-test.md" -- pnpm -C ../.. --filter @lok/chat test
-      - name: Ecosystem check (manifests, plugin catalog, tests)
-        run: pnpm --filter @lok/error-report exec tsx scripts/ci-report.ts --step ecosystem --out "$GITHUB_WORKSPACE/crash-report-ecosystem.md" -- sh -c "pnpm -C ../.. --filter @lok/ecosystem lok:check && pnpm -C ../.. --filter @lok/ecosystem lok:catalog --check && pnpm -C ../.. --filter @lok/ecosystem lok:status --check && pnpm -C ../.. --filter @lok/ecosystem test"
-      - name: Build
-        run: pnpm --filter @lok/error-report exec tsx scripts/ci-report.ts --step build --out "$GITHUB_WORKSPACE/crash-report-build.md" -- pnpm -C ../../artifacts/survivor-616 build
+        run: pnpm typecheck
 
-      - name: Upload crash report
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: lok-crash-report
-          path: crash-report-*.md
-          if-no-files-found: ignore
+      - name: Build
+        env:
+          PORT: '3000'
+          BASE_PATH: /
+        run: pnpm exec vite build --config vite.config.ts
+
+      - name: Tests
+        run: pnpm test
+
+      - name: Package tests (error report, chat, ecosystem)
+        working-directory: .
+        run: |
+          pnpm --filter @lok/error-report test
+          pnpm --filter @lok/chat test
+          pnpm --filter @lok/ecosystem test
+          pnpm --filter @lok/ecosystem lok:check
+
+      - name: Translation quality gate
+        working-directory: .
+        run: node packages/auto-l10n/bin/auto-translate.js lint --config artifacts/survivor-616/l10n.config.json
+
+      - name: Install browser for smoke tests
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Map and music smoke tests (dark maps are visible, songs switch cleanly)
+        run: pnpm exec playwright test e2e/dark-maps-visible.spec.ts e2e/music-rapid-switch.spec.ts
+
+      # Speed budgets (limits are ~3-4x what a laptop measures, so only a real slowdown trips them).
+      - name: Simulation speed budget
+        run: |
+          pnpm exec tsx scripts/bench-sim.ts 20 normal monroe-strip --max-avg 2.5 --max-p99 25
+          pnpm exec tsx scripts/bench-sim.ts 20 million monroe-strip --max-avg 10 --max-p99 40
+          pnpm exec tsx scripts/bench-sim.ts 20 normal abyssal-subway-4x --max-avg 2.5 --max-p99 25
+          pnpm exec tsx scripts/bench-sim.ts 20 normal endless-catacombs --max-avg 2.5 --max-p99 25

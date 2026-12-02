@@ -1,3 +1,5 @@
+import { overlayContainer } from './ViewportOverlay';
+import { useT } from '@/lib/i18n';
 /**
  * The Operator Forge: a hidden, optional screen for designing and generating
  * brand-new operators. It never edits an authored operator; everything made
@@ -381,17 +383,17 @@ export function OperatorForgePanel({ onClose }: OperatorForgePanelProps) {
       <div className="mx-auto max-w-6xl px-4 pb-24 pt-5 sm:px-6">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.25em] text-primary">End game workshop</p>
+            <p className="text-xs font-bold uppercase tracking-[0.25em] text-primary">{t('forge.endGameWorkshop')}</p>
             <h1 className="mt-1 text-2xl font-black uppercase">{tab === 'studio' ? 'Character Studio' : 'Operator Forge'}</h1>
-            {tab === 'studio' ? <p className="mt-1 text-sm text-muted-foreground">Create, animate, and share a character of your own.</p> : <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+            {tab === 'studio' ? <p className="mt-1 text-sm text-muted-foreground">{t('forge.createAnimateAndShareA')}</p> : <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
               Design new operators from scratch or generate them. Forged operators are extra roster entries: your existing
               operators are never changed. Each one borrows the stats, weapon and ultimate of a kit you have already unlocked.
             </p>}
           </div>
           <div className="flex flex-wrap justify-end gap-2">
-            {tab !== 'studio' && <button type="button" onClick={undo} disabled={past.length === 0} className={BUTTON} data-testid="button-forge-undo">Undo</button>}
-            {tab !== 'studio' && <button type="button" onClick={redo} disabled={future.length === 0} className={BUTTON} data-testid="button-forge-redo">Redo</button>}
-            <button type="button" onClick={close} className={BUTTON} data-testid="button-forge-close">Close</button>
+            {tab !== 'studio' && <button type="button" onClick={undo} disabled={past.length === 0} className={BUTTON} data-testid="button-forge-undo">{t('forge.undo')}</button>}
+            {tab !== 'studio' && <button type="button" onClick={redo} disabled={future.length === 0} className={BUTTON} data-testid="button-forge-redo">{t('forge.redo')}</button>}
+            <button type="button" onClick={close} className={BUTTON} data-testid="button-forge-close">{t('forge.close')}</button>
           </div>
         </div>
 
@@ -399,7 +401,7 @@ export function OperatorForgePanel({ onClose }: OperatorForgePanelProps) {
           <div className="mt-4 flex flex-wrap items-center gap-3 border border-primary/50 bg-primary/10 px-4 py-3 text-sm" role="status" data-testid="text-forge-message">
             <span className="min-w-0 flex-1">{message}</span>
             {/reload/i.test(message) ? (
-              <button type="button" onClick={() => window.location.reload()} className={PRIMARY} data-testid="button-forge-reload">Reload now</button>
+              <button type="button" onClick={() => window.location.reload()} className={PRIMARY} data-testid="button-forge-reload">{t('forge.reloadNow')}</button>
             ) : null}
           </div>
         ) : null}
@@ -432,7 +434,7 @@ export function OperatorForgePanel({ onClose }: OperatorForgePanelProps) {
         <div className="sticky top-0 z-20 mt-4 flex items-center gap-3 border border-primary/40 bg-card p-2 shadow-lg lg:hidden" data-testid="forge-mobile-preview">
           <RigPortrait rig={rig} palette={design.palette} anim={anim} size={88} animated={false} />
           <div className="min-w-0 flex-1"><p className="truncate text-sm font-black uppercase">{identity.name || 'New operator'}</p><p className="text-xs text-muted-foreground">{species.label} · {dirty ? 'Unsaved changes' : editingId ? 'Saved' : 'New design'}</p></div>
-          <button type="button" className={PRIMARY} onClick={() => save(false)} disabled={!kit}>Save</button>
+          <button type="button" className={PRIMARY} onClick={() => save(false)} disabled={!kit}>{t('forge.save')}</button>
         </div>
         <div className="mt-5 grid gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
           {/* Preview and identity */}
@@ -462,15 +464,15 @@ export function OperatorForgePanel({ onClose }: OperatorForgePanelProps) {
 
             <section className="space-y-3 border border-border bg-card p-4">
               <label className="block">
-                <span className={LABEL}>Name</span>
+                <span className={LABEL}>{t('forge.name')}</span>
                 <input className={FIELD} value={identity.name} maxLength={40} onChange={(e) => { setIdentity({ ...identity, name: e.target.value }); setDirty(true); }} data-testid="input-forge-name" />
               </label>
               <label className="block">
-                <span className={LABEL}>Handle</span>
+                <span className={LABEL}>{t('forge.handle')}</span>
                 <input className={FIELD} value={identity.handle} maxLength={32} onChange={(e) => { setIdentity({ ...identity, handle: e.target.value }); setDirty(true); }} data-testid="input-forge-handle" />
               </label>
               <label className="block">
-                <span className={LABEL}>Tagline</span>
+                <span className={LABEL}>{t('forge.tagline')}</span>
                 <input className={FIELD} value={identity.tagline} maxLength={120} onChange={(e) => { setIdentity({ ...identity, tagline: e.target.value }); setDirty(true); }} />
               </label>
               <label className="block">
@@ -506,61 +508,61 @@ export function OperatorForgePanel({ onClose }: OperatorForgePanelProps) {
                   {editingId ? 'Save changes' : 'Save operator'}
                 </button>
                 {editingId ? (
-                  <button type="button" className={BUTTON} onClick={() => save(true)} data-testid="button-forge-save-new">Save as new</button>
+                  <button type="button" className={BUTTON} onClick={() => save(true)} data-testid="button-forge-save-new">{t('forge.saveAsNew')}</button>
                 ) : null}
-                {editingId && dirty ? <button type="button" className={BUTTON} onClick={revertEditing}>Revert to saved</button> : null}
+                {editingId && dirty ? <button type="button" className={BUTTON} onClick={revertEditing}>{t('forge.revertToSaved')}</button> : null}
               </div>
-              {dirty ? <p className="text-xs text-amber-200/80">Unsaved changes.</p> : null}
+              {dirty ? <p className="text-xs text-amber-200/80">{t('forge.unsavedChanges')}</p> : null}
             </section>
           </div>
 
           {/* Controls */}
           <div className="space-y-5">
-            <nav className="flex flex-wrap gap-2 border border-border bg-card p-3" aria-label="Forge sections">
+            <nav className="flex flex-wrap gap-2 border border-border bg-card p-3" aria-label={t('forge.forgeSections')}>
               {[['forge-generate', 'Generate'], ['forge-body', 'Body'], ['forge-palette', 'Palette'], ...FORGE_GROUPS.map((group) => [`forge-${group.toLowerCase().replace(/\s+/g, '-')}`, group]), ['forge-saved', 'Saved operators']].map(([id, label]) => (
                 <a key={id} href={`#${id}`} className="inline-flex min-h-10 items-center border border-border px-3 text-xs font-bold uppercase text-white hover:border-primary">{label}</a>
               ))}
             </nav>
             <section id="forge-generate" className="scroll-mt-36 border border-border bg-card p-4" data-testid="section-forge-generate">
-              <h2 className="text-sm font-black uppercase tracking-wide">Generate</h2>
+              <h2 className="text-sm font-black uppercase tracking-wide">{t('forge.generate')}</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 Every seed makes the same operator every time, so a seed is a shareable recipe.
               </p>
-              <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Quick start designs">
+              <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t('forge.quickStartDesigns')}>
                 {([['street', 'Street'], ['tech', 'Tech'], ['mystic', 'Mystic'], ['wild', 'Wild']] as const).map(([flavor, label]) => (
                   <button key={flavor} type="button" className={BUTTON} onClick={() => loadSeed(freshSeed(), flavor)}>Start {label}</button>
                 ))}
               </div>
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
                 <label className="block">
-                  <span className={LABEL}>Species</span>
+                  <span className={LABEL}>{t('forge.species')}</span>
                   <select className={FIELD} value={genSpecies} onChange={(e) => setGenSpecies(e.target.value)} data-testid="select-forge-species">
                     <option value="">Any</option>
-                    <optgroup label="Species">
+                    <optgroup label={t('forge.species')}>
                       {CORE_SPECIES.map((s) => (<option key={s.id} value={s.id}>{s.label}</option>))}
                     </optgroup>
                     {factionRaces ? (
-                      <optgroup label="Faction races">
+                      <optgroup label={t('forge.factionRaces')}>
                         {FACTION_SPECIES.map((s) => (<option key={s.id} value={s.id}>{s.label}</option>))}
                       </optgroup>
                     ) : null}
                   </select>
                 </label>
                 <label className="block">
-                  <span className={LABEL}>Style</span>
+                  <span className={LABEL}>{t('forge.style')}</span>
                   <select className={FIELD} value={genFlavor} onChange={(e) => setGenFlavor(e.target.value)} data-testid="select-forge-flavor">
                     <option value="">Any</option>
                     {OPERATOR_FLAVORS_LIST.map((f) => (<option key={f} value={f}>{featureLabel(f)}</option>))}
                   </select>
                 </label>
                 <label className="block">
-                  <span className={LABEL}>Seed</span>
+                  <span className={LABEL}>{t('forge.seed')}</span>
                   <input className={FIELD} value={seed} onChange={(e) => setSeed(e.target.value)} data-testid="input-forge-seed" />
                 </label>
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" className={PRIMARY} onClick={() => loadSeed(freshSeed())} data-testid="button-forge-surprise">Surprise me</button>
-                <button type="button" className={BUTTON} onClick={() => loadSeed(seed.trim() || freshSeed())} data-testid="button-forge-from-seed">Generate from seed</button>
+                <button type="button" className={PRIMARY} onClick={() => loadSeed(freshSeed())} data-testid="button-forge-surprise">{t('forge.surpriseMe')}</button>
+                <button type="button" className={BUTTON} onClick={() => loadSeed(seed.trim() || freshSeed())} data-testid="button-forge-from-seed">{t('forge.generateFromSeed')}</button>
                 <button type="button" className={BUTTON} onClick={() => forgeBatch(freeSlots)} disabled={kits.length === 0 || freeSlots === 0} data-testid="button-forge-batch">{freeSlots === 0 ? 'No free slots' : `Fill ${freeSlots} free slot${freeSlots === 1 ? '' : 's'} randomly`}</button>
               </div>
             </section>
@@ -589,8 +591,8 @@ export function OperatorForgePanel({ onClose }: OperatorForgePanelProps) {
 
             <section id="forge-body" className="scroll-mt-36 border border-border bg-card p-4" data-testid="section-forge-body">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-black uppercase tracking-wide">Body</h2>
-                <div className="flex flex-wrap gap-2"><button type="button" className={BUTTON} onClick={() => resetSection('body')}>Reset body</button><button type="button" className={BUTTON} onClick={() => reroll('body')}>Roll body</button></div>
+                <h2 className="text-sm font-black uppercase tracking-wide">{t('forge.body')}</h2>
+                <div className="flex flex-wrap gap-2"><button type="button" className={BUTTON} onClick={() => resetSection('body')}>{t('forge.resetBody')}</button><button type="button" className={BUTTON} onClick={() => reroll('body')}>{t('forge.rollBody')}</button></div>
               </div>
               <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
                 {BODY_BUILDS.map((b) => (
@@ -620,16 +622,16 @@ export function OperatorForgePanel({ onClose }: OperatorForgePanelProps) {
 
             <section id="forge-palette" className="scroll-mt-36 border border-border bg-card p-4" data-testid="section-forge-palette">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-black uppercase tracking-wide">Palette</h2>
+                <h2 className="text-sm font-black uppercase tracking-wide">{t('forge.palette')}</h2>
                 <div className="flex gap-2">
-                  <button type="button" className={BUTTON} onClick={() => resetSection('palette')}>Reset palette</button>
-                  <button type="button" className={BUTTON} onClick={() => reroll('palette')} data-testid="button-forge-roll-palette">Roll palette</button>
-                  <button type="button" className={BUTTON} onClick={() => reroll('colors')} data-testid="button-forge-roll-colors">Reshuffle item colors</button>
+                  <button type="button" className={BUTTON} onClick={() => resetSection('palette')}>{t('forge.resetPalette')}</button>
+                  <button type="button" className={BUTTON} onClick={() => reroll('palette')} data-testid="button-forge-roll-palette">{t('forge.rollPalette')}</button>
+                  <button type="button" className={BUTTON} onClick={() => reroll('colors')} data-testid="button-forge-roll-colors">{t('forge.reshuffleItemColors')}</button>
                 </div>
               </div>
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
                 <label className="block">
-                  <span className={LABEL}>Scheme</span>
+                  <span className={LABEL}>{t('forge.scheme')}</span>
                   <select className={FIELD} value={design.paletteSpec.scheme} onChange={(e) => setSpec({ scheme: e.target.value as PaletteSpec['scheme'] })} data-testid="select-forge-scheme">
                     {PALETTE_SCHEMES.map((s) => (<option key={s} value={s}>{featureLabel(s)}</option>))}
                   </select>
@@ -639,12 +641,12 @@ export function OperatorForgePanel({ onClose }: OperatorForgePanelProps) {
                   <input type="range" className="w-full" min={0} max={359} value={design.paletteSpec.hue} onChange={(e) => setSpec({ hue: Number(e.target.value) })} data-testid="range-forge-hue" />
                 </label>
                 <label className="block">
-                  <span className={LABEL}>Lightness</span>
+                  <span className={LABEL}>{t('forge.lightness')}</span>
                   <input type="range" className="w-full" min={0} max={100} value={Math.round(design.paletteSpec.shade * 100)} onChange={(e) => setSpec({ shade: Number(e.target.value) / 100 })} />
                 </label>
               </div>
               <div className="mt-3">
-                <span className={LABEL}>Skin tone</span>
+                <span className={LABEL}>{t('forge.skinTone')}</span>
                 <div className="mt-1 flex flex-wrap gap-1.5" data-testid="forge-skin-tones">
                   {SKIN_TONES.map((tone) => (
                     <button
@@ -673,7 +675,7 @@ export function OperatorForgePanel({ onClose }: OperatorForgePanelProps) {
 
             {design.style === 'classic' ? null : FORGE_GROUPS.map((group) => (
               <section key={group} id={`forge-${group.toLowerCase().replace(/\s+/g, '-')}`} className="scroll-mt-36 border border-border bg-card p-4" data-testid={`section-forge-${group.toLowerCase()}`}>
-                <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-black uppercase tracking-wide">{group}</h2><button type="button" className={BUTTON} onClick={() => resetSection(group)}>Reset section</button></div>
+                <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-black uppercase tracking-wide">{group}</h2><button type="button" className={BUTTON} onClick={() => resetSection(group)}>{t('forge.resetSection')}</button></div>
                 <div className="mt-3 space-y-2">
                   {FORGE_CATEGORIES.filter((c) => c.group === group).map((cat) => (
                     <div key={cat.field} className="grid grid-cols-[1fr_auto] items-end gap-2 sm:grid-cols-[130px_1fr_130px_auto]">
@@ -699,7 +701,7 @@ export function OperatorForgePanel({ onClose }: OperatorForgePanelProps) {
                           {PALETTE_KEYS.map((key) => (<option key={key} value={key}>{key === 'accentBright' ? 'bright accent' : key === 'bodyDark' ? 'dark body' : key}</option>))}
                         </select>
                       </div>
-                      <button type="button" className={BUTTON} onClick={() => reroll(cat.field)} aria-label={`Roll ${cat.label}`} data-testid={`button-forge-roll-${cat.field}`}>Roll</button>
+                      <button type="button" className={BUTTON} onClick={() => reroll(cat.field)} aria-label={`Roll ${cat.label}`} data-testid={`button-forge-roll-${cat.field}`}>{t('forge.roll')}</button>
                     </div>
                   ))}
                 </div>
@@ -734,7 +736,7 @@ export function OperatorForgePanel({ onClose }: OperatorForgePanelProps) {
                       return (
                         <li key={slot.id} className="border border-dashed border-amber-300/50 bg-amber-300/5 p-3" data-testid={`slot-empty-${slot.id}`}>
                           <p className="text-sm font-black uppercase">{slot.label} <span className="font-mono text-[10px] tracking-widest text-amber-200">empty</span></p>
-                          <p className="text-xs text-muted-foreground">Save the operator in the preview to fill this slot.</p>
+                          <p className="text-xs text-muted-foreground">{t('forge.saveTheOperatorInThe')}</p>
                         </li>
                       );
                     }
@@ -747,10 +749,10 @@ export function OperatorForgePanel({ onClose }: OperatorForgePanelProps) {
                           <p className="truncate text-xs text-muted-foreground">{op.handle} - kit: {CHARACTERS_BY_ID[op.kitId]?.name ?? 'missing'}</p>
                           <div className="mt-2 flex flex-wrap gap-1.5">
                             <Switch on={isCustomActive('operators', op.id)} label={`Use ${op.name} in runs`} onClick={() => { setCustomActive('operators', op.id, !isCustomActive('operators', op.id)); refreshSaved(); }} testId={`switch-operator-${op.id}`} />
-                            <button type="button" className={BUTTON} onClick={() => edit(op)}>Edit</button>
-                            <button type="button" className={BUTTON} onClick={() => duplicate(op)}>Duplicate</button>
-                            <button type="button" className={BUTTON} onClick={() => void copyCode(op)}>Copy code</button>
-                            <button type="button" className={BUTTON} onClick={() => remove(op)}>Delete</button>
+                            <button type="button" className={BUTTON} onClick={() => edit(op)}>{t('forge.variants.edit')}</button>
+                            <button type="button" className={BUTTON} onClick={() => duplicate(op)}>{t('forge.duplicate')}</button>
+                            <button type="button" className={BUTTON} onClick={() => void copyCode(op)}>{t('forge.copyCode')}</button>
+                            <button type="button" className={BUTTON} onClick={() => remove(op)}>{t('forge.delete')}</button>
                           </div>
                         </div>
                       </li>
@@ -769,9 +771,9 @@ export function OperatorForgePanel({ onClose }: OperatorForgePanelProps) {
                           <p className="truncate text-sm font-black uppercase">{op.name}</p>
                           <p className="truncate text-xs text-muted-foreground">{op.handle}</p>
                           <div className="mt-2 flex flex-wrap gap-1.5">
-                            <button type="button" className={BUTTON} onClick={() => edit(op)}>Edit</button>
-                            <button type="button" className={BUTTON} onClick={() => void copyCode(op)}>Copy code</button>
-                            <button type="button" className={BUTTON} onClick={() => remove(op)}>Delete</button>
+                            <button type="button" className={BUTTON} onClick={() => edit(op)}>{t('forge.variants.edit')}</button>
+                            <button type="button" className={BUTTON} onClick={() => void copyCode(op)}>{t('forge.copyCode')}</button>
+                            <button type="button" className={BUTTON} onClick={() => remove(op)}>{t('forge.delete')}</button>
                           </div>
                         </div>
                       </li>
@@ -780,10 +782,10 @@ export function OperatorForgePanel({ onClose }: OperatorForgePanelProps) {
                 </div>
               ) : null}
               <div className="mt-4">
-                <span className={LABEL}>Import a share code</span>
+                <span className={LABEL}>{t('forge.importAShareCode')}</span>
                 <div className="mt-1 flex flex-col gap-2 sm:flex-row">
                   <input className={FIELD} value={codeText} onChange={(e) => setCodeText(e.target.value)} placeholder="FORGE1:..." data-testid="input-forge-code" />
-                  <button type="button" className={BUTTON} onClick={importCode} disabled={!codeText.trim()} data-testid="button-forge-import">Import</button>
+                  <button type="button" className={BUTTON} onClick={importCode} disabled={!codeText.trim()} data-testid="button-forge-import">{t('forge.import')}</button>
                 </div>
               </div>
             </section>
@@ -793,6 +795,6 @@ export function OperatorForgePanel({ onClose }: OperatorForgePanelProps) {
         </div>
       </div>
     </div>,
-    document.body,
+    overlayContainer(),
   );
 }

@@ -106,6 +106,11 @@ export const AREAS: AreaDef[] = [
       { x: -250, y: -40, w: 54, h: 54, kind: 'crate-breakable', propVariant: 'light-breakable' },
       { x: 250, y: 40, w: 108, h: 26, kind: 'bench', propVariant: 'fixed-bench' },
       { x: 0, y: 80, w: 70, h: 54, kind: 'pothole', pothole: { trigger: 'ground-shock' } },
+      // Shop-front glass and a frozen delivery: the glass cracks and shatters, the ice slides and leaves a slick trail.
+      { x: -110, y: 170, w: 72, h: 44, kind: 'glass-block' },
+      { x: 110, y: -40, w: 72, h: 44, kind: 'glass-block' },
+      { x: -150, y: -120, w: 56, h: 52, kind: 'ice-block' },
+      { x: 70, y: 175, w: 56, h: 52, kind: 'ice-block' },
     ],
     durationSec: 150,
     threat: 'rising',
@@ -353,6 +358,8 @@ export const AREAS: AreaDef[] = [
     threat: 'severe',
     rescueAllyId: 'otis',
     discoveryId: 'arcade-high-score',
+    // The Arcade Box. With the High Score it opens the Jukebox Room.
+    mapInteractables: [{ id: 'arcade-box', kind: 'arcade-box', x: -200, y: 110, w: 48, h: 48 }],
     unlock: { kind: 'clearArea', areaId: 'old-market' },
     waves: [
       { fromSec: 0, toSec: 45, enemyId: 'pixel-wraith', ratePerSec: 1.3, burst: 2 },
@@ -1102,6 +1109,9 @@ export const AREAS_BY_ID: Record<string, AreaDef> = Object.fromEntries(
 export function getArea(id: string): AreaDef {
   const found = AREAS_BY_ID[id];
   if (!found) {
+    // A wrong id used to quietly load Monroe Strip. Fail loudly while developing so a typo is seen at once;
+    // a shipped build still falls back so a stale saved id cannot crash a player's run.
+    if (import.meta.env?.DEV) throw new Error(`[getArea] Unknown area id "${id}".`);
     console.warn(`[getArea] Unknown area id "${id}", falling back to safe default area.`);
     return AREAS[0];
   }

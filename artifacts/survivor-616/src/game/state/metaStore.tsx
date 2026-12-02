@@ -7,6 +7,8 @@
  */
 
 import { addBounty, advanceBounties, isHuntAreaId, emptyBountyState, markCelebrated, normalizeBountyState, respondToBounty, type Bounty } from '@/game/data/bounties';
+import { SEASON_MODES } from '@/game/data/seasonalPalette';
+import { saveGuard } from '@/lib/saveGuard';
 import { ENEMY_QUIRKS, ENEMY_QUIRKS_BY_ID } from '@/game/data/enemyQuirks';
 import {
   createContext,
@@ -66,12 +68,14 @@ import {
   uiLooksForOwnedThemeIds,
 } from '@/game/data/uiThemes';
 import { DEFAULT_PALETTE_ID, THEMED_PALETTES_BY_ID } from '@/game/data/themedPalettes';
+import { GSIX_STARTER_IDS } from '@/game/data/gsixRegistryPalettes';
 import { DEFAULT_SOUND_PACK_ID, SOUND_PACKS_BY_ID } from '@/game/data/soundPacks';
 import { DEFAULT_RUN_AURA_ID, RUN_AURAS, RUN_AURAS_BY_ID } from '@/game/data/runAuras';
 import { DEFAULT_HAT_ID, HATS, HATS_BY_ID } from '@/game/data/hats';
 import { CELEBRATIONS, CELEBRATIONS_BY_ID, DEFAULT_CELEBRATION_ID } from '@/game/data/celebrations';
 import { DROP_PACKS, DROP_PACKS_BY_ID, DEFAULT_DROP_PACK_ID } from '@/game/data/dropPacks';
 import { effectiveCatalogIds, hasCatalogItem } from '@/game/data/devUnlockRegistry';
+import { isTierIncludable } from '@/game/data/tierIncluded';
 import { ENDLESS_BANDS } from '@/game/data/endlessBands';
 import { MAX_CUSTOM_MAPS, normalizeCustomMap, normalizeCustomMaps } from '@/game/data/customMaps';
 import { RENTABLE_GENERATORS, RENTABLE_GENERATORS_BY_ID } from '@/game/data/generators';
@@ -149,6 +153,7 @@ import type {
   DigiTowerPetCondition,
   TrainingArenaLoadoutGroup,
   LokPetTrainingStat,
+  SeasonMode,
 } from '@/game/types';
 
 export const DEFAULT_THREAT_CALIBRATIONS: ThreatCalibrations = {
@@ -311,6 +316,10 @@ function normalizeRunModifiers(value: unknown): RunModifiers {
   if (value.hordeSpinEnabled === true) modifiers.hordeSpinEnabled = true;
   if (value.directorModeEnabled === true) modifiers.directorModeEnabled = true;
   if (value.bionicCluckProtocol === true) modifiers.bionicCluckProtocol = true;
+  if (value.glassCannonMode === true) modifiers.glassCannonMode = true;
+  if (value.paperHordeMode === true) modifiers.paperHordeMode = true;
+  if (value.jackpotMode === true) modifiers.jackpotMode = true;
+  if (value.frenzyMode === true) modifiers.frenzyMode = true;
   return modifiers;
 }
 
@@ -330,6 +339,7 @@ export function createInitialMeta(): MetaState {
     version: META_VERSION,
     devModeAccessUnlocked: false,
     devModeAllUnlocks: false,
+    activeSupporterTier: null,
     physicsObjectClicksEnabled: true,
     levelUpPausesEnabled: true,
     liveModeEnabled: false,
@@ -411,6 +421,7 @@ export function createInitialMeta(): MetaState {
     travelEncountersEnabled: true,
     paletteAnimationsEnabled: true,
     worldPaletteBlendEnabled: true,
+    seasonMode: 'auto',
     worldColorFullRecolorEnabled: false,
     gyroEnabled: false,
     studioPluginsEnabled: false,
@@ -455,7 +466,8 @@ export function createInitialMeta(): MetaState {
     cardCollection: [],
     boosterCards: [],
     unopenedCardPacks: {},
-    autoOpenPacksEnabled: true,
+    autoOpenPacksEnabled: false,
+    packInventoryV1: true,
     activePassiveCardIds: [],
     battleDeckCardIds: [],
     cardSalvageUnlocked: false,
@@ -511,7 +523,7 @@ export function createInitialMeta(): MetaState {
     uiThemeSwatchByTheme: {},
     themeCycleMastered: false,
     themeCycleCollection: 'starter',
-    ownedPaletteIds: [DEFAULT_PALETTE_ID],
+    ownedPaletteIds: [DEFAULT_PALETTE_ID, ...GSIX_STARTER_IDS],
     activePaletteId: DEFAULT_PALETTE_ID,
     ownedSoundPackIds: [DEFAULT_SOUND_PACK_ID],
     activeSoundPackId: DEFAULT_SOUND_PACK_ID,
@@ -628,6 +640,9 @@ function normalizeCardCollection(value: unknown): MetaState['cardCollection'] {
   }).slice(0, 500);
 }
 
+/** Most sealed packs one "Open all" tap rips, so the reveal stays a size a person can flip through. */
+export const OPEN_ALL_PACK_LIMIT = 10;
+
 function rollPackForReveal(meta: MetaState, packId: CardPackId, seed: number): { pulls: CardPull[]; newFlags: boolean[] } {
   const pulls = rollCardPack(packId, createRng(seed), CARD_MANIFESTS.map((card) => card.id));
   const ownedBeforeIds = new Set(meta.cardCollection.filter((record) => record.copies > 0).map((record) => record.cardId));
@@ -719,7 +734,8 @@ function normalizeUiThemeSwatchByTheme(value: unknown): Record<string, string> {
 }
 
 function normalizeOwnedPaletteIds(value: unknown): string[] {
-  const owned = new Set<string>([DEFAULT_PALETTE_ID]);
+  // Starter themes are free forever, so they are always owned even on saves that predate them.
+  const owned = new Set<string>([DEFAULT_PALETTE_ID, ...GSIX_STARTER_IDS]);
   if (Array.isArray(value)) {
     for (const entry of value) {
       if (typeof entry === 'string' && THEMED_PALETTES_BY_ID[entry]) owned.add(entry);
@@ -756,6 +772,11 @@ function normalizeRunAuraId(value: unknown, ownedRunAuraIds: string[]): string {
 
 function normalizeOwnedIds(value: unknown, ids: string[], defaultId: string): string[] {
   return idList(value, new Set(ids), [defaultId]);
+}
+
+/** A saved equipped item that a supporter tier could include survives a reload; setSupporterTier drops it if the tier turns out not to cover it. */
+function keepIncludable(catalog: 'palettes' | 'hats' | 'celebrations', saved: unknown, normalized: string): string {
+  return typeof saved === 'string' && isTierIncludable(catalog, saved) ? saved : normalized;
 }
 
 function normalizeOwnedCosmeticId(value: unknown, ownedIds: string[], defaultId: string): string {
@@ -1370,8 +1391,10 @@ export function normalizeMeta(parsed: Partial<MetaState>): MetaState {
 
   return {
     version: META_VERSION,
-    devModeAccessUnlocked: parsed.devModeAccessUnlocked === true,
-    devModeAllUnlocks: parsed.devModeAccessUnlocked === true && parsed.devModeAllUnlocks === true,
+    // Dev Mode is a per-session tool: it is never restored from a save, so a reload always returns to the real progress.
+    devModeAccessUnlocked: false,
+    devModeAllUnlocks: false,
+    activeSupporterTier: null,
     physicsObjectClicksEnabled: parsed.physicsObjectClicksEnabled !== false,
     levelUpPausesEnabled: !liveModeEnabled && parsed.levelUpPausesEnabled !== false,
     liveModeEnabled,
@@ -1518,6 +1541,7 @@ export function normalizeMeta(parsed: Partial<MetaState>): MetaState {
     travelEncountersEnabled: parsed.travelEncountersEnabled !== false,
     paletteAnimationsEnabled: parsed.paletteAnimationsEnabled !== false,
     worldPaletteBlendEnabled: parsed.worldPaletteBlendEnabled !== false,
+    seasonMode: SEASON_MODES.includes(parsed.seasonMode as SeasonMode) ? (parsed.seasonMode as SeasonMode) : 'auto',
     // Opt-in: recoloring enemies/environment is a bigger visual change than
     // the player-only blend, so a returning save keeps the original look
     // until the player turns this on deliberately.
@@ -1577,7 +1601,9 @@ export function normalizeMeta(parsed: Partial<MetaState>): MetaState {
     cardCollection,
     boosterCards: normalizeBoosterCards(parsed.boosterCards),
     unopenedCardPacks: normalizeUnopenedCardPacks(parsed.unopenedCardPacks),
-    autoOpenPacksEnabled: parsed.autoOpenPacksEnabled !== false,
+    // Earned packs now go to the inventory by default. Saves from before that keep the old setting only once.
+    autoOpenPacksEnabled: parsed.packInventoryV1 === true ? parsed.autoOpenPacksEnabled !== false : false,
+    packInventoryV1: true,
     activePassiveCardIds: Array.isArray(parsed.activePassiveCardIds) ? [...new Set(parsed.activePassiveCardIds.filter((id): id is string => typeof id === 'string' && ownedPassiveIds.has(id)))].slice(0, 5) : [],
     battleDeckCardIds: Array.isArray(parsed.battleDeckCardIds) ? [...new Set(parsed.battleDeckCardIds.filter((id): id is string => typeof id === 'string' && ownedCardIds.has(id)))].slice(0, BATTLE_DECK_SLOTS) : [],
     cardSalvageUnlocked: parsed.cardSalvageUnlocked === true,
@@ -1635,15 +1661,15 @@ export function normalizeMeta(parsed: Partial<MetaState>): MetaState {
     themeCycleMastered: parsed.themeCycleMastered === true,
     themeCycleCollection: parsed.themeCycleMastered === true && parsed.themeCycleCollection === 'owned' ? 'owned' : 'starter',
     ownedPaletteIds: normalizeOwnedPaletteIds(parsed.ownedPaletteIds),
-    activePaletteId: normalizePaletteId(parsed.activePaletteId, normalizeOwnedPaletteIds(parsed.ownedPaletteIds)),
+    activePaletteId: keepIncludable('palettes', parsed.activePaletteId, normalizePaletteId(parsed.activePaletteId, normalizeOwnedPaletteIds(parsed.ownedPaletteIds))),
     ownedSoundPackIds: normalizeOwnedSoundPackIds(parsed.ownedSoundPackIds),
     activeSoundPackId: normalizeSoundPackId(parsed.activeSoundPackId, normalizeOwnedSoundPackIds(parsed.ownedSoundPackIds)),
     ownedRunAuraIds,
     activeRunAuraId: normalizeRunAuraId(parsed.activeRunAuraId, ownedRunAuraIds),
     ownedHatIds,
-    activeHatId: normalizeOwnedCosmeticId(parsed.activeHatId, ownedHatIds, DEFAULT_HAT_ID),
+    activeHatId: keepIncludable('hats', parsed.activeHatId, normalizeOwnedCosmeticId(parsed.activeHatId, ownedHatIds, DEFAULT_HAT_ID)),
     ownedCelebrationIds,
-    activeCelebrationId: normalizeOwnedCosmeticId(parsed.activeCelebrationId, ownedCelebrationIds, DEFAULT_CELEBRATION_ID),
+    activeCelebrationId: keepIncludable('celebrations', parsed.activeCelebrationId, normalizeOwnedCosmeticId(parsed.activeCelebrationId, ownedCelebrationIds, DEFAULT_CELEBRATION_ID)),
     ownedDropPackIds,
     activeDropPackId: normalizeOwnedCosmeticId(parsed.activeDropPackId, ownedDropPackIds, DEFAULT_DROP_PACK_ID),
     dailyContractDayKey,
@@ -1762,6 +1788,8 @@ export function serializeMeta(meta: MetaState): string {
 }
 
 function saveMeta(meta: MetaState) {
+  // Another tab changed the save: wait for the player to choose which copy to keep.
+  if (!saveGuard.requestWrite()) return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(meta));
   } catch (error) {
@@ -2152,6 +2180,8 @@ interface StoreState {
   lastRun: RunResult | null;
   /** Cards from the most recent pack purchase, for the pack-opening reveal UI; not persisted. */
   lastCardPackReveal: CardPackReveal | null;
+  /** While a Dev Mode session runs: the player's real save, set aside. Never persisted; restored when the session ends. */
+  devStash?: MetaState;
 }
 
 type Action =
@@ -2180,7 +2210,7 @@ type Action =
   | { type: 'buyKeyItemAction'; keyItemId: string; credCost: number }
   | { type: 'unlockCardCustomization'; customizationId: string; costCC: number }
   | { type: 'setCardCustomization'; cardId: string; customization: { frame?: string; overlay?: string; companionSeal?: string } }
-  | { type: 'openAllStoredCardPacks' }
+  | { type: 'openAllStoredCardPacks'; now: number }
   | { type: 'completeTravelEncounter'; result: TravelEncounterResult }
   | { type: 'toggleSavedLokPet'; id: string }
   | { type: 'setLokPetLoadout'; ids: string[] }
@@ -2215,6 +2245,7 @@ type Action =
   | { type: 'selectUiThemeSwatch'; themeId: string; swatchId: string }
   | { type: 'buyPalette'; id: string }
   | { type: 'grantPalette'; id: string }
+  | { type: 'setSupporterTier'; tier: 'pass' | 'passport' | 'lifetime' | null }
   | { type: 'equipPalette'; id: string }
   | { type: 'equipDirectorPersonality'; id: string | null }
   | { type: 'claimSaunaHoleReward' }
@@ -2234,6 +2265,7 @@ type Action =
   | { type: 'setThemeCycleCollection'; collection: 'starter' | 'owned' }
   | { type: 'checkHiddenThemeReload' }
   | { type: 'unlockDevModeAccess' }
+  | { type: 'cheatGrant'; amounts: Partial<Record<'cred' | 'lootTokens' | 'cardCredits' | 'skeletonKeys' | 'lokPetTreats' | 'petElixirs', number>> }
   | { type: 'setDevModeAllUnlocks'; enabled: boolean }
   | { type: 'setPhysicsObjectClicks'; enabled: boolean }
   | { type: 'setLevelUpPauses'; enabled: boolean }
@@ -2278,6 +2310,7 @@ type Action =
   | { type: 'openLuckyChest'; now: number; seed: number }
   | { type: 'grantBall' }
   | { type: 'collectHideoutPickup'; kindId: string; now: number }
+  | { type: 'claimLokPartyGrant'; grantId: string; cred: number; now: number }
   | { type: 'resolveChoiceEvent'; eventId: string; choiceId: string; seed: number; now: number; petId?: string; propId?: string }
   | { type: 'playWithLokPet'; petId: string; verbId: string; seed: number; now: number; musicPlaying: boolean }
   | { type: 'careForLokPet'; id: string; now: number }
@@ -2292,6 +2325,7 @@ type Action =
   | { type: 'setTravelEncountersEnabled'; enabled: boolean }
   | { type: 'setPaletteAnimations'; enabled: boolean }
   | { type: 'setWorldPaletteBlend'; enabled: boolean }
+  | { type: 'setSeasonMode'; mode: SeasonMode }
   | { type: 'setWorldColorFullRecolor'; enabled: boolean }
   | { type: 'setGyroEnabled'; enabled: boolean }
   | { type: 'setStudioPlugins'; enabled: boolean }
@@ -2387,6 +2421,61 @@ function withAchievementToasts(before: StoreState, after: StoreState): StoreStat
       ],
     },
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* Dev Mode session (the Lok ecosystem dev-mode standard)              */
+/* ------------------------------------------------------------------ */
+// While Dev Mode is on everything is open and every currency is topped up after each action. The real save is set aside in
+// `devStash` and is the only thing ever written to storage or the cloud, so turning Dev Mode off, or reloading, returns the
+// player to exactly where they were. See Lok-EcoSystsem docs/LOK_DEV_MODE_STANDARD.md.
+const DEV_TOP = 99_999_999;
+
+function devTopUp(m: MetaState): MetaState {
+  return {
+    ...m,
+    cred: DEV_TOP,
+    lootTokens: DEV_TOP,
+    cardCredits: DEV_TOP,
+    skeletonKeys: DEV_TOP,
+    lokPetTreats: DEV_TOP,
+    petElixirs: ELIXIR_CAP,
+    digiTower: { ...m.digiTower, tokens: 1_000_000 },
+  };
+}
+
+function startDevSession(state: StoreState): StoreState {
+  const real = state.devStash ?? state.meta;
+  const m = state.meta;
+  return {
+    ...state,
+    devStash: real,
+    meta: devTopUp({
+      ...m,
+      devModeAccessUnlocked: true,
+      devModeAllUnlocks: true,
+      ownedUiThemeIds: [...new Set([...m.ownedUiThemeIds, ...HIDDEN_UI_THEME_IDS])],
+    }),
+  };
+}
+
+function endDevSession(state: StoreState): StoreState {
+  if (!state.devStash) return { ...state, meta: { ...state.meta, devModeAccessUnlocked: false, devModeAllUnlocks: false } };
+  const { devStash, ...rest } = state;
+  return { ...rest, meta: { ...devStash, devModeAccessUnlocked: false, devModeAllUnlocks: false } };
+}
+
+/** The reducer the provider runs: the plain reducer, then the Dev Mode top-up. */
+export function devAwareReducer(state: StoreState, action: Action): StoreState {
+  const next = reducer(state, action);
+  if (!next.devStash) return next;
+  if (!next.meta.devModeAllUnlocks) { const { devStash: _gone, ...rest } = next; return rest; }
+  return { ...next, meta: devTopUp(next.meta) };
+}
+
+/** What is safe to write to storage: the real save, never the Dev Mode view of it. */
+export function persistableMeta(state: StoreState): MetaState {
+  return { ...(state.devStash ?? state.meta), devModeAccessUnlocked: false, devModeAllUnlocks: false };
 }
 
 export function reducer(state: StoreState, action: Action): StoreState {
@@ -2541,13 +2630,40 @@ function coreReducer(state: StoreState, action: Action): StoreState {
       else delete unopenedCardPacks[pack.id];
       return {
         ...state,
+        // The price was paid when the pack was bought, so opening it from storage is free.
         meta: {
           ...state.meta,
-          cardCredits: state.meta.cardCredits - pack.cost,
+          unopenedCardPacks,
           cardCollection: mergeCardPulls(state.meta.cardCollection, pulls),
         },
         lastCardPackReveal: { packId: pack.id, pulls, newFlags },
       };
+    }
+
+    case 'openAllStoredCardPacks': {
+      let meta = state.meta;
+      const pulls: CardPull[] = [];
+      const newFlags: boolean[] = [];
+      let firstPackId: CardPackId | null = null;
+      let opened = 0;
+      const stored = (Object.entries(meta.unopenedCardPacks) as [CardPackId, number][]).filter(([id, qty]) => (qty ?? 0) > 0 && CARD_SHOP_PACKS_BY_ID[id]);
+      for (const [packId, qty] of stored) {
+        for (let copy = 0; copy < qty && opened < OPEN_ALL_PACK_LIMIT; copy += 1) {
+          const seed = (action.now ^ meta.totalRuns ^ (opened * 7919) ^ meta.cardCollection.length) >>> 0;
+          const rolled = rollPackForReveal(meta, packId, seed);
+          const remaining = (meta.unopenedCardPacks[packId] ?? 0) - 1;
+          const unopenedCardPacks = { ...meta.unopenedCardPacks };
+          if (remaining > 0) unopenedCardPacks[packId] = remaining;
+          else delete unopenedCardPacks[packId];
+          meta = { ...meta, unopenedCardPacks, cardCollection: mergeCardPulls(meta.cardCollection, rolled.pulls) };
+          pulls.push(...rolled.pulls);
+          newFlags.push(...rolled.newFlags);
+          firstPackId ??= packId;
+          opened += 1;
+        }
+      }
+      if (!firstPackId) return state;
+      return { ...state, meta, lastCardPackReveal: { packId: firstPackId, pulls, newFlags } };
     }
 
     case 'clearCardPackReveal':
@@ -3348,7 +3464,7 @@ function coreReducer(state: StoreState, action: Action): StoreState {
             ...state.meta.pendingNotifications,
             {
               id: `dvd-easter-egg-${Date.now()}`,
-              title: '★ SPECIAL EASTER EGG UNLOCKED! ★',
+              title: 'SPECIAL EASTER EGG UNLOCKED!',
               body: 'DVD Bouncing Logo weapon & DVD Corner Strike evolution unlocked! The iconic screensaver is now armed and bouncing in your arsenal.',
               createdAt: Date.now(),
             },
@@ -3447,6 +3563,21 @@ function coreReducer(state: StoreState, action: Action): StoreState {
     case 'grantPalette': {
       if (!THEMED_PALETTES_BY_ID[action.id] || state.meta.ownedPaletteIds.includes(action.id)) return state;
       return { ...state, meta: { ...state.meta, ownedPaletteIds: [...state.meta.ownedPaletteIds, action.id] } };
+    }
+
+    case 'setSupporterTier': {
+      if (state.meta.activeSupporterTier === action.tier) return state;
+      const meta = { ...state.meta, activeSupporterTier: action.tier };
+      // Included items only count while the tier is active: anything equipped that is no longer covered goes back to the default.
+      return {
+        ...state,
+        meta: {
+          ...meta,
+          activePaletteId: hasCatalogItem(meta, 'palettes', meta.activePaletteId, meta.ownedPaletteIds) ? meta.activePaletteId : DEFAULT_PALETTE_ID,
+          activeHatId: hasCatalogItem(meta, 'hats', meta.activeHatId, meta.ownedHatIds) ? meta.activeHatId : DEFAULT_HAT_ID,
+          activeCelebrationId: hasCatalogItem(meta, 'celebrations', meta.activeCelebrationId, meta.ownedCelebrationIds) ? meta.activeCelebrationId : DEFAULT_CELEBRATION_ID,
+        },
+      };
     }
 
     case 'equipPalette':
@@ -3620,26 +3751,31 @@ function coreReducer(state: StoreState, action: Action): StoreState {
     }
 
     case 'unlockDevModeAccess':
-      return { ...state, meta: { ...state.meta, devModeAccessUnlocked: true } };
+      return startDevSession(state);
 
-    case 'setDevModeAllUnlocks':
+    case 'cheatGrant': {
+      // Cheat bar payouts: only after the master phrase opened dev access, never on a fresh save.
       if (!state.meta.devModeAccessUnlocked) return state;
+      const add = (current: number, amount: number | undefined, cap = 99_999_999) =>
+        amount && amount > 0 ? Math.min(cap, current + Math.floor(amount)) : current;
+      const m = state.meta;
       return {
         ...state,
         meta: {
-          ...state.meta,
-          devModeAllUnlocks: action.enabled,
-          ...(action.enabled ? { ownedUiThemeIds: [...new Set([...state.meta.ownedUiThemeIds, ...HIDDEN_UI_THEME_IDS])] } : {}),
-          ...(!action.enabled
-            ? {
-                uiTheme: state.meta.ownedUiThemeIds.includes(state.meta.uiTheme) ? state.meta.uiTheme : DEFAULT_UI_THEME_ID,
-                activePaletteId: state.meta.ownedPaletteIds.includes(state.meta.activePaletteId) ? state.meta.activePaletteId : DEFAULT_PALETTE_ID,
-                activeSoundPackId: state.meta.ownedSoundPackIds.includes(state.meta.activeSoundPackId) ? state.meta.activeSoundPackId : DEFAULT_SOUND_PACK_ID,
-                activeRunAuraId: state.meta.ownedRunAuraIds.includes(state.meta.activeRunAuraId) ? state.meta.activeRunAuraId : DEFAULT_RUN_AURA_ID,
-              }
-            : {}),
+          ...m,
+          cred: add(m.cred, action.amounts.cred),
+          lootTokens: add(m.lootTokens, action.amounts.lootTokens),
+          cardCredits: add(m.cardCredits, action.amounts.cardCredits),
+          skeletonKeys: add(m.skeletonKeys, action.amounts.skeletonKeys),
+          lokPetTreats: add(m.lokPetTreats, action.amounts.lokPetTreats),
+          petElixirs: add(m.petElixirs, action.amounts.petElixirs, ELIXIR_CAP),
         },
       };
+    }
+
+    case 'setDevModeAllUnlocks':
+      if (!state.meta.devModeAccessUnlocked) return state;
+      return action.enabled ? startDevSession(state) : endDevSession(state);
 
     case 'setPhysicsObjectClicks':
       return {
@@ -3875,6 +4011,16 @@ function coreReducer(state: StoreState, action: Action): StoreState {
       return paid.paid ? { ...state, meta: paid.meta } : state;
     }
 
+    case 'claimLokPartyGrant': {
+      // Lok Party's once-a-day bridge. One-way, idempotent by id, and paid through the same
+      // capped choke point as every hideout reward, so Party can never inflate 616's economy.
+      const key = `lokparty:${action.grantId}`;
+      if (state.meta.hideoutClaims[key] !== undefined) return state;
+      const paid = grantWithFallback(state.meta, { cred: action.cred }, undefined, { now: action.now, elixirCap: ELIXIR_CAP });
+      if (!paid.paid) return state;
+      return { ...state, meta: { ...paid.meta, hideoutClaims: trimClaims({ ...paid.meta.hideoutClaims, [key]: action.now }) } };
+    }
+
     case 'grantBall':
       return state.meta.ownsBall ? state : { ...state, meta: { ...state.meta, ownsBall: true } };
 
@@ -3986,6 +4132,8 @@ function coreReducer(state: StoreState, action: Action): StoreState {
     case 'setPaletteAnimations':
       return { ...state, meta: { ...state.meta, paletteAnimationsEnabled: action.enabled } };
 
+    case 'setSeasonMode':
+      return { ...state, meta: { ...state.meta, seasonMode: action.mode } };
     case 'setWorldPaletteBlend':
       return { ...state, meta: { ...state.meta, worldPaletteBlendEnabled: action.enabled } };
 
@@ -4107,11 +4255,16 @@ function coreReducer(state: StoreState, action: Action): StoreState {
 
     case 'dismissNotifications': {
       const ids = new Set(action.ids);
+      // A dismissed or timed-out toast is filed in the Mailbox so it is never simply lost.
+      const archived = state.meta.pendingNotifications.filter((n) => ids.has(n.id) && !state.meta.trainingMailbox.some((entry) => entry.id === n.id));
       return {
         ...state,
         meta: {
           ...state.meta,
           pendingNotifications: state.meta.pendingNotifications.filter((n) => !ids.has(n.id)),
+          trainingMailbox: archived.length > 0
+            ? [...state.meta.trainingMailbox, ...archived.map((n) => ({ ...n, read: false, kept: false }))].slice(-100)
+            : state.meta.trainingMailbox,
         },
       };
     }
@@ -4318,6 +4471,8 @@ function coreReducer(state: StoreState, action: Action): StoreState {
       }
       for (const findId of result.mapFindIds ?? []) {
         if (findId === 'breach-616-plate' || findId === 'transit-coil-found') discoveryIds = addUnique(discoveryIds, findId);
+        // The Arcade Box only counts once Neon Arcade has been beaten (this run or before).
+        if (findId === 'arcade-box' && discoveryIds.includes('arcade-high-score')) discoveryIds = addUnique(discoveryIds, 'arcade-box');
       }
       const discoveredRelic = result.cleared && result.discoveryId
         ? RELIC_BY_DISCOVERY_ID[result.discoveryId]
@@ -4550,7 +4705,7 @@ function coreReducer(state: StoreState, action: Action): StoreState {
           ...next.pendingNotifications,
           {
             id: `dvd-easter-egg-${Date.now()}`,
-            title: '★ SPECIAL EASTER EGG UNLOCKED! ★',
+            title: 'SPECIAL EASTER EGG UNLOCKED!',
             body: 'DVD Bouncing Logo & DVD Corner Strike unlocked! The legendary screensaver ricochets across the screen and detonates full-screen rainbow kinetic bursts on corner hits!',
             createdAt: Date.now(),
           },
@@ -4644,6 +4799,7 @@ export interface MetaContextValue {
   recycleCard: (cardId: string, rewardCC: number) => void;
   recycleAllDuplicates: () => void;
   openStoredCardPack: (packId: CardPackId) => void;
+  openAllStoredCardPacks: () => void;
   setAutoOpenPacksEnabled: (enabled: boolean) => void;
   buyLokPetCardPack: () => void;
   togglePassiveCard: (cardId: string) => void;
@@ -4684,6 +4840,8 @@ export interface MetaContextValue {
   selectUiThemeSwatch: (themeId: string, swatchId: string) => void;
   buyPalette: (id: string) => void;
   grantPalette: (id: string) => void;
+  /** Set from the Lok account each session; never saved. Included cosmetics follow it. */
+  setSupporterTier: (tier: 'pass' | 'passport' | 'lifetime' | null) => void;
   equipPalette: (id: string) => void;
   /** Digital Archive terminal: select which Director personality spawns for the encounter. Pass null to clear. */
   equipDirectorPersonality: (id: string | null) => void;
@@ -4706,6 +4864,7 @@ export interface MetaContextValue {
   setThemeCycleCollection: (collection: 'starter' | 'owned') => void;
   checkHiddenThemeReload: () => void;
   unlockDevModeAccess: () => void;
+  cheatGrant: (amounts: Partial<Record<'cred' | 'lootTokens' | 'cardCredits' | 'skeletonKeys' | 'lokPetTreats' | 'petElixirs', number>>) => void;
   setDevModeAllUnlocks: (enabled: boolean) => void;
   setPhysicsObjectClicks: (enabled: boolean) => void;
   setLevelUpPauses: (enabled: boolean) => void;
@@ -4758,6 +4917,8 @@ export interface MetaContextValue {
   /** Gives the player the Ball. The LokShop purchase will call this. */
   grantBall: () => void;
   collectHideoutPickup: (kindId: string) => void;
+  /** Lok Party first-win bridge: pays capped cred once per grant id. */
+  claimLokPartyGrant: (grantId: string, cred: number) => void;
   playWithLokPet: (petId: string, verbId: string, seed: number, musicPlaying: boolean) => void;
   resolveChoiceEvent: (eventId: string, choiceId: string, seed: number, petId?: string, propId?: string) => void;
   careForLokPet: (id: string) => void;
@@ -4772,6 +4933,7 @@ export interface MetaContextValue {
   setTravelEncountersEnabled: (enabled: boolean) => void;
   setPaletteAnimations: (enabled: boolean) => void;
   setWorldPaletteBlend: (enabled: boolean) => void;
+  setSeasonMode: (mode: SeasonMode) => void;
   setWorldColorFullRecolor: (enabled: boolean) => void;
   setGyroEnabled: (enabled: boolean) => void;
   setStudioPlugins: (enabled: boolean) => void;
@@ -4837,15 +4999,24 @@ export interface MetaContextValue {
 const MetaContext = createContext<MetaContextValue | null>(null);
 
 export function MetaProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, null, () => ({
+  const [state, dispatch] = useReducer(devAwareReducer, null, () => ({
     meta: loadMeta(),
     lastRun: null,
     lastCardPackReveal: null,
   }));
 
   useEffect(() => {
-    saveMeta(state.meta);
-  }, [state.meta]);
+    saveMeta(persistableMeta(state));
+  }, [state.meta, state.devStash]);
+
+  // Another tab wrote the save: stop overwriting it until the player picks a copy (see SaveGuardBanner).
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === STORAGE_KEY && event.newValue !== null) saveGuard.noteForeignWrite();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   // End-game unlocks are earned once and kept. Record anything newly qualified and announce it once.
   useEffect(() => {
@@ -4870,6 +5041,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
   const recycleCard = useCallback((cardId: string, rewardCC: number) => dispatch({ type: 'recycleCard', cardId, rewardCC }), []);
   const recycleAllDuplicates = useCallback(() => dispatch({ type: 'recycleAllDuplicates' }), []);
   const openStoredCardPack = useCallback((packId: CardPackId) => dispatch({ type: 'openStoredCardPack', packId, now: Date.now() }), []);
+  const openAllStoredCardPacks = useCallback(() => dispatch({ type: 'openAllStoredCardPacks', now: Date.now() }), []);
   const setAutoOpenPacksEnabled = useCallback((enabled: boolean) => dispatch({ type: 'setAutoOpenPacksEnabled', enabled }), []);
   const buyLokPetCardPack = useCallback(() => dispatch({ type: 'buyCardPack', packId: 'lokpet', now: Date.now() }), []);
   const togglePassiveCard = useCallback((cardId: string) => dispatch({ type: 'togglePassiveCard', cardId }), []);
@@ -4928,6 +5100,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
   );
   const buyPalette = useCallback((id: string) => dispatch({ type: 'buyPalette', id }), []);
   const grantPalette = useCallback((id: string) => dispatch({ type: 'grantPalette', id }), []);
+  const setSupporterTier = useCallback((tier: 'pass' | 'passport' | 'lifetime' | null) => dispatch({ type: 'setSupporterTier', tier }), []);
   const equipPalette = useCallback((id: string) => dispatch({ type: 'equipPalette', id }), []);
   const equipDirectorPersonality = useCallback((id: string | null) => dispatch({ type: 'equipDirectorPersonality', id }), []);
   const claimSaunaHoleReward = useCallback(() => dispatch({ type: 'claimSaunaHoleReward' }), []);
@@ -4947,6 +5120,11 @@ export function MetaProvider({ children }: { children: ReactNode }) {
   const setThemeCycleCollection = useCallback((collection: 'starter' | 'owned') => dispatch({ type: 'setThemeCycleCollection', collection }), []);
   const checkHiddenThemeReload = useCallback(() => dispatch({ type: 'checkHiddenThemeReload' }), []);
   const unlockDevModeAccess = useCallback(() => dispatch({ type: 'unlockDevModeAccess' }), []);
+  const cheatGrant = useCallback(
+    (amounts: Partial<Record<'cred' | 'lootTokens' | 'cardCredits' | 'skeletonKeys' | 'lokPetTreats' | 'petElixirs', number>>) =>
+      dispatch({ type: 'cheatGrant', amounts }),
+    [],
+  );
   const setDevModeAllUnlocks = useCallback(
     (enabled: boolean) => dispatch({ type: 'setDevModeAllUnlocks', enabled }),
     [],
@@ -5024,6 +5202,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
   const resolveChoiceEvent = useCallback((eventId: string, choiceId: string, seed: number, petId?: string, propId?: string) => dispatch({ type: 'resolveChoiceEvent', eventId, choiceId, seed, now: Date.now(), petId, propId }), []);
   const playWithLokPet = useCallback((petId: string, verbId: string, seed: number, musicPlaying: boolean) => dispatch({ type: 'playWithLokPet', petId, verbId, seed, now: Date.now(), musicPlaying }), []);
   const collectHideoutPickup = useCallback((kindId: string) => dispatch({ type: 'collectHideoutPickup', kindId, now: Date.now() }), []);
+  const claimLokPartyGrant = useCallback((grantId: string, cred: number) => dispatch({ type: 'claimLokPartyGrant', grantId, cred, now: Date.now() }), []);
   const grantBall = useCallback(() => dispatch({ type: 'grantBall' }), []);
   const openLuckyChestAction = useCallback((seed: number) => dispatch({ type: 'openLuckyChest', now: Date.now(), seed }), []);
   const lookThroughSpyglass = useCallback(() => dispatch({ type: 'lookThroughSpyglass', now: Date.now() }), []);
@@ -5063,6 +5242,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
   );
   const setPaletteAnimations = useCallback((enabled: boolean) => dispatch({ type: 'setPaletteAnimations', enabled }), []);
   const setWorldPaletteBlend = useCallback((enabled: boolean) => dispatch({ type: 'setWorldPaletteBlend', enabled }), []);
+  const setSeasonMode = useCallback((mode: SeasonMode) => dispatch({ type: 'setSeasonMode', mode }), []);
   const setWorldColorFullRecolor = useCallback((enabled: boolean) => dispatch({ type: 'setWorldColorFullRecolor', enabled }), []);
   const setStudioPlugins = useCallback(
     (enabled: boolean) => dispatch({ type: 'setStudioPlugins', enabled }),
@@ -5218,6 +5398,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
       recycleCard,
       recycleAllDuplicates,
       openStoredCardPack,
+      openAllStoredCardPacks,
       setAutoOpenPacksEnabled,
       buyLokPetCardPack,
       togglePassiveCard,
@@ -5262,6 +5443,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
       selectUiThemeSwatch,
       buyPalette,
       grantPalette,
+      setSupporterTier,
       equipPalette,
       equipDirectorPersonality,
       claimSaunaHoleReward,
@@ -5281,6 +5463,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
       setThemeCycleCollection,
       checkHiddenThemeReload,
       unlockDevModeAccess,
+      cheatGrant,
       setDevModeAllUnlocks,
       setPhysicsObjectClicks,
       setLevelUpPauses,
@@ -5332,6 +5515,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
       openLuckyChest: openLuckyChestAction,
       grantBall,
       collectHideoutPickup,
+      claimLokPartyGrant,
       playWithLokPet,
       resolveChoiceEvent,
       careForLokPet,
@@ -5346,6 +5530,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
       setTravelEncountersEnabled,
       setPaletteAnimations,
       setWorldPaletteBlend,
+      setSeasonMode,
       setWorldColorFullRecolor,
       setGyroEnabled,
       setStudioPlugins,
@@ -5419,6 +5604,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
     recycleCard,
     recycleAllDuplicates,
     openStoredCardPack,
+    openAllStoredCardPacks,
     setAutoOpenPacksEnabled,
     buyLokPetCardPack,
     togglePassiveCard,
@@ -5459,6 +5645,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
     selectUiThemeSwatch,
     buyPalette,
     grantPalette,
+    setSupporterTier,
     equipPalette,
     equipDirectorPersonality,
     claimSaunaHoleReward,
@@ -5478,6 +5665,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
     setThemeCycleCollection,
     checkHiddenThemeReload,
     unlockDevModeAccess,
+    cheatGrant,
     setDevModeAllUnlocks,
     setPhysicsObjectClicks,
     setLevelUpPauses,
@@ -5539,6 +5727,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
     setTravelEncountersEnabled,
     setPaletteAnimations,
     setWorldPaletteBlend,
+    setSeasonMode,
     setWorldColorFullRecolor,
     setGyroEnabled,
     setStudioLayout,

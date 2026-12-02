@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Search } from 'lucide-react';
+import { Search, Lock } from 'lucide-react';
 
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -25,6 +25,7 @@ export const GO_TO_TARGETS: GoToTarget[] = [
   { id: 'archive', label: 'goto.archive', group: 'goto.group.collect', keywords: 'unlocks registry collection lore', feature: 'unlocks' },
   { id: 'recovery', label: 'goto.recovery', group: 'goto.group.collect', keywords: 'heal recover revive', feature: 'recovery' },
   { id: 'vendor', label: 'goto.vendor', group: 'goto.group.collect', keywords: 'buy shop store items', feature: 'vendor' },
+  { id: 'inventory', label: 'goto.inventory', group: 'goto.group.collect', keywords: 'items bag packs sealed open stash materials gear' },
   { id: 'workshop', label: 'goto.workshop', group: 'goto.group.collect', keywords: 'craft upgrade relic', feature: 'workshop' },
   { id: 'card-shop', label: 'goto.cardShop', group: 'goto.group.collect', keywords: 'cards packs deck shop' },
   { id: 'palette-store', label: 'goto.paletteStore', group: 'goto.group.collect', keywords: 'themes colors palettes auras hats', feature: 'palette-store' },
@@ -120,7 +121,7 @@ export function GoToPalette({ unlockedFeatures, disabled, showButton = true, onG
                         data-testid={`go-to-${target.id}`}
                       >
                         {t(target.label)}
-                        {locked && <span className="ml-auto text-xs text-muted-foreground">🔒</span>}
+                        {locked && <span className="ml-auto text-xs text-muted-foreground"><Lock className="size-3" aria-hidden="true" /></span>}
                       </CommandItem>
                     );
                   })}

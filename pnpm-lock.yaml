@@ -262,6 +262,9 @@ importers:
       mediabunny:
         specifier: 1.57.0
         version: 1.57.0
+      qrcode-generator:
+        specifier: 1.4.4
+        version: 1.4.4
       tone:
         specifier: ^15.1.22
         version: 15.1.22
@@ -281,9 +284,15 @@ importers:
       '@lok/error-report':
         specifier: workspace:*
         version: link:../../packages/lok-error-report
+      '@lok/jukebox':
+        specifier: workspace:*
+        version: link:../../packages/lok-jukebox
       '@lok/recap':
         specifier: workspace:*
         version: link:../../packages/recap
+      '@lok/sound':
+        specifier: workspace:*
+        version: link:../../packages/lok-sound
       '@playwright/test':
         specifier: ^1.62.1
         version: 1.63.0
@@ -620,6 +629,10 @@ importers:
       vite:
         specifier: ^7.3.2
         version: 7.3.6(@types/node@25.9.7)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1)
+
+  packages/lok-jukebox: {}
+
+  packages/lok-sound: {}
 
   packages/recap:
     dependencies:
@@ -3885,6 +3898,9 @@ packages:
   punycode.js@2.3.1:
     resolution: {integrity: sha512-uxFIHU0YlHYhDQtV4R9J6a52SLx28BCjT+4ieh7IGbgwVJWO+km431c4yRlREUAsAmt/uMjQUyQHNEPf0M39CA==}
     engines: {node: '>=6'}
+
+  qrcode-generator@1.4.4:
+    resolution: {integrity: sha512-HM7yY8O2ilqhmULxGMpcHSF1EhJJ9yBj8gvDEuZ6M+KGJ0YY2hKpnXvRD+hZPLrDVck3ExIGhmPtSdcjC+guuw==}
 
   qs@6.16.0:
     resolution: {integrity: sha512-h6fhOIaRrID2CbEY2fqs+7t+UXZo+MLAnU5gRIq85uFtdiUPCdsApMlHhXogKVM4HM2DVbIjGNTTYH2OcmP1vA==}
@@ -7756,6 +7772,8 @@ snapshots:
       once: 1.4.0
 
   punycode.js@2.3.1: {}
+
+  qrcode-generator@1.4.4: {}
 
   qs@6.16.0:
     dependencies:

@@ -8,7 +8,9 @@ import {
   saveLokDexSnapshot,
   saveMusicProgress,
   signInWithApple,
+  signInWithDiscord,
   signInWithEmail,
+  signInWithGitHub,
   signInWithGoogle,
   signOut as signOutClient,
   signUpWithEmail,
@@ -25,6 +27,7 @@ import {
 import { consumeArcadeReturn, rememberArcadeReturn } from '@/lib/arcadeReturn';
 import { lokClient } from '@/lib/lokClient';
 import { startLokPlaytime } from '@/lib/lokPlaytime';
+import { playtimeSharingPref } from '@/lib/powerSaver';
 import { LOKDEX_APP_KEY, type LokDexSnapshot } from '@/lib/lokDexSnapshot';
 import { MUSIC_APP_KEY } from '@/lib/lokMusicProgress';
 
@@ -41,12 +44,17 @@ interface AuthContextValue {
   signUpWithEmail: (email: string, password: string) => Promise<{ error: string | null }>;
   signInWithGoogle: () => Promise<{ error: string | null }>;
   signInWithApple: () => Promise<{ error: string | null }>;
+  signInWithDiscord: () => Promise<{ error: string | null }>;
+  signInWithGitHub: () => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   joinWaitlist: (input: Omit<JoinWaitlistInput, 'source'>) => Promise<{ error: string | null }>;
   submitFeedback: (input: Omit<SubmitFeedbackInput, 'source' | 'userId'>) => Promise<{ error: string | null }>;
   /** Cloud save (auth_saves), namespaced under SOURCE. null user/lokClient => no-ops. */
   loadCloudSave: () => Promise<CloudSaveResult | null>;
   saveCloudSave: (data: unknown) => Promise<{ error: string | null }>;
+  /** Small extra cloud documents (playlists) under their own key in the same row. */
+  loadCloudDoc: (source: string) => Promise<CloudSaveResult | null>;
+  saveCloudDoc: (source: string, data: unknown) => Promise<{ error: string | null }>;
   /** Publishes the compact LokDex snapshot the GSix hub reads (lokdex_collections). */
   saveLokDex: (snapshot: LokDexSnapshot) => Promise<{ error: string | null }>;
   /** Publishes soundtrack objective progress so the GSix site's player can open the same songs. */
@@ -88,7 +96,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Saves how long this account plays to the GSix account (shown on gsix.online).
   // It does nothing while the game is framed by the GSix site -- the site counts that time itself.
-  useEffect(() => startLokPlaytime(), []);
+  // The player can switch this off in Settings > Power, storage and data.
+  const sharePlaytime = playtimeSharingPref.use();
+  useEffect(() => (sharePlaytime ? startLokPlaytime() : undefined), [sharePlaytime]);
 
   const doSignInWithEmail = useCallback(async (email: string, password: string) => {
     if (!lokClient) return { error: 'Auth is not configured yet.' };
@@ -111,6 +121,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const doSignInWithApple = useCallback(async () => {
     if (!lokClient) return { error: 'Auth is not configured yet.' };
     const { error } = await signInWithApple(lokClient, undefined, { onFramed: rememberArcadeReturn });
+    return { error: error?.message ?? null };
+  }, []);
+
+  const doSignInWithDiscord = useCallback(async () => {
+    if (!lokClient) return { error: 'Auth is not configured yet.' };
+    const { error } = await signInWithDiscord(lokClient, undefined, { onFramed: rememberArcadeReturn });
+    return { error: error?.message ?? null };
+  }, []);
+
+  const doSignInWithGitHub = useCallback(async () => {
+    if (!lokClient) return { error: 'Auth is not configured yet.' };
+    const { error } = await signInWithGitHub(lokClient, undefined, { onFramed: rememberArcadeReturn });
     return { error: error?.message ?? null };
   }, []);
 
@@ -151,6 +173,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [session],
   );
 
+  const doLoadCloudDoc = useCallback(
+    async (source: string) => {
+      if (!lokClient || !session) return null;
+      return loadCloudSave(lokClient, session.user.id, source);
+    },
+    [session],
+  );
+
+  const doSaveCloudDoc = useCallback(
+    async (source: string, data: unknown) => {
+      if (!lokClient || !session) return { error: 'Not signed in.' };
+      return saveCloudSave(lokClient, session.user.id, source, data);
+    },
+    [session],
+  );
+
   const doSaveMusicProgress = useCallback(
     async (objectives: number) => {
       if (!lokClient || !session) return { error: 'Not signed in.' };
@@ -176,11 +214,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signUpWithEmail: doSignUpWithEmail,
     signInWithGoogle: doSignInWithGoogle,
     signInWithApple: doSignInWithApple,
+    signInWithDiscord: doSignInWithDiscord,
+    signInWithGitHub: doSignInWithGitHub,
     signOut: doSignOut,
     joinWaitlist: doJoinWaitlist,
     submitFeedback: doSubmitFeedback,
     loadCloudSave: doLoadCloudSave,
     saveCloudSave: doSaveCloudSave,
+    loadCloudDoc: doLoadCloudDoc,
+    saveCloudDoc: doSaveCloudDoc,
     saveLokDex: doSaveLokDex,
     saveMusicProgress: doSaveMusicProgress,
   };

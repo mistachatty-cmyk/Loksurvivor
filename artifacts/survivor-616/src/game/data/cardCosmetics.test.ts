@@ -165,3 +165,12 @@ test('a Live wrap cannot be bought until the LokPack Visualizer is unlocked, and
   assert.equal(reloaded.lokPackVisualizerUnlocked, true);
   assert.equal(normalizeMeta({}).lokPackVisualizerUnlocked, false);
 });
+
+test('Dev Mode owns every card frame, back and pack skin without saving them', async () => {
+  const { ALL_CARD_COSMETICS: CARD_COSMETICS, isCardCosmeticOwned } = await import('./cardCosmetics');
+  const meta = { cardFrameSleeves: [], selectedCardFrame: '', ownedCardBackIds: [], selectedCardBack: '', ownedPackSkinIds: [], selectedPackSkin: '' };
+  const paid = CARD_COSMETICS.find((item) => item.cost > 0)!;
+  assert.equal(isCardCosmeticOwned(meta, paid), false);
+  assert.equal(isCardCosmeticOwned({ ...meta, devModeAllUnlocks: true }, paid), true);
+  assert.deepEqual(meta.ownedCardBackIds, []);
+});

@@ -24,3 +24,12 @@ Free, automatic translation. The reusable part is the package `packages/auto-l10
 - `auto-l10n scan --src artifacts/survivor-616/src` estimated about 1,078 hard-coded strings in 76 files before this work (heuristic; it cannot see strings built in `data/*.ts`). The first slice converted the title screen, `ScreenLayout`'s Back button (so "Back" is localized on every screen), Hub room labels and descriptions, the Settings header, pager and Travel fight style, and the Language picker (70 keys).
 - Not covered at all: data-driven names and lore (characters, enemies, areas, lore chronicles, weapons). Plan: keys like `character.<id>.name`, with the record keeping its English as the fallback. Also not covered: text drawn on the canvas, the Remotion recap package, and right-to-left layout (`directionOf()` exists; the game only sets `<html lang>`).
 - Convert screens one at a time: add keys, replace the text with `t()`, run `pnpm typecheck`.
+
+- Gotcha (0.42.43): avoid English like "reported"/"notified" in new strings: auto-translate renders them as French "signalé", which trips the banned-word test (i18n.test.ts). Prefer "Unknown", "Sent".
+
+## Quality gate and more languages (v0.43.16)
+
+- `auto-l10n lint` (packages/auto-l10n/src/lint.js, config keys `banned` and `maxRatio`) checks every locale for a lost `{{variable}}`, a leaked `ZQ` mask token, empty text, a glossary name that was translated, a banned word (per language or global) and, as warnings, text over 2.4x English length (skipped for ja/ko/zh) and strings still identical to English. Errors exit 1. It runs in ci.yml and as the last step of auto-l10n.yml (after the commit, so good work is never lost).
+- First real catch: one-word brand `LokShop` was rendered as ロクショップ / 록샵 / 乐购 / Lokshop. Fixed by hand and `LokShop` and `LokToken` added to `glossary`. Rule: every compound brand word needs its own glossary entry; "Lok" alone does not protect "LokShop".
+- Targets now also include it, ru, pl, tr, id, nl, vi; their files appear after the next Action run and the picker lists a language only once its file exists. Arabic and other right-to-left languages are deliberately not added: the layout is not RTL-ready (`directionOf()` exists but nothing mirrors the UI).
+- Still not covered: about 1,000 hard-coded strings (`auto-l10n scan` lists them by file, biggest first), data-driven names and lore, and canvas text.

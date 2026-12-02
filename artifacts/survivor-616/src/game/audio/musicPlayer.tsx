@@ -9,6 +9,13 @@
  * like a dropped file; nothing routes through a server this app doesn't have.
  */
 
+import { popoutKind, SCREEN_AWAY_EVENT, SCREEN_BACK_EVENT } from '../../../../../lib/lok-universe/src/screen';
+import { isAbortError, isCrossOriginUrl, nextFailureAction } from './playbackRecovery';
+import { readShuffle, writeShuffle } from '@/lib/jukeboxPrefs';
+import { useEq, type EqSettings } from '@/lib/musicEq';
+import { positionStateFor, sessionMetaFor, skipTarget } from '@/lib/mediaSessionMeta';
+import { mediaControlsPref } from '@/lib/powerSaver';
+import { playlistFingerprint, syncablePlaylists } from '@/lib/playlistSync';
 import { DEFAULT_VOLUME, VOLUME_STORAGE_KEY, parseStoredVolume } from './volumeCurve';
 import {
   createContext,
@@ -21,6 +28,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
+import { TONE_RAMP_SECONDS, TRANSPARENT_TONE, type Tone } from '@lok/jukebox';
 import { MusicAnalyser } from './analysis';
 import { beatBus } from './beatBus';
 import { ConversionError, convertToMp3 } from './convert';
@@ -34,24 +42,11 @@ import {
   type LocalLibrarySummary,
 } from './localTrackLibrary';
 
-/**
- * The album lives in `public/music/` rather than the bundle so it has stable,
- * public URLs: `public/lok-soundtrack.json` lists them for every other Lok app
- * and site (see the Lok playlist standard in the GSix hub's @lok/music).
- */
-const ALBUM_BASE = `${import.meta.env.BASE_URL}music/lokifed-take-1/`;
-const dataSpark = `${ALBUM_BASE}00-data-spark-hidden.m4a`;
-const saveMyGrace = `${ALBUM_BASE}01-save-my-grace.m4a`;
-const bonusMap = `${ALBUM_BASE}02-bonus-map-should-we-survive.m4a`;
-const merciMi = `${ALBUM_BASE}03-merci-mi-shall-we-survive.m4a`;
-const wantYou = `${ALBUM_BASE}04-i-want-you-dont-you-want-it.m4a`;
-const retrieveToKeep = `${ALBUM_BASE}05-retrieve-to-keep.m4a`;
-const idkDoYou = `${ALBUM_BASE}06-idk-do-you.m4a`;
-const blanksMarch = `${ALBUM_BASE}07-blanks-march.m4a`;
-const hideoutUnderSiege = `${ALBUM_BASE}08-hideout-under-siege.m4a`;
-const unraveled = `${ALBUM_BASE}09-unraveled.m4a`;
-const nullVoid = `${ALBUM_BASE}10-null-void.m4a`;
-const exoBite = `${ALBUM_BASE}11-exo-bite-brkn.m4a`;
+import { ECOSYSTEM_RELEASES, ecosystemAlbums, ecosystemTracks } from './ecosystemCatalog';
+import { fetchCatalog, DEFAULT_CATALOGS, CATALOG_TTL_MS } from '@/lib/lok-music/catalog';
+
+export const NEW_FITS_ALBUM_ID = 'album-dj-misfit-new-fits';
+export const NEW_FITS_TITLE = 'DJ Misfit — New Fits';
 
 export interface Track {
   id: string;
@@ -82,6 +77,11 @@ export interface Track {
   trackNumber?: number;
   /** Objective completions required before an authored release can be played. */
   unlockObjectiveCount?: number;
+  unlockApp?: string;
+  sourceApp?: string;
+  sourceName?: string;
+  releaseKind?: string;
+  releaseId?: string;
   locked?: boolean;
   /**
    * Optional cross-promotion backlink: wherever the artist/label wants
@@ -89,6 +89,8 @@ export interface Track {
    * or inherited from the track's album -- see `CreditLink` below.
    */
   creditLabel?: string;
+  /** True when the catalog allows saving this song to the listener's device. */
+  downloadable?: boolean;
   creditUrl?: string;
 }
 
@@ -109,6 +111,9 @@ export interface Playlist {
 }
 
 export interface SoundtrackAlbum {
+  sourceApp?: string;
+  sourceName?: string;
+  kind?: string;
   id: string;
   title: string;
   trackIds: string[];
@@ -209,6 +214,12 @@ export interface MusicPlayerValue {
    * start a fresh context suspended otherwise.
    */
   ensureAudioContext: () => AudioContext | null;
+  /**
+   * Jukebox Room only: muffles / lifts the sound a little after the analyser,
+   * so beat detection and the room's color grade still see the true sound.
+   * Pass null to ramp back to transparent. Never called = graph unchanged.
+   */
+  setTheaterTone: (tone: Tone | null) => void;
 
   /* -------------------------- playlists -------------------------- */
   playlists: Playlist[];
@@ -224,6 +235,10 @@ export interface MusicPlayerValue {
   /** Replaces a playlist's track order wholesale -- built for a drag-reorder
    * UI that already has the full new order on hand, rather than one move at a time. */
   reorderPlaylistTracks: (playlistId: string, trackIds: string[]) => void;
+  /** When the custom playlists last changed on this device (ms; 0 = never edited). Used by cloud sync. */
+  playlistsEditedAt: number;
+  /** Replaces the custom playlists with a synced set; `editedAt` is stamped so it is not re-uploaded. */
+  importPlaylists: (next: Array<{ id: string; name: string; trackIds: string[] }>, editedAt: number) => void;
 }
 
 const MusicContext = createContext<MusicPlayerValue | null>(null);
@@ -257,30 +272,24 @@ const TRACK_CREDITS_STORAGE_KEY = 'survivor616.track-credit-links.v1';
 const ALBUM_CREDITS_STORAGE_KEY = 'survivor616.album-credit-links.v1';
 
 const AUTO_START_STORAGE_KEY = 'survivor616.music.autostart';
-const LOKIFED_TAKE_ONE = 'Lokifed — Take 1';
+/** Generated ecosystem order keeps Data Spark first and existing ids intact. */
+const BUNDLED_TRACKS: Track[] = ecosystemTracks(ECOSYSTEM_RELEASES);
+const knownBundledIds = new Set(BUNDLED_TRACKS.map((track) => track.id));
+export const BUNDLED_TRACK_IDS: ReadonlySet<string> = knownBundledIds;
+const PLAYLIST_STAMP_KEY = 'survivor616.playlists.v1.stamp';
 
-const BUNDLED_TRACKS: Track[] = (
-  [
-    { id: 'lokifed-00-data-spark', title: 'Data Spark — Hidden Track 0', url: dataSpark, source: 'bundled', trackNumber: 0, unlockObjectiveCount: 0 },
-    { id: 'lokifed-01-save-my-grace', title: 'Save My Grace', url: saveMyGrace, source: 'bundled', trackNumber: 1, unlockObjectiveCount: 1 },
-    { id: 'lokifed-02-bonus-map', title: 'Bonus Map — Should We Survive?', url: bonusMap, source: 'bundled', trackNumber: 2, unlockObjectiveCount: 2 },
-    { id: 'lokifed-03-merci-mi', title: 'Merci Mi — Shall We Survive', url: merciMi, source: 'bundled', trackNumber: 3, unlockObjectiveCount: 3 },
-    { id: 'lokifed-04-i-want-you', title: "I Want You, Don't You Want It", url: wantYou, source: 'bundled', trackNumber: 4, unlockObjectiveCount: 4 },
-    { id: 'lokifed-05-retrieve-to-keep', title: 'Retrieve to Keep', url: retrieveToKeep, source: 'bundled', trackNumber: 5, unlockObjectiveCount: 5 },
-    { id: 'lokifed-06-idk-do-you', title: 'IDK, Do You?', url: idkDoYou, source: 'bundled', trackNumber: 6, unlockObjectiveCount: 6 },
-    { id: 'lokifed-07-blanks-march', title: "Blank's March — Marche à blanc", url: blanksMarch, source: 'bundled', trackNumber: 7, unlockObjectiveCount: 7 },
-    { id: 'lokifed-08-hideout-under-siege', title: 'Hideout Under Siege — IDC, Do You?', url: hideoutUnderSiege, source: 'bundled', trackNumber: 8, unlockObjectiveCount: 8 },
-    { id: 'lokifed-09-unraveled', title: 'Unraveled', url: unraveled, source: 'bundled', trackNumber: 9, unlockObjectiveCount: 9 },
-    { id: 'lokifed-10-null-void', title: 'Null Void', url: nullVoid, source: 'bundled', trackNumber: 10, unlockObjectiveCount: 10 },
-    { id: 'lokifed-11-exo-bite', title: 'Exo Bite — Brkn', url: exoBite, source: 'bundled', trackNumber: 11, unlockObjectiveCount: 11 },
-  ] as const
-).map((track) => ({ ...track, album: LOKIFED_TAKE_ONE, size: 0, duration: null }));
+function readPlaylistStamp(): { fingerprint: string; editedAt: number } | null {
+  try {
+    const raw = typeof window === 'undefined' ? null : window.localStorage.getItem(PLAYLIST_STAMP_KEY);
+    const parsed = raw ? (JSON.parse(raw) as { fingerprint?: unknown; editedAt?: unknown }) : null;
+    if (parsed && typeof parsed.fingerprint === 'string' && typeof parsed.editedAt === 'number') {
+      return { fingerprint: parsed.fingerprint, editedAt: parsed.editedAt };
+    }
+  } catch { /* an unreadable stamp just means "never edited" */ }
+  return null;
+}
 
-const BUNDLED_ALBUMS: SoundtrackAlbum[] = [{
-  id: 'album-lokifed-take-1',
-  title: LOKIFED_TAKE_ONE,
-  trackIds: BUNDLED_TRACKS.map((track) => track.id),
-}];
+const BUNDLED_ALBUMS: SoundtrackAlbum[] = ecosystemAlbums(ECOSYSTEM_RELEASES);
 
 const BUNDLED_ALBUM_PLAYLISTS: Playlist[] = BUNDLED_ALBUMS.map((album) => ({
   id: album.id,
@@ -293,9 +302,23 @@ const BUNDLED_ALBUM_PLAYLISTS: Playlist[] = BUNDLED_ALBUMS.map((album) => ({
 function withSoundtrackLocks(source: Track[], objectiveCompletions: number): Track[] {
   return source.map((track) =>
     track.source === 'bundled'
-      ? { ...track, locked: (track.unlockObjectiveCount ?? 0) > objectiveCompletions }
+      ? { ...track, locked: (track.unlockObjectiveCount ?? 0) > (track.unlockApp && track.unlockApp !== 'survivor616' ? 0 : objectiveCompletions) }
       : track,
   );
+}
+
+/**
+ * A phone can interrupt the shared AudioContext (switching apps, a call, the lock screen). While it is
+ * stalled the element keeps handing its buffer to a graph that is not consuming it, and on resume the
+ * same moment plays again and again. Stepping back a hair re-seeks the element and drops that stale buffer.
+ */
+function flushStaleAudio(audio: HTMLAudioElement): void {
+  try {
+    const at = audio.currentTime;
+    if (Number.isFinite(at) && at > 0.1) audio.currentTime = at - 0.05;
+  } catch {
+    // Some sources are not seekable yet; resuming is still fine.
+  }
 }
 
 function titleFromFile(file: File): string {
@@ -473,13 +496,31 @@ function loadStoredPlaylists(): StoredPlaylists {
 export function MusicProvider({ children }: { children: ReactNode }) {
   const { meta } = useMeta();
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  /** Bumped for every track start so a late answer about an older track can be ignored. */
+  const playRequestRef = useRef(0);
+  /** The request already handled by failure recovery (the play() rejection and the element error both report). */
+  const failureHandledRef = useRef(0);
+  const retriedTrackIdRef = useRef<string | null>(null);
+  const consecutiveFailuresRef = useRef(0);
+  const playIndexRef = useRef<(index: number) => void>(() => {});
   const currentTrackRef = useRef<Track | null>(null);
   const tracksRef = useRef<Track[]>([]);
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const sourceNodeRef = useRef<MediaElementAudioSourceNode | null>(null);
+  const pausedByInterruptionRef = useRef(false);
+  const flushOnRunningRef = useRef(false);
   const analysisRef = useRef<MusicAnalyser | null>(null);
+  const toneNodesRef = useRef<{ lowpass: BiquadFilterNode; shelf: BiquadFilterNode } | null>(null);
+  const eqNodesRef = useRef<{ bass: BiquadFilterNode; mid: BiquadFilterNode; treble: BiquadFilterNode } | null>(null);
+  const extraNodesRef = useRef<{ compressor: DynamicsCompressorNode | null; mono: GainNode | null }>({ compressor: null, mono: null });
+  const eq = useEq();
+  const pendingToneRef = useRef<Tone | null>(null);
 
+  const objectiveCountRef = useRef(meta.soundtrackObjectiveCompletions);
+  objectiveCountRef.current = meta.soundtrackObjectiveCompletions;
+  const catalogTracksRef = useRef<Track[]>(BUNDLED_TRACKS);
+  const [albums, setAlbums] = useState<SoundtrackAlbum[]>(BUNDLED_ALBUMS);
   const [tracks, setTracks] = useState<Track[]>(() => {
     const locked = withSoundtrackLocks(BUNDLED_TRACKS, meta.soundtrackObjectiveCompletions);
     const initialTrackCredits = loadCreditMap(TRACK_CREDITS_STORAGE_KEY);
@@ -506,7 +547,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       // Storage may be unavailable -- the level just will not persist.
     }
   }, [volume, muted]);
-  const [shuffle, setShuffle] = useState(false);
+  const [shuffle, setShuffle] = useState<boolean>(readShuffle);
   const [repeat, setRepeat] = useState<RepeatMode>('all');
   const [playbackRate, setPlaybackRateState] = useState(1.0);
   const [autoStart, setAutoStartState] = useState<boolean>(() => {
@@ -565,6 +606,35 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   }
 
   const currentTrack = currentIndex >= 0 ? (tracks[currentIndex] ?? null) : null;
+  useEffect(() => {
+    let cancelled = false;
+    let lastAttempt = 0;
+    const refresh = async () => {
+      if (document.hidden || Date.now() - lastAttempt < CATALOG_TTL_MS) return;
+      lastAttempt = Date.now();
+      const releases = await fetchCatalog(DEFAULT_CATALOGS[0]!);
+      if (cancelled || !releases) return;
+      const fresh = ecosystemTracks(releases);
+      catalogTracksRef.current = fresh;
+      fresh.forEach((track) => knownBundledIds.add(track.id));
+      const nextAlbums = ecosystemAlbums(releases);
+      setAlbums(nextAlbums);
+      setPlaylists((previous) => [...nextAlbums.map((album) => ({ id: album.id, name: album.title, trackIds: album.trackIds, builtIn: true, kind: 'album' as const })), ...previous.filter((entry) => !entry.builtIn)]);
+      setTracks((previous) => {
+        const ids = new Set(previous.map((track) => track.id));
+        const additions = withSoundtrackLocks(fresh.filter((track) => !ids.has(track.id)), objectiveCountRef.current);
+        const next = [...previous, ...additions];
+        tracksRef.current = next;
+        return next;
+      });
+    };
+    void refresh();
+    const revisit = () => { void refresh(); };
+    document.addEventListener('visibilitychange', revisit);
+    const timer = window.setInterval(revisit, CATALOG_TTL_MS);
+    return () => { cancelled = true; window.clearInterval(timer); document.removeEventListener('visibilitychange', revisit); };
+  }, []);
+
   const activePlaylist = useMemo(
     () => playlists.find((p) => p.id === activePlaylistId) ?? null,
     [playlists, activePlaylistId],
@@ -614,7 +684,29 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     if (!AudioContextConstructor) return null;
     if (!audioContextRef.current) {
       try {
-        audioContextRef.current = new AudioContextConstructor();
+        const created = new AudioContextConstructor();
+        audioContextRef.current = created;
+        created.addEventListener('statechange', () => {
+          const element = audioRef.current;
+          if (!element) return;
+          if (created.state !== 'running') {
+            // Nothing is being heard now, so stop the element feeding a stalled graph (this is what looped the same part).
+            if (!element.paused && sourceNodeRef.current) {
+              pausedByInterruptionRef.current = true;
+              flushOnRunningRef.current = true;
+              element.pause();
+            }
+            return;
+          }
+          if (flushOnRunningRef.current) {
+            flushOnRunningRef.current = false;
+            flushStaleAudio(element);
+          }
+          if (pausedByInterruptionRef.current) {
+            pausedByInterruptionRef.current = false;
+            void element.play().catch(() => {});
+          }
+        });
       } catch {
         return null;
       }
@@ -622,6 +714,127 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     if (audioContextRef.current.state === 'suspended') void audioContextRef.current.resume();
     return audioContextRef.current;
   }, []);
+
+  /**
+   * Joins the output chain: analyser, then the player's own EQ bands, then the theater tone, then the
+   * optional even-volume compressor and mono mix, then the speakers. Run again whenever a stage is
+   * added or removed; stages that were never switched on do not exist at all.
+   */
+  const rewireOutput = useCallback(() => {
+    const context = audioContextRef.current;
+    const analyser = analyserRef.current;
+    if (!context || !analyser) return;
+    const eqNodes = eqNodesRef.current;
+    const tone = toneNodesRef.current;
+    const extra = extraNodesRef.current;
+    const chain: AudioNode[] = [analyser];
+    if (eqNodes) chain.push(eqNodes.bass, eqNodes.mid, eqNodes.treble);
+    if (tone) chain.push(tone.lowpass, tone.shelf);
+    if (extra.compressor) chain.push(extra.compressor);
+    if (extra.mono) chain.push(extra.mono);
+    for (const node of chain) {
+      try { node.disconnect(); } catch { /* it was not connected yet */ }
+    }
+    for (let i = 0; i < chain.length - 1; i += 1) chain[i]!.connect(chain[i + 1]!);
+    chain[chain.length - 1]!.connect(context.destination);
+  }, []);
+
+  /** Applies (or lazily builds) the theater tone filters after the analyser. */
+  const applyTone = useCallback((tone: Tone | null) => {
+    pendingToneRef.current = tone;
+    const context = audioContextRef.current;
+    const analyser = analyserRef.current;
+    if (!context || !analyser) return; // applied once the analyser exists
+    try {
+      if (!toneNodesRef.current) {
+        if (!tone) return; // nothing to undo
+        const lowpass = context.createBiquadFilter();
+        lowpass.type = 'lowpass';
+        lowpass.frequency.value = TRANSPARENT_TONE.lowpassHz;
+        lowpass.Q.value = 0.5;
+        const shelf = context.createBiquadFilter();
+        shelf.type = 'lowshelf';
+        shelf.frequency.value = 160;
+        shelf.gain.value = TRANSPARENT_TONE.bassDb;
+        toneNodesRef.current = { lowpass, shelf };
+        rewireOutput();
+      }
+      const nodes = toneNodesRef.current;
+      const target = tone ?? TRANSPARENT_TONE;
+      const now = context.currentTime;
+      const tc = TONE_RAMP_SECONDS / 3;
+      nodes.lowpass.frequency.cancelScheduledValues(now);
+      nodes.lowpass.frequency.setTargetAtTime(target.lowpassHz, now, tc);
+      nodes.shelf.gain.cancelScheduledValues(now);
+      nodes.shelf.gain.setTargetAtTime(target.bassDb, now, tc);
+    } catch {
+      // Tone is a nicety; playback must never depend on it.
+    }
+  }, [rewireOutput]);
+
+  /** Applies the player's own sound settings. Flat settings that never built anything build nothing. */
+  const applyEq = useCallback((settings: EqSettings) => {
+    const context = audioContextRef.current;
+    if (!context || !analyserRef.current) return; // applied once the analyser exists
+    try {
+      let rewire = false;
+      const wantsBands = settings.bassDb !== 0 || settings.midDb !== 0 || settings.trebleDb !== 0;
+      if (!eqNodesRef.current && wantsBands) {
+        const make = (type: BiquadFilterType, hz: number, q: number) => {
+          const node = context.createBiquadFilter();
+          node.type = type;
+          node.frequency.value = hz;
+          node.Q.value = q;
+          node.gain.value = 0;
+          return node;
+        };
+        eqNodesRef.current = { bass: make('lowshelf', 120, 0.7), mid: make('peaking', 1000, 0.8), treble: make('highshelf', 6000, 0.7) };
+        rewire = true;
+      }
+      const nodes = eqNodesRef.current;
+      if (nodes) {
+        const now = context.currentTime;
+        for (const [node, db] of [[nodes.bass, settings.bassDb], [nodes.mid, settings.midDb], [nodes.treble, settings.trebleDb]] as const) {
+          node.gain.cancelScheduledValues(now);
+          node.gain.setTargetAtTime(db, now, 0.05);
+        }
+      }
+      const extra = extraNodesRef.current;
+      if (settings.evenVolume && !extra.compressor) {
+        const compressor = context.createDynamicsCompressor();
+        compressor.threshold.value = -26;
+        compressor.knee.value = 28;
+        compressor.ratio.value = 4;
+        compressor.attack.value = 0.004;
+        compressor.release.value = 0.25;
+        extra.compressor = compressor;
+        rewire = true;
+      } else if (!settings.evenVolume && extra.compressor) {
+        try { extra.compressor.disconnect(); } catch { /* already free */ }
+        extra.compressor = null;
+        rewire = true;
+      }
+      if (settings.mono && !extra.mono) {
+        const mono = context.createGain();
+        mono.channelCount = 1;
+        mono.channelCountMode = 'explicit';
+        mono.channelInterpretation = 'speakers';
+        extra.mono = mono;
+        rewire = true;
+      } else if (!settings.mono && extra.mono) {
+        try { extra.mono.disconnect(); } catch { /* already free */ }
+        extra.mono = null;
+        rewire = true;
+      }
+      if (rewire) rewireOutput();
+    } catch {
+      // Sound settings are a nicety; playback must never depend on them.
+    }
+  }, [rewireOutput]);
+  const eqRef = useRef(eq);
+  eqRef.current = eq;
+  useEffect(() => { applyEq(eq); }, [eq, applyEq]);
+  const setTheaterTone = useCallback((tone: Tone | null) => applyTone(tone), [applyTone]);
 
   const connectAnalyser = useCallback(() => {
     const audio = audioRef.current;
@@ -635,11 +848,13 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         sourceNodeRef.current = context.createMediaElementSource(audio);
         sourceNodeRef.current.connect(analyserRef.current);
         analyserRef.current.connect(context.destination);
+        if (pendingToneRef.current) applyTone(pendingToneRef.current);
+        applyEq(eqRef.current);
       }
     } catch {
       // Playback still works if Web Audio analysis is unavailable.
     }
-  }, [ensureAudioContext]);
+  }, [ensureAudioContext, applyTone, applyEq]);
 
   /** The id queue playback actually walks: the active playlist, filtered to
    * tracks that exist and have been unlocked, or every unlocked track when no
@@ -678,6 +893,43 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     [shuffle, repeat, activeQueueIds],
   );
 
+  /**
+   * A song did not start or died mid-stream: retry it once, then move to the next song, and stop only
+   * when every song in the queue has failed in a row (so a dead network never loops forever).
+   */
+  const recoverFromFailure = useCallback(
+    (index: number, requestId: number) => {
+      if (requestId !== playRequestRef.current || failureHandledRef.current === requestId) return;
+      failureHandledRef.current = requestId;
+      const track = tracksRef.current[index];
+      if (!track) return;
+      const action = nextFailureAction({
+        alreadyRetried: retriedTrackIdRef.current === track.id,
+        consecutiveFailures: consecutiveFailuresRef.current,
+        queueLength: activeQueueIds().length,
+      });
+      if (action === 'retry') {
+        retriedTrackIdRef.current = track.id;
+        window.setTimeout(() => {
+          if (requestId === playRequestRef.current) playIndexRef.current(index);
+        }, 600);
+        return;
+      }
+      consecutiveFailuresRef.current += 1;
+      if (action === 'skip') {
+        const next = pickNextIndex(track.id, 1);
+        if (next !== -1 && next !== index) {
+          setError(`"${track.title}" would not play, so the next song started.`);
+          playIndexRef.current(next);
+          return;
+        }
+      }
+      setIsPlaying(false);
+      setError(`Could not play "${track.title}". The file may be missing, blocked by its host, or in a format this browser cannot play.`);
+    },
+    [activeQueueIds, pickNextIndex],
+  );
+
   const playIndex = useCallback(
     (index: number) => {
       const audio = audioRef.current;
@@ -691,13 +943,23 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         setError(`"${track.title}" is no longer available -- add the file again.`);
         return;
       }
+      const requestId = playRequestRef.current + 1;
+      playRequestRef.current = requestId;
       setCurrentIndex(index);
       currentTrackRef.current = track;
+      // Web Audio turns a cross-origin file into silence unless it was requested with CORS, so files on
+      // other sites ask for it. Must be set before `src`.
+      if (isCrossOriginUrl(track.url, window.location.href)) audio.crossOrigin = 'anonymous';
+      else audio.removeAttribute('crossorigin');
       audio.src = track.url;
       audio.currentTime = 0;
       void audio
         .play()
         .then(() => {
+          // A newer song was started while this one was loading; its own request owns the UI now.
+          if (requestId !== playRequestRef.current) return;
+          retriedTrackIdRef.current = null;
+          consecutiveFailuresRef.current = 0;
           connectAnalyser();
           // A new track has a new tempo -- drop the old grid rather than easing
           // toward the new one from a stale estimate.
@@ -706,13 +968,15 @@ export function MusicProvider({ children }: { children: ReactNode }) {
           setIsPlaying(true);
           setError(null);
         })
-        .catch(() => {
-          setIsPlaying(false);
-          setError(`Could not play "${track.title}". The browser may not support this format.`);
+        .catch((error: unknown) => {
+          // Loading a newer song cancels this request. That is not a failure of this song.
+          if (requestId !== playRequestRef.current || isAbortError(error)) return;
+          recoverFromFailure(index, requestId);
         });
     },
-    [connectAnalyser, startEnergyMeter],
+    [connectAnalyser, startEnergyMeter, recoverFromFailure],
   );
+  playIndexRef.current = playIndex;
 
   /* --------------------------------------------------------------- */
   /* Audio element wiring                                             */
@@ -730,9 +994,9 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       stopEnergyMeter();
     };
     const onError = () => {
-      setIsPlaying(false);
-      const title = tracksRef.current[currentIndex]?.title;
-      setError(title ? `"${title}" could not be decoded.` : 'That audio file could not be played.');
+      // Ignore the empty-source error a cleared element can raise; real failures go through recovery.
+      if (!audio.getAttribute('src')) return;
+      recoverFromFailure(currentIndex, playRequestRef.current);
     };
     const onEnded = () => {
       if (repeat === 'one') {
@@ -763,7 +1027,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       audio.removeEventListener('error', onError);
       audio.removeEventListener('ended', onEnded);
     };
-  }, [currentIndex, pickNextIndex, playIndex, repeat, stopEnergyMeter]);
+  }, [currentIndex, pickNextIndex, playIndex, recoverFromFailure, repeat, stopEnergyMeter]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -846,6 +1110,9 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     }
   }, [albumCredits]);
 
+  const [playlistsEditedAt, setPlaylistsEditedAt] = useState<number>(() => readPlaylistStamp()?.editedAt ?? 0);
+  const pendingImportAtRef = useRef<number | null>(null);
+
   // Persist playlists (metadata + order only -- see Playlist management below
   // for why local-file entries don't survive a reload).
   useEffect(() => {
@@ -856,6 +1123,16 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         activePlaylistId: BUNDLED_ALBUM_PLAYLISTS.some((album) => album.id === activePlaylistId) ? null : activePlaylistId,
       };
       window.localStorage.setItem(PLAYLISTS_STORAGE_KEY, JSON.stringify(payload));
+      // Remember when the synced part last changed, so cloud sync can tell which side is newer.
+      const synced = syncablePlaylists(playlists, BUNDLED_TRACK_IDS);
+      const fingerprint = playlistFingerprint(synced);
+      const stamp = readPlaylistStamp();
+      if (!stamp || stamp.fingerprint !== fingerprint) {
+        const at = pendingImportAtRef.current ?? (stamp || synced.length > 0 ? Date.now() : 0);
+        pendingImportAtRef.current = null;
+        window.localStorage.setItem(PLAYLIST_STAMP_KEY, JSON.stringify({ fingerprint, editedAt: at }));
+        setPlaylistsEditedAt(at);
+      }
     } catch {
       // Storage may be unavailable (private browsing, quota) -- playlists just won't persist.
     }
@@ -886,7 +1163,11 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       if (context && context.state === 'suspended') void context.resume().catch(() => {});
     };
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
+    window.addEventListener('pageshow', onVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('pageshow', onVisible);
+    };
   }, []);
 
   // Release every object URL when the app unmounts.
@@ -957,6 +1238,15 @@ export function MusicProvider({ children }: { children: ReactNode }) {
 
   const reorderPlaylistTracks = useCallback((playlistId: string, trackIds: string[]) => {
     setPlaylists((prev) => prev.map((p) => (p.id === playlistId && !p.builtIn ? { ...p, trackIds } : p)));
+  }, []);
+
+  const importPlaylists = useCallback((next: Array<{ id: string; name: string; trackIds: string[] }>, editedAt: number) => {
+    pendingImportAtRef.current = editedAt;
+    setPlaylists((prev) => [
+      ...prev.filter((playlist) => playlist.builtIn),
+      ...next.map((playlist) => ({ id: playlist.id, name: playlist.name, trackIds: playlist.trackIds })),
+    ]);
+    setActivePlaylistIdState((current) => (current && next.some((playlist) => playlist.id === current) ? current : current && BUNDLED_ALBUM_PLAYLISTS.some((a) => a.id === current) ? current : null));
   }, []);
 
   /* --------------------------------------------------------------- */
@@ -1330,14 +1620,14 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       .then(refreshLocalLibrary)
       .catch(() => {});
     setFavoriteFingerprints(new Set());
-    const bundled = withSoundtrackLocks(BUNDLED_TRACKS, meta.soundtrackObjectiveCompletions);
+    const bundled = withSoundtrackLocks(catalogTracksRef.current, meta.soundtrackObjectiveCompletions);
     tracksRef.current = bundled;
     setTracks(bundled);
     setCurrentIndex(-1);
     setIsPlaying(false);
     setProgressSec(0);
     setDurationSec(0);
-    const bundledIds = new Set(BUNDLED_TRACKS.map((t) => t.id));
+    const bundledIds = new Set(catalogTracksRef.current.map((t) => t.id));
     setPlaylists((prev) => prev.map((p) => ({ ...p, trackIds: p.trackIds.filter((id) => bundledIds.has(id)) })));
   }, [meta.soundtrackObjectiveCompletions]);
 
@@ -1392,7 +1682,15 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       playIndex(currentIndex);
       return;
     }
+    // A tap is the player's own wish, so it replaces any automatic pause caused by an interruption.
+    pausedByInterruptionRef.current = false;
     if (audio.paused) {
+      const context = audioContextRef.current;
+      if (context && context.state !== 'running') {
+        // Start inside the tap (phones need that), and drop the stale buffer once the graph is live again.
+        flushOnRunningRef.current = true;
+        void context.resume().catch(() => {});
+      }
       void audio.play().catch(() => {
         setIsPlaying(false);
         setError('Playback was blocked. Tap play once more.');
@@ -1428,6 +1726,80 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     audio.currentTime = Math.max(0, Math.min(seconds, audio.duration));
     setProgressSec(audio.currentTime);
   }, []);
+
+  // Lock screen, earbuds and car controls. Metadata and handlers only: the sound itself is never touched.
+  // Settings > Power, storage and data can switch them off.
+  const mediaControls = mediaControlsPref.use();
+  useEffect(() => {
+    if (!mediaControls || typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    const session = navigator.mediaSession;
+    const actions: [MediaSessionAction, MediaSessionActionHandler][] = [
+      ['play', () => { if (audioRef.current?.paused) togglePlay(); }],
+      ['pause', () => { if (audioRef.current && !audioRef.current.paused) togglePlay(); }],
+      ['previoustrack', () => previous()],
+      ['nexttrack', () => next()],
+      ['seekto', (details) => { if (typeof details.seekTime === 'number') seek(details.seekTime); }],
+      ['seekbackward', (details) => seek(skipTarget(audioRef.current?.currentTime ?? 0, details.seekOffset ?? 10, -1))],
+      ['seekforward', (details) => seek(skipTarget(audioRef.current?.currentTime ?? 0, details.seekOffset ?? 10, 1))],
+    ];
+    for (const [action, handler] of actions) {
+      try {
+        session.setActionHandler(action, handler);
+      } catch {
+        /* this browser does not offer that action */
+      }
+    }
+    return () => {
+      for (const [action] of actions) {
+        try {
+          session.setActionHandler(action, null);
+        } catch {
+          /* nothing to undo */
+        }
+      }
+    };
+  }, [mediaControls, togglePlay, next, previous, seek]);
+
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    if (!mediaControls) {
+      try {
+        navigator.mediaSession.metadata = null;
+        navigator.mediaSession.playbackState = 'none';
+      } catch {
+        /* nothing to clear */
+      }
+      return;
+    }
+    try {
+      navigator.mediaSession.metadata = currentTrack
+        ? new MediaMetadata(sessionMetaFor(currentTrack, import.meta.env.BASE_URL))
+        : null;
+    } catch {
+      /* lock-screen details are a nicety */
+    }
+  }, [mediaControls, currentTrack]);
+
+  useEffect(() => {
+    if (!mediaControls || typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    try {
+      navigator.mediaSession.playbackState = currentTrack ? (isPlaying ? 'playing' : 'paused') : 'none';
+    } catch {
+      /* lock-screen details are a nicety */
+    }
+  }, [mediaControls, currentTrack, isPlaying]);
+
+  const wholeSecond = Math.floor(progressSec);
+  useEffect(() => {
+    if (!mediaControls || typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    const state = positionStateFor(durationSec, wholeSecond, playbackRate);
+    if (!state) return;
+    try {
+      navigator.mediaSession.setPositionState(state);
+    } catch {
+      /* lock-screen details are a nicety */
+    }
+  }, [mediaControls, wholeSecond, durationSec, playbackRate]);
 
   const setVolume = useCallback((value: number) => {
     const clamped = Math.max(0, Math.min(1, value));
@@ -1481,10 +1853,23 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const toggleMute = useCallback(() => setMuted((m) => !m), []);
-  const toggleShuffle = useCallback(() => setShuffle((s) => !s), []);
+  const toggleShuffle = useCallback(() => setShuffle((s) => { writeShuffle(!s); return !s; }), []);
   const cycleRepeat = useCallback(() => setRepeat((r) => (r === 'off' ? 'all' : r === 'all' ? 'one' : 'off')), []);
   const dismissError = useCallback(() => setError(null), []);
   const getAudioContext = useCallback(() => audioContextRef.current, []);
+  // Pop-out into a separate window: that copy plays the music, so this page goes quiet until it is back.
+  useEffect(() => {
+    const away = () => {
+      if (popoutKind() === 'window') void audioContextRef.current?.suspend().catch(() => {});
+    };
+    const back = () => void audioContextRef.current?.resume().catch(() => {});
+    window.addEventListener(SCREEN_AWAY_EVENT, away);
+    window.addEventListener(SCREEN_BACK_EVENT, back);
+    return () => {
+      window.removeEventListener(SCREEN_AWAY_EVENT, away);
+      window.removeEventListener(SCREEN_BACK_EVENT, back);
+    };
+  }, []);
 
   const value = useMemo<MusicPlayerValue>(
     () => ({
@@ -1532,10 +1917,11 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       addStreamingEmbed,
       removeStreamingEmbed,
       localLibrary,
-      albums: BUNDLED_ALBUMS,
+      albums,
       soundtrackObjectiveCompletions: meta.soundtrackObjectiveCompletions,
       getAudioContext,
       ensureAudioContext,
+      setTheaterTone,
       playlists,
       activePlaylistId,
       activePlaylist,
@@ -1546,6 +1932,8 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       addToPlaylist,
       removeFromPlaylist,
       reorderPlaylistTracks,
+      playlistsEditedAt,
+      importPlaylists,
     }),
     [
       tracks,
@@ -1594,8 +1982,10 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       dismissError,
       getAudioContext,
       ensureAudioContext,
+      setTheaterTone,
       playTrackOnRepeat,
       playlists,
+      albums,
       activePlaylistId,
       activePlaylist,
       setActivePlaylist,
@@ -1605,6 +1995,8 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       addToPlaylist,
       removeFromPlaylist,
       reorderPlaylistTracks,
+      playlistsEditedAt,
+      importPlaylists,
     ],
   );
 

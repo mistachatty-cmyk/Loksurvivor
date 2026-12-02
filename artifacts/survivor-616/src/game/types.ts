@@ -590,6 +590,8 @@ export interface WeaponDef {
   lifetimeMs?: number;
   /** Damage multiplier gained for each weapon level above 1. */
   levelDamageScale: number;
+  /** Growth path: new abilities earned as the weapon levels up. */
+  milestones?: WeaponMilestone[];
   /** Authored physical force on the shared 0–5 impact spectrum. */
   impactIntensity: ImpactIntensity;
   /** Only explicitly tagged ground attacks can open lethal potholes. */
@@ -665,6 +667,33 @@ export interface RunWeapon {
   level: number;
   count: number;
   readyAt: number;
+  /** Highest milestone level already granted, so each one pays out once (see WeaponMilestone). */
+  milestoneLevel?: number;
+  /** How many times this weapon has fired, for milestones that act every few casts. */
+  casts?: number;
+}
+
+/**
+ * A step on a weapon's growth path. As the weapon levels up the player earns these automatically: more
+ * pieces, a burst on every hit, a delayed echo, a periodic surge, a heavy slam every few casts. Each
+ * effect field is optional and a later milestone's value replaces an earlier one's; `bonusCount` adds up.
+ * Handled in one place in the engine (engine/milestones.ts), so a new weapon path is data only.
+ */
+export interface WeaponMilestone {
+  /** Weapon level that grants it (2 to 8). */
+  level: number;
+  name: string;
+  description: string;
+  /** Extra orbiting wheels, waves, projectiles... added once when reached. */
+  bonusCount?: number;
+  /** Orbit weapons: every contact also bursts around the point of contact. */
+  hitBurst?: { radius: number; damageMult: number; statusEffectId?: string };
+  /** Wave weapons: each wave is answered by a wider, softer one after a short delay. */
+  echo?: { delayMs: number; damageMult: number; radiusMult: number };
+  /** Orbit weapons: now and then the whole halo flares: wider, faster and harder. */
+  surge?: { everyMs: number; durationMs: number; radiusMult: number; spinMult: number; damageMult: number };
+  /** Every Nth cast adds a ring slam and/or opens potholes around the player. */
+  every?: { casts: number; slam?: { radius: number; damageMult: number; statusEffectId?: string }; potholes?: { radius: number } };
 }
 
 export interface PassiveDef {
@@ -832,6 +861,9 @@ export interface LokPetCollectorConfig {
   bonusCardCreditsPerLootBox: number;
 }
 
+/** A short run-time power state: Gilded (hard to hurt, hits harder) or Supersonic (very fast). */
+export type PowerStateId = 'gilded' | 'supersonic';
+
 export interface CharacterDef {
   id: string;
   name: string;
@@ -851,6 +883,8 @@ export interface CharacterDef {
   crew?: CharacterCrewIdentity;
   /** Marks this operative as part of the separately-listed LokPet Collector class. */
   lokPetCollector?: LokPetCollectorConfig;
+  /** Power state this character's ultimate also grants for its duration. */
+  ultimatePowerState?: PowerStateId;
   /** Optional always-on ability the dash button also triggers or empowers. */
   dashSkill?: DashSkillDef;
   /** Path to the reference art the rig was built from, if any. */
@@ -1269,6 +1303,14 @@ export interface ObstacleDef {
      | 'digi-arch'
      /** Rapid pressure wing: reinforced emergency-pressure room seal. */
      | 'pressure-door'
+     /** A fixed, breakable pane of glass: cracks in stages under hits and shatters into shards. */
+     | 'glass-block'
+     /** A slick, heavy block of ice: slides far when shoved, leaves an icy trail that makes walkers slide, and shatters into frost. */
+     | 'ice-block'
+     /** A big boulder on open ground: shove it and it rolls a long way, flattening whatever it meets. Never breaks. */
+     | 'boulder'
+     /** A boulder that wears away with every hit and every enemy it rolls through, then breaks into a random reward. */
+     | 'boulder-crumbler'
      /** Page overlay only: a DOM element on a live web page, standing in as a fixed, breakable block. */
      | 'page-block' | 'map-prop';
   /** Detailed map-pack artwork shared by the editor and live renderer. */
@@ -1339,7 +1381,7 @@ export interface AreaDef {
   hostileEntries?: Array<{ x: number; y: number }>;
   /** Placed supplies and interactive set pieces. */
   mapPickups?: Array<{ id: string; kind: string; x: number; y: number; value?: number }>;
-  mapInteractables?: Array<{ id: string; kind: 'relay' | 'root-anchor' | 'cache' | 'plate' | 'coil'; x: number; y: number; w: number; h: number }>;
+  mapInteractables?: Array<{ id: string; kind: 'relay' | 'root-anchor' | 'cache' | 'plate' | 'coil' | 'arcade-box'; x: number; y: number; w: number; h: number }>;
   mapFeature?: 'fractured-616' | 'glassroot-shrine';
   /** Overhead conditions; defaults to 'clear' when omitted. */
   sky?: AreaSky;
@@ -1472,7 +1514,7 @@ export interface CustomMapAsset {
   /** Map pack props use one physics kind and choose artwork by this id. */
   artAssetId?: string;
   pickupKind?: string;
-  interactableKind?: 'relay' | 'root-anchor' | 'cache' | 'plate' | 'coil';
+  interactableKind?: 'relay' | 'root-anchor' | 'cache' | 'plate' | 'coil' | 'arcade-box';
   defaultMode?: CustomMapPlacement['mode'];
 }
 
@@ -1569,6 +1611,14 @@ export interface RunModifiers {
   discoMode?: boolean;
   /** Bionic Cluck Protocol: Transmutes fallen enemies into friendly Chicken-Bots that lay restorative eggs. */
   bionicCluckProtocol?: boolean;
+  /** Glass Cannon: you hit 60% harder and have half the max HP. */
+  glassCannonMode?: boolean;
+  /** Paper Horde: far more enemies, each much easier to pop (about half the HP, 1.6x the spawns). */
+  paperHordeMode?: boolean;
+  /** Jackpot Streets: half again as much XP, against enemies with a quarter more HP. */
+  jackpotMode?: boolean;
+  /** Frenzy: you attack 30% faster and enemies run 15% faster. */
+  frenzyMode?: boolean;
 }
 
 export type GraphicsQuality = 'high' | 'balanced' | 'performance';
@@ -1648,7 +1698,7 @@ export interface DirectorRunState {
 
 /** A one-shot meta-progression announcement, drained and shown by the hub on return. See `MetaState.pendingNotifications`. */
 /** A hideout panel a room tile or prop can open. */
-export type HubPanel = 'runs' | 'roster' | 'bestiary' | 'music' | 'studio' | 'locker' | 'unlocks' | 'recovery' | 'vendor' | 'kennel' | 'workshop' | 'card-shop' | 'weapon-bans' | 'grpd-armory' | 'settings' | 'palette-store' | 'sound-booth' | 'account' | 'feedback' | 'threat-matrix' | 'director-terminal' | 'dust-mite-rancher' | 'frog-ranch' | 'lok-shop';
+export type HubPanel = 'runs' | 'roster' | 'bestiary' | 'music' | 'studio' | 'locker' | 'unlocks' | 'recovery' | 'vendor' | 'kennel' | 'workshop' | 'card-shop' | 'weapon-bans' | 'grpd-armory' | 'settings' | 'palette-store' | 'sound-booth' | 'account' | 'feedback' | 'threat-matrix' | 'director-terminal' | 'dust-mite-rancher' | 'frog-ranch' | 'lok-shop' | 'jukebox';
 
 /** Today's hideout payouts (local day), see `engine/hideoutRewards.ts`. */
 export interface HideoutLedger {
@@ -2079,7 +2129,7 @@ export interface HubRoomDef {
   biome?: HideoutBiome;
   unlock: UnlockRule;
   /** Feature keys surfaced in this room. */
-  features: Array<'runs' | 'roster' | 'bestiary' | 'music' | 'studio' | 'unlocks' | 'allies' | 'recovery' | 'vendor' | 'kennel' | 'workshop' | 'card-shop' | 'weapon-bans' | 'settings' | 'palette-store' | 'sound-booth' | 'account' | 'feedback' | 'director-terminal' | 'lok-shop'>;
+  features: Array<'runs' | 'roster' | 'bestiary' | 'music' | 'studio' | 'unlocks' | 'allies' | 'recovery' | 'vendor' | 'kennel' | 'workshop' | 'card-shop' | 'weapon-bans' | 'settings' | 'palette-store' | 'sound-booth' | 'account' | 'feedback' | 'director-terminal' | 'lok-shop' | 'jukebox'>;
 }
 
 export type HideoutBiome = 'sanctum' | 'rooftop' | 'cellar' | 'alley' | 'archive';
@@ -2214,7 +2264,7 @@ export interface UIThemeDef {
 }
 
 export type CosmeticTier = 'standard' | 'uncommon' | 'rare' | 'legendary';
-export type PaletteEffectKind = 'glow' | 'pulse' | 'prism' | 'flicker' | 'wave';
+export type PaletteEffectKind = 'glow' | 'pulse' | 'prism' | 'flicker' | 'wave' | 'ember' | 'orbit' | 'echo' | 'cycle' | 'rain' | 'static' | 'bloom' | 'constellation';
 
 export interface PaletteEffectDef {
   kind: PaletteEffectKind;
@@ -2225,6 +2275,8 @@ export interface PaletteEffectDef {
   intensity: number;
 }
 
+export type SeasonMode = 'off' | 'auto' | 'winter' | 'autumn';
+
 export interface ThemedPaletteDef {
   id: string;
   name: string;
@@ -2234,6 +2286,17 @@ export interface ThemedPaletteDef {
   /** When true, this palette is included in default owned set. */
   owned?: boolean;
   tier?: CosmeticTier;
+  /** Registry theme family (`gr`, `mi`, `mw`, `us`); absent on the original 616 palettes. */
+  family?: string;
+  familyLabel?: string;
+  /** Registry remix: `base`, `midnight` or `retro16`. */
+  variant?: string;
+  /**
+   * Absent = sold in the everyday shop. `brand` = company/team/product-referencing theme kept in the brand registry
+   * (limited-time modes, a later brand pack). `pool` = reserve pool item for giveaways and events. Neither is shown in the
+   * shop, store exports or tier-included grants unless the player already owns it.
+   */
+  availability?: 'brand' | 'pool';
   /** Optional procedural glow/animation applied around the player. */
   effect?: PaletteEffectDef;
   /** Color palette to apply to sprites and world when active. */
@@ -2268,7 +2331,13 @@ export type RunAuraStyle =
   | 'glitch-echo'
   | 'mothlight'
   | 'tile-bloom'
-  | 'comet-trail';
+  | 'comet-trail'
+  | 'black-hole'
+  | 'prism-storm'
+  | 'lightning-cage'
+  | 'koi-pond'
+  | 'firefly-meadow'
+  | 'sakura-drift';
 
 export interface RunAuraDef {
   id: string;
@@ -2281,7 +2350,7 @@ export interface RunAuraDef {
 }
 
 /** Floating headwear is deliberately presentation-only and does not change collision. */
-export type HatStyle = 'none' | 'top-hat' | 'halo' | 'crown' | 'satellite' | 'rain-cloud' | 'cone' | 'orbital-eye' | 'moth-cap' | 'antenna' | 'vinyl-disc' | 'paper-visor';
+export type HatStyle = 'none' | 'top-hat' | 'halo' | 'crown' | 'satellite' | 'rain-cloud' | 'cone' | 'orbital-eye' | 'moth-cap' | 'antenna' | 'vinyl-disc' | 'paper-visor' | 'steam-kettle' | 'paper-lantern';
 export interface HatDef {
   id: string;
   name: string;
@@ -2292,7 +2361,7 @@ export interface HatDef {
 }
 
 /** A separate, short reward-reveal effect—not an aura. */
-export type CelebrationStyle = 'paper-stars' | 'coin-burst' | 'signal-hearts' | 'confetti-rain' | 'moth-swarm' | 'spark-shower';
+export type CelebrationStyle = 'paper-stars' | 'coin-burst' | 'signal-hearts' | 'confetti-rain' | 'moth-swarm' | 'spark-shower' | 'firefly-drift';
 export interface CelebrationDef {
   id: string;
   name: string;
@@ -2337,6 +2406,8 @@ export interface MetaState {
   devModeAccessUnlocked: boolean;
   /** Settings toggle for exposing every unlockable surface regardless of progress. */
   devModeAllUnlocks: boolean;
+  /** The supporter tier that is active RIGHT NOW. Never saved: it is set each session from the Lok account, so a lapsed tier stops including cosmetics. */
+  activeSupporterTier: 'pass' | 'passport' | 'lifetime' | null;
   /** Enables tapping/clicking a movable prop to prime its next player impact. */
   physicsObjectClicksEnabled: boolean;
   /** When true, level-up choices pause the run; when false, the run keeps moving. */
@@ -2467,6 +2538,8 @@ export interface MetaState {
   paletteAnimationsEnabled: boolean;
   /** Blends the global Artisan world palette over each character's personal skin. */
   worldPaletteBlendEnabled: boolean;
+  /** Seasonal overlay on registry themes: off, follow the calendar (auto), or pin winter or autumn. Cosmetic only. */
+  seasonMode: SeasonMode;
   /** Extends the active world palette to recolor enemies and environment accents too, not just the player. Off by default to preserve the original look. */
   worldColorFullRecolorEnabled: boolean;
   /** Sector Command missions cleared at least once. */
@@ -2558,6 +2631,8 @@ export interface MetaState {
   unopenedCardPacks: Partial<Record<CardPackId, number>>;
   /** When true (default), buying or finding a pack opens it immediately. When false, packs are stored sealed in `unopenedCardPacks` for the player to open later. */
   autoOpenPacksEnabled: boolean;
+  /** Set once the sealed-by-default change has been applied to a save, so it never flips a later choice back. */
+  packInventoryV1: boolean;
   activePassiveCardIds: string[];
   /** Up to BATTLE_DECK_SLOTS owned card ids equipped for the travel-encounter minigame's Attack action. Empty deck falls back to an unarmed punch -- never blocks the player. See data/travelEncounters.ts. */
   battleDeckCardIds: string[];
@@ -2836,6 +2911,8 @@ export interface ThreatCalibrations {
 
 export interface RunResult {
   areaId: string;
+  /** The run's seed: waves, objectives and loot rolls follow it, so it can be shared as a challenge code. */
+  seed?: number;
   characterId: string;
   cleared: boolean;
   /** Present for a failed run; distinguishes lethal environmental deaths. */

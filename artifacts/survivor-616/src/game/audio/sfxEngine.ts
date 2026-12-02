@@ -15,6 +15,7 @@
 import {
   resolveSfxParams,
   shouldPlayCue,
+  SFX_IMPACT_LAYERS,
   ON_BEAT_GAIN_MULT,
   ON_BEAT_PITCH_MULT,
   type SfxCueId,
@@ -180,6 +181,7 @@ export function createSfxEngine(context: AudioContext | null): SfxEngine {
   let enabled = true;
   let activeVoices = 0;
   const lastPlayedAtMs = new Map<SfxCueId, number>();
+  let clickBuffer: AudioBuffer | null = null;
 
   let master: GainNode | null;
   try {
@@ -273,6 +275,54 @@ export function createSfxEngine(context: AudioContext | null): SfxEngine {
               // Already torn down with the context.
             }
           };
+        }
+
+        const impact = SFX_IMPACT_LAYERS[cueId];
+        if (impact) {
+          const loud = Math.max(0, Math.min(1.5, style.brightnessMult * gainMult));
+          const thumpSec = (impact.thumpMs / 1000) * style.decayMult;
+          const thump = context.createOscillator();
+          thump.type = 'sine';
+          const f0 = Math.max(30, impact.thumpHz * style.pitchMult * pitchMult);
+          thump.frequency.setValueAtTime(f0, now);
+          thump.frequency.exponentialRampToValueAtTime(Math.max(25, f0 * 0.4), now + thumpSec);
+          const thumpGain = context.createGain();
+          thumpGain.gain.setValueAtTime(0.0001, now);
+          thumpGain.gain.exponentialRampToValueAtTime(Math.max(0.0002, impact.thumpGain * loud), now + 0.004);
+          thumpGain.gain.exponentialRampToValueAtTime(0.0001, now + thumpSec);
+          thump.connect(thumpGain).connect(master);
+          thump.start(now);
+          thump.stop(now + thumpSec + 0.02);
+          thump.onended = () => {
+            try {
+              thump.disconnect();
+              thumpGain.disconnect();
+            } catch {
+              // Already torn down with the context.
+            }
+          };
+          if (impact.clickGain > 0) {
+            const click = context.createBufferSource();
+            click.buffer = clickBuffer ??= noiseBuffer(context, 0.03);
+            const hp = context.createBiquadFilter();
+            hp.type = 'highpass';
+            hp.frequency.value = 3200;
+            const clickGain = context.createGain();
+            clickGain.gain.setValueAtTime(Math.max(0.0002, impact.clickGain * loud), now);
+            clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.025);
+            click.connect(hp).connect(clickGain).connect(master);
+            click.start(now);
+            click.stop(now + 0.03);
+            click.onended = () => {
+              try {
+                click.disconnect();
+                hp.disconnect();
+                clickGain.disconnect();
+              } catch {
+                // Already torn down with the context.
+              }
+            };
+          }
         }
 
         lastPlayedAtMs.set(cueId, nowMs);

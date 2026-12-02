@@ -5,12 +5,12 @@ A living list of ways to mix up a run. Rules for every idea: procedural art only
 ## Shipped
 | Version | What | Doc |
 |---|---|---|
-| 0.44.0 | Bounties from LOK Chat, Digi Bounty Chief, autopsy chips | `docs/LOK_BOUNTIES.md` |
-| 0.45.0 | Hunt maps (Start hunt from an accepted revenge bounty) | `docs/LOK_BOUNTIES.md` |
-| 0.46.0 | Coin Mayhem bonus run | `docs/LOK_BOUNTIES.md` |
-| 0.47.0 | Lok Bots (Coin Pinata, Fuse, Zap, Sour Coin, Brew, Splash) | `docs/LOK_BOTS.md` |
-| 0.48.0 | Twists: Wanted elite, Gamble Gate, Rhythm Relay, Heist Bot | `docs/LOK_TWISTS.md` |
-| 0.49.0 | Twists: Cursed Chest, Trade Wagon, Gravity Flip, Echo Wave | `docs/LOK_TWISTS.md` |
+| 0.43.35 | Bounties from LOK Chat, Digi Bounty Chief, autopsy chips | `docs/LOK_BOUNTIES.md` |
+| 0.43.36 | Hunt maps (Start hunt from an accepted revenge bounty) | `docs/LOK_BOUNTIES.md` |
+| 0.43.37 | Coin Mayhem bonus run | `docs/LOK_BOUNTIES.md` |
+| 0.43.38 | Lok Bots (Coin Pinata, Fuse, Zap, Sour Coin, Brew, Splash) | `docs/LOK_BOTS.md` |
+| 0.43.39 | Twists: Wanted elite, Gamble Gate, Rhythm Relay, Heist Bot | `docs/LOK_TWISTS.md` |
+| 0.43.40 | Twists: Cursed Chest, Trade Wagon, Gravity Flip, Echo Wave | `docs/LOK_TWISTS.md` |
 
 ## Backlog
 

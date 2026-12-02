@@ -41,10 +41,18 @@ export type SfxCueId =
   | 'waveStart'
   | 'bossWarning'
   | 'obstacleBreak'
+  | 'blockCrack'
+  | 'glassShatter'
+  | 'iceShatter'
   | 'uiClick'
   | 'uiNav'
   | 'purchase'
   | 'purchaseFail'
+  | 'ringPass'
+  | 'ringPassHigh'
+  | 'ringFinish'
+  | 'tokenBlast'
+  | 'tokenGet'
   | 'lowHealth';
 
 /** One `sfxEvents` entry the sim pushes; drained and played once per rendered frame. */
@@ -83,6 +91,11 @@ export const SFX_CUE_BASE: Record<SfxCueId, SfxCueBaseParams> = {
   levelUp: { wave: 'triangle', freqStart: 440, freqEnd: 990, durationMs: 320, gain: 0.24 },
   pickupXp: { wave: 'sine', freqStart: 660, freqEnd: 880, durationMs: 70, gain: 0.12 },
   pickupCred: { wave: 'sine', freqStart: 520, freqEnd: 780, durationMs: 90, gain: 0.14 },
+  ringPass: { wave: 'sine', freqStart: 700, freqEnd: 1050, durationMs: 140, gain: 0.16 },
+  ringPassHigh: { wave: 'triangle', freqStart: 1000, freqEnd: 1560, durationMs: 160, gain: 0.17 },
+  ringFinish: { wave: 'triangle', freqStart: 520, freqEnd: 1320, durationMs: 380, gain: 0.24 },
+  tokenBlast: { wave: 'sawtooth', freqStart: 160, freqEnd: 620, durationMs: 420, gain: 0.26, noiseMix: 0.25 },
+  tokenGet: { wave: 'sine', freqStart: 880, freqEnd: 1320, durationMs: 90, gain: 0.13 },
   pickupHealth: { wave: 'sine', freqStart: 392, freqEnd: 523, durationMs: 130, gain: 0.16 },
   pickupKey: { wave: 'triangle', freqStart: 587, freqEnd: 880, durationMs: 160, gain: 0.18 },
   lootBox: { wave: 'sawtooth', freqStart: 300, freqEnd: 700, durationMs: 260, gain: 0.22 },
@@ -93,11 +106,48 @@ export const SFX_CUE_BASE: Record<SfxCueId, SfxCueBaseParams> = {
   waveStart: { wave: 'square', freqStart: 220, freqEnd: 330, durationMs: 260, gain: 0.2 },
   bossWarning: { wave: 'square', freqStart: 160, freqEnd: 110, durationMs: 460, gain: 0.26, noiseMix: 0.15 },
   obstacleBreak: { wave: 'square', freqStart: 150, freqEnd: 60, durationMs: 160, gain: 0.2, noiseMix: 0.5 },
+  /** A short, bright tick as glass or ice takes a hit and a crack runs. */
+  blockCrack: { wave: 'triangle', freqStart: 2400, freqEnd: 1500, durationMs: 55, gain: 0.12, noiseMix: 0.35 },
+  /** Glass going all at once: a high noisy crash that falls away. */
+  glassShatter: { wave: 'sawtooth', freqStart: 3200, freqEnd: 520, durationMs: 300, gain: 0.2, noiseMix: 0.8 },
+  /** Ice cracking apart: lower and duller, with a deep thud under it. */
+  iceShatter: { wave: 'triangle', freqStart: 1500, freqEnd: 180, durationMs: 340, gain: 0.22, noiseMix: 0.6 },
   uiClick: { wave: 'sine', freqStart: 720, freqEnd: 640, durationMs: 35, gain: 0.1 },
   uiNav: { wave: 'sine', freqStart: 520, freqEnd: 660, durationMs: 60, gain: 0.11 },
   purchase: { wave: 'triangle', freqStart: 600, freqEnd: 900, durationMs: 180, gain: 0.18 },
   purchaseFail: { wave: 'square', freqStart: 220, freqEnd: 140, durationMs: 140, gain: 0.16 },
   lowHealth: { wave: 'sine', freqStart: 220, freqEnd: 220, durationMs: 90, gain: 0.13 },
+};
+
+/**
+ * Extra weight under impact cues. A single oscillator reads as a blip; a hit
+ * needs a body (a short sine thump that drops in pitch) and a transient (a
+ * tick of high noise) to feel like something connected -- the same layering
+ * Loks Queens N Kings uses for its hits and clashes. Pack styles still apply:
+ * the thump follows `pitchMult`, both layers follow `brightnessMult`.
+ */
+export interface SfxImpactLayer {
+  /** Thump start frequency, Hz; it falls to ~40% over `thumpMs`. */
+  thumpHz: number;
+  thumpMs: number;
+  thumpGain: number;
+  /** High-passed noise tick at the very start, 0 = none. */
+  clickGain: number;
+}
+
+export const SFX_IMPACT_LAYERS: Partial<Record<SfxCueId, SfxImpactLayer>> = {
+  hit: { thumpHz: 150, thumpMs: 70, thumpGain: 0.2, clickGain: 0.07 },
+  critHit: { thumpHz: 175, thumpMs: 100, thumpGain: 0.26, clickGain: 0.12 },
+  kill: { thumpHz: 120, thumpMs: 150, thumpGain: 0.24, clickGain: 0.06 },
+  bossKill: { thumpHz: 85, thumpMs: 650, thumpGain: 0.42, clickGain: 0.1 },
+  stomp: { thumpHz: 95, thumpMs: 320, thumpGain: 0.4, clickGain: 0.04 },
+  playerHurt: { thumpHz: 115, thumpMs: 150, thumpGain: 0.28, clickGain: 0.05 },
+  playerDown: { thumpHz: 72, thumpMs: 620, thumpGain: 0.36, clickGain: 0 },
+  obstacleBreak: { thumpHz: 105, thumpMs: 190, thumpGain: 0.26, clickGain: 0.09 },
+  glassShatter: { thumpHz: 140, thumpMs: 90, thumpGain: 0.14, clickGain: 0.14 },
+  iceShatter: { thumpHz: 110, thumpMs: 180, thumpGain: 0.22, clickGain: 0.1 },
+  tokenBlast: { thumpHz: 90, thumpMs: 380, thumpGain: 0.3, clickGain: 0.05 },
+  ultimate: { thumpHz: 70, thumpMs: 500, thumpGain: 0.34, clickGain: 0.06 },
 };
 
 /** The small, fixed set of knobs a purchasable sound pack varies. */
@@ -158,8 +208,14 @@ export const MIN_RETRIGGER_MS: Partial<Record<SfxCueId, number>> = {
   kill: 45,
   bossKill: 200,
   obstacleBreak: 70,
+  blockCrack: 60,
+  glassShatter: 90,
+  iceShatter: 90,
   pickupXp: 120,
   pickupCred: 120,
+  ringPass: 60,
+  ringPassHigh: 60,
+  tokenGet: 40,
   pickupHealth: 150,
   pickupKey: 150,
   dash: 150,

@@ -13,6 +13,7 @@ import { parseArgs } from 'node:util';
 
 import { flatten } from './core.js';
 import { buildEngine } from './engines.js';
+import { lintLocale } from './lint.js';
 import { scanSource } from './scan.js';
 import { LOCK_FILE, planSync, readJson, syncLocale, writeJson } from './sync.js';
 
@@ -26,6 +27,7 @@ Usage: auto-l10n [command] [options]
 Commands
   sync    Translate missing and changed strings (default)
   check   Exit 1 if any locale is missing or out of date; no network
+  lint    Quality gate: lost variables, leaked tokens, banned words, translated names (exit 1); too-long and untranslated (warnings)
   init    Create l10n.config.json, locales/en.json and .github/workflows/auto-l10n.yml
   scan    Estimate how much English is still hard-coded in source files
 
@@ -50,7 +52,7 @@ Options
 
 Config file (l10n.config.json)
   { "dir": "locales", "source": "en", "targets": ["es", "fr"],
-    "glossary": ["MyGame"], "keep": ["brand.*"], "delayMs": 1200 }
+    "glossary": ["MyGame"], "keep": ["brand.*"], "banned": ["word"], "delayMs": 1200 }
   glossary: terms kept verbatim in every language. keep: key patterns copied, not translated.
 `;
 
@@ -100,7 +102,7 @@ export async function run(argv, env = {}) {
 
   if (command === 'init') return init(cwd, log);
   if (command === 'scan') return scan(path.resolve(cwd, flags.src ?? '.'), log, Boolean(flags.verbose));
-  if (command !== 'sync' && command !== 'check') {
+  if (command !== 'sync' && command !== 'check' && command !== 'lint') {
     console.error(`Unknown command "${command}". Run with --help.`);
     return 2;
   }
@@ -124,6 +126,7 @@ export async function run(argv, env = {}) {
   }
 
   if (command === 'check') return check({ config, source, lock, targets, log });
+  if (command === 'lint') return lint({ config, source, targets, log, verbose: config.verbose });
 
   // One engine for the whole run, so parallel languages still share one request rate,
   // and a rate limit on one engine moves every language on to the next.
@@ -221,6 +224,26 @@ async function check({ config, source, lock, targets, log }) {
 }
 
 /**
+ * Quality gate: errors (lost variables, leaked tokens, banned words, translated names) exit 1;
+ * warnings (too long, untranslated) are listed with --verbose and counted otherwise.
+ */
+async function lint({ config, source, targets, log, verbose }) {
+  let errors = 0;
+  for (const locale of targets) {
+    const file = path.join(config.dir, `${locale}.json`);
+    const target = flatten(await readJson(file, {}));
+    const issues = lintLocale({ source, target, locale, options: { glossary: config.glossary, banned: config.banned, keep: config.keep, maxRatio: config.maxRatio } });
+    const errs = issues.filter((i) => i.level === 'error');
+    const warns = issues.filter((i) => i.level === 'warning');
+    errors += errs.length;
+    log(`${locale.padEnd(8)} ${errs.length} errors, ${warns.length} warnings`);
+    for (const i of errs) log(`  error   ${i.key}: ${i.message}`);
+    if (verbose) for (const i of warns) log(`  warning ${i.key}: ${i.message}`);
+  }
+  return errors > 0 ? 1 : 0;
+}
+
+/**
  * @param {Record<string, string | boolean | undefined>} flags
  * @param {string} cwd
  */
@@ -255,6 +278,8 @@ async function loadConfig(flags, cwd) {
     retries: num(flags['retries'], file.retries, 3) ?? 3,
     glossary: /** @type {string[]} */ (file.glossary ?? []),
     keep: /** @type {string[]} */ (file.keep ?? []),
+    banned: /** @type {string[] | Record<string, string[]>} */ (file.banned ?? []),
+    maxRatio: file.maxRatio === undefined ? undefined : Number(file.maxRatio),
     force: Boolean(flags['force']),
     prune: Boolean(flags['prune']),
     dryRun: Boolean(flags['dry-run']),

@@ -10,6 +10,8 @@ import { useEffect, useRef } from 'react';
 import { useMusicPlayer } from './musicPlayer';
 import { createSfxEngine, type SfxEngine } from './sfxEngine';
 import type { SfxCueId, SfxStyleDef } from './sfxCues';
+import { haptic } from '../../../../../lib/lok-universe/src/haptics';
+import { hapticForSfx } from './hapticsMap';
 
 export interface SfxPlayer {
   /** `styleOverride` lets a caller preview a pack other than the equipped one (see `SoundBoothPanel`). */
@@ -40,6 +42,10 @@ export function useSfxPlayer(style: SfxStyleDef, enabled: boolean): SfxPlayer {
   if (!playerRef.current) {
     playerRef.current = {
       play(cueId, onBeat = false, styleOverride) {
+        // Feel rides with sound: one choke point gives the whole game phone buzz
+        // and controller rumble. Haptics follow their own settings, not the SFX toggle.
+        const feel = hapticForSfx(cueId, onBeat);
+        if (feel) haptic(feel.cue, { intensity: feel.intensity });
         if (!engineRef.current) {
           engineRef.current = createSfxEngine(music.ensureAudioContext());
           engineRef.current.setEnabled(enabledRef.current);

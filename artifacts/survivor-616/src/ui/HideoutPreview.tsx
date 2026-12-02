@@ -22,6 +22,8 @@
  * decoration behind static menu content, not gameplay.
  */
 import { useEffect, useRef, useState } from 'react';
+import { drawGlyph } from './lokGlyphCanvas';
+import { isGlyphKey } from './GameIcon';
 
 import { useT } from '@/lib/i18n';
 
@@ -105,6 +107,7 @@ import { drawRig } from '@/game/render/sprite';
 import { hideoutNoticeMs } from '@/game/state/hideoutNoticeSetting';
 import type { EvolutionOverlayId, HideoutBiome, HideoutWeather, LokPetPalette, LokPetSilhouette, SpritePalette, SpriteRig } from '@/game/types';
 import { prefersReducedMotion as prefersReducedMotionNow } from '@/anim/motion';
+import { baseDpr } from '@/lib/renderScale';
 
 /** What the strip needs to know about each pet that walks it. */
 export interface HideoutPetInfo {
@@ -217,18 +220,25 @@ export interface HideoutPreviewProps {
   onPickup?: (kindId: string, seed: number) => boolean | void;
 }
 
+/** Emote art: Lok Facet glyph keys, or short ASCII text for the lettered emotes. */
 const EMOTE_GLYPHS: Record<HideoutEmote, string> = {
-  heart: '♥',
-  note: '♪',
+  heart: 'heart',
+  note: 'note',
   zzz: 'z',
-  spark: '✦',
+  spark: 'spark',
   bang: '!',
   drop: '•',
-  star: '★',
-  adore: '♡',
+  star: 'star',
+  adore: 'heartHollow',
   scared: '!?',
   laugh: '^^',
 };
+
+function drawEmote(ctx: CanvasRenderingContext2D, glyph: string, x: number, y: number): void {
+  if (isGlyphKey(glyph)) { drawGlyph(ctx, glyph, x, y - 5, 17, { color: 'rgba(0,0,0,0.65)', width: 2.4 }); return; }
+  ctx.strokeText(glyph, x, y);
+  ctx.fillText(glyph, x, y);
+}
 
 interface Spark { x: number; y: number; vx: number; vy: number; born: number; life: number; color: string }
 interface Ripple { x: number; born: number }
@@ -299,12 +309,13 @@ export function HideoutPreview({
     if (!ctx) return;
 
     const reduceMotion = prefersReducedMotionNow();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = baseDpr();
     let cssW = root.clientWidth;
-    const cssH = height;
+    let cssH = root.clientHeight || height;
 
     const resize = () => {
       cssW = root.clientWidth;
+      cssH = root.clientHeight || height;
       canvas.width = cssW * dpr;
       canvas.height = cssH * dpr;
     };
@@ -711,8 +722,7 @@ export function HideoutPreview({
             ctx.fillStyle = actor.emote.glyph === 'heart' ? '#ff6fa8' : prop.info.npc.palette.accent;
             const ex = actor.x + (actor.emote.glyph === 'zzz' ? 8 + Math.sin(now / 300) * 3 : 0);
             const ey = groundY - height - 6 - age * 10 - Math.max(0, pose.lift);
-            ctx.strokeText(EMOTE_GLYPHS[actor.emote.glyph], ex, ey);
-            ctx.fillText(EMOTE_GLYPHS[actor.emote.glyph], ex, ey);
+            drawEmote(ctx, EMOTE_GLYPHS[actor.emote.glyph], ex, ey);
             ctx.restore();
           }
         }
@@ -823,8 +833,7 @@ export function HideoutPreview({
           ctx.fillStyle = pose.emote === 'heart' ? '#ff6fa8' : info.palette.glow;
           const ex = drawX + (pose.emote === 'zzz' ? 8 + Math.sin(now / 300) * 3 : 0);
           const ey = groundY - look.height - 8 - pose.emoteAge * 10 - pose.lift;
-          ctx.strokeText(EMOTE_GLYPHS[pose.emote], ex, ey);
-          ctx.fillText(EMOTE_GLYPHS[pose.emote], ex, ey);
+          drawEmote(ctx, EMOTE_GLYPHS[pose.emote], ex, ey);
           ctx.restore();
         }
       });
@@ -1195,7 +1204,7 @@ export function HideoutPreview({
     <div
       ref={rootRef}
       className={`relative w-full overflow-hidden ${className}`}
-      style={{ height }}
+      style={{ height: `min(${height}px, max(150px, 58vw))` }}
       data-testid="hideout-preview"
     >
       {/* The global stylesheet gives every aria-hidden element pointer-events: none, so the canvas

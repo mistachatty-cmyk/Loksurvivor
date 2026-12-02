@@ -3,6 +3,7 @@
  * Owned by the design pass -- keep the export name and props stable.
  */
 import type { PromoTarget } from '@/game/data/promoSlides';
+import { GameIcon } from './GameIcon';
 import { LokPromoCycle } from './LokPromoCycle';
 import { ELIXIR_CAP, isPrimeTakeoverActive, spurShowing, useMeta, describeUnlock } from '@/game/state/metaStore';
 import { CREW_ACTIVITIES_BY_ID, preferredActivitiesForAlly } from '@/game/data/crewActivities';
@@ -16,9 +17,8 @@ import { deliver, logCrewLine, recordEvent, runScenes, startProactive } from '@/
 import { canHunt, mayhemPlaysToday, planBountyOffer, todayKey, unitHash } from '@/game/data/bounties';
 import { MAYHEM_DAILY_PLAYS, isMayhemOfferId, mayhemOfferId } from '@/game/data/coinMayhem';
 import { bountyText } from '@/game/data/bountyLines';
-import { CONTACTS, DIGI_BOUNTY_CHIEF_ID, chiefAvailable } from '@/game/data/digiBounty';
+import { DIGI_BOUNTY_CHIEF_ID, chiefAvailable } from '@/game/data/digiBounty';
 import { ENEMIES_BY_ID } from '@/game/data/enemies';
-import type { LokChatOffers } from '@lok/chat/react';
 import { lokChatFeatureOn } from '@/lib/lokChatSetting';
 import { crewSpeak } from '@/game/engine/crewSpeak';
 import { getCrewTalkMode, getCrewTalkTone } from '@/game/state/crewTalkSetting';
@@ -27,7 +27,6 @@ import { HideoutVignette } from './HideoutVignette';
 import { FirstNightBoard } from './FirstNightBoard';
 import { ContractBoard } from './ContractBoard';
 import { NotificationToasts } from './NotificationToasts';
-import { NotificationMailbox } from './NotificationMailbox';
 import { CollapsibleSection } from './CollapsibleSection';
 import { HideoutPreview, type HideoutPetInfo, type HideoutPropInfo, type PlayCue, type StripNotice } from './HideoutPreview';
 import { HideoutPlayBar } from './HideoutPlayBar';
@@ -55,7 +54,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Skull, Users, Music, Unlock, Lock, ArrowLeft, ArrowRight, Package, Settings2, Waves, SprayCan, Utensils, CloudRain, Snowflake, Sun, CloudFog, Building2, RadioTower, Trees, Compass, Map as MapIcon, Radio, ShieldCheck, ShieldAlert, Sparkles, PackageCheck, Bell, Magnet, Hammer, MonitorDot, Lamp, BookOpen, PartyPopper, KeyRound, Palette, Mail, MessageSquareHeart, Droplet, Coffee, Heart, Camera, Sunrise, Disc, Disc3, Flame, Book, Wrench, Zap, Calculator, Paintbrush, Scroll, Footprints, ShoppingBag, CreditCard, Swords, ScanEye, Dog, HelpCircle, Clapperboard, Bug } from 'lucide-react';
 import { LorePopup } from './LorePopup';
-import { LokChatLauncher, LokChatOverlay } from './LokChat';
+import { useChatContextBuilder } from './LokChatHost';
+import { useLokChatOpen } from '@/lib/lokChatOpen';
 import type { CrewActivityIcon, HubPanel } from '@/game/types';
 import { useMusicPlayer } from '@/game/audio/musicPlayer';
 import { startHideoutAmbience, type AmbienceHandle } from '@/game/audio/ambience';
@@ -66,17 +66,28 @@ import { Coins } from 'lucide-react';
 import { useStaggeredEntrance } from '@/anim/hooks/useAnime';
 import { LokPetIcon } from './LokPetVariantSheet';
 import { useAuth } from '@/state/authStore';
+import { HIDEOUT_ONBOARDING_STEPS, type HideoutOnboardingStep } from '@/game/data/onboardingSteps';
+import { useOnboarding } from '@/lib/onboardingStore';
+import { nextOnboardingStep } from '../../../../lib/lok-universe/src/onboarding';
 import { useLokEconomy } from '@/state/lokEconomyStore';
 import { LOKPET_VARIANTS_BY_ID } from '@/game/data/lokPets';
 import { useT, useLocale } from '@/lib/i18n';
 import { grpdArmoryLocation, grpdAvailableSeals } from '@/game/data/grpdArmory';
 import { travelLeadPet } from '@/game/data/travelEncounters';
 import { HideoutArrivalOverlay } from './HideoutArrivalOverlay';
+import { loadDailyNote } from '@/lib/dailyFeed';
+import { PhotosensitivityNotice, photosensitivityNoticeHidden, photosensitivityNoticeSeenThisSession } from './PhotosensitivityNotice';
 import { HideoutDirectionPanel } from './HideoutDirectionPanel';
 import { HideoutEndgameDock } from './HideoutEndgameDock';
 
 /** Module-level, not state: the arrival scene shows once per page load, not once per hub visit -- HubScreen remounts every time you return from a run. */
 let hasShownHideoutArrivalThisSession = false;
+let forceHideoutArrival = false;
+
+/** The title screen calls this so the arrival scene always plays right after the intro, even if it already ran this page load or is switched off. */
+export function requestHideoutArrival(): void {
+  forceHideoutArrival = true;
+}
 
 export type { HubPanel };
 
@@ -92,18 +103,18 @@ export interface HubScreenProps {
   onOpenLokPetBattle?: () => void;
   /** Opens the unlockable weapon test chamber. */
   onOpenTrainingArena?: () => void;
+  /** Opens Lok Party (board game, minigames, online with friends). */
+  onOpenLokParty?: () => void;
   /** Opens the LokSurvivorArena seat/area picker. */
   onOpenArena: () => void;
+  /** Opens the walkable bedroom. */
+  onOpenRooms?: () => void;
   /** Reopens the companion and visual setup screen without starting a run. */
   onOpenRunSetup: () => void;
   /** The ad slot: jump to a shop tab, an update, or a place in the player's account. */
   onPromo: (target: PromoTarget) => void;
   /** Opens a choice event scene (from a prop or the "something is happening" chip). */
   onStartChoiceEvent?: (eventId: string, propId?: string) => void;
-  /** Starts the hunt map for an accepted bounty. */
-  onStartHunt?: (bountyId: string) => void;
-  /** Starts the Coin Mayhem bonus run the Digi Bounty Chief offers. */
-  onStartMayhem?: () => void;
   /** Returns to the cold-open title screen. */
   onBack?: () => void;
 }
@@ -123,6 +134,7 @@ const PANEL_CONFIG: Record<HubPanel, { icon: any; testId: string }> = {
   workshop: { icon: Hammer, testId: 'button-open-workshop' },
   'card-shop': { icon: CreditCard, testId: 'button-open-card-shop' },
   'weapon-bans': { icon: Clapperboard, testId: 'button-open-weapon-bans' },
+  jukebox: { icon: Disc3, testId: 'button-open-jukebox' },
   'grpd-armory': { icon: ShieldCheck, testId: 'button-open-grpd-armory' },
   settings: { icon: Settings2, testId: 'button-open-settings' },
   'palette-store': { icon: Palette, testId: 'button-open-palette-store' },
@@ -177,13 +189,26 @@ const NPC_PROP_CAST: Record<string, NpcCastMember> = {
   'luvitnot-keeper': LUVITNOT_KEEPER,
 };
 
-export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpenSectorCommand, onOpenLokPetBattle, onOpenTrainingArena, onOpenArena, onOpenRunSetup, onPromo, onStartChoiceEvent, onStartHunt, onStartMayhem, onBack }: HubScreenProps) {
+export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpenSectorCommand, onOpenLokPetBattle, onOpenTrainingArena, onOpenLokParty, onOpenArena, onOpenRooms, onOpenRunSetup, onPromo, onStartChoiceEvent, onBack }: HubScreenProps) {
   const chromeLayout = useUiChromeLayout();
   const { unlockedRooms, lockedRooms, rescuedAllies, selectedCharacter, meta, lastRun, addBounty, respondBounty, celebrateBounties, buyGenerator, refreshGeneratorIncome, claimLegendaryPoliceDog, claimDailyLogin, careForLokPet, completeHideoutEvent, activateHideoutProp, playWithLokPet, lookThroughSpyglass, openLuckyChest, collectHideoutPickup, setHideoutSceneStyle, setHideoutSpeechBubbles } = useMeta();
   const { playTrackOnRepeat, ensureAudioContext } = useMusicPlayer();
   const t = useT();
   const locale = useLocale();
-  const { session } = useAuth();
+  const { session, available: authAvailable } = useAuth();
+  // "What's next": one checklist chip on the hideout strip for a new player (never a pop-up; the standard lives in Lok-EcoSystsem docs).
+  const { state: onboardingState, mark: markStep } = useOnboarding();
+  const nextStep = nextOnboardingStep(HIDEOUT_ONBOARDING_STEPS, onboardingState, {
+    signedIn: Boolean(session), sessions: meta.totalRuns, canInterrupt: true, totalRuns: meta.totalRuns, authAvailable,
+  }) as HideoutOnboardingStep | null;
+  function goToNextStep(step: HideoutOnboardingStep) {
+    markStep(step, 'done');
+    if (step.goal === 'card-shop') onOpen('card-shop');
+    else if (step.goal === 'looks') onOpenRunSetup();
+    else if (step.goal === 'run') onOpen('runs');
+    else onPromo({ screen: 'account' });
+  }
+
   const { balance: lokBalance } = useLokEconomy();
   // Memoized so the palette object identity stays stable across re-renders
   // (HubScreen re-renders on its own 15s generator-income poll, unrelated to
@@ -241,6 +266,20 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
     noticeSeqRef.current += 1;
     setStripNotice({ seq: noticeSeqRef.current, title, line, anchor });
   };
+  // Once a day at most: today's note from lok-daily.json, as a line on the strip (see lib/dailyFeed).
+  useEffect(() => {
+    let live = true;
+    const timer = window.setTimeout(() => {
+      void loadDailyNote().then((note) => {
+        if (live && note) showStripNotice(note.title, note.line);
+      });
+    }, 4000);
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [crewSay, setCrewSay] = useState<{ seq: number; propId: string; line: string } | undefined>(undefined);
   // One line from a crew member's own voice. Used when you talk to them and when two of them chat.
   const crewLineFor = (allyId: string): string | undefined => {
@@ -264,32 +303,9 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
   };
 
   // LOK Chat: what a crew member knows when you message them.
-  const [showLokChat, setShowLokChat] = useState(false);
-  // Rescued crew plus contacts who are not part of the crew (the Digi Bounty Chief appears once you have finished a run).
-  const chatPeople = useMemo(() => [...rescuedAllies, ...(chiefAvailable(meta.totalRuns) ? CONTACTS : [])], [rescuedAllies, meta.totalRuns]);
-  const buildChatContext = (allyId: string, affinity: number): ChatContext => {
-    const ally = chatPeople.find((candidate) => candidate.id === allyId) ?? rescuedAllies[0]!;
-    const run = lastRun ? { cleared: lastRun.cleared, kills: lastRun.kills, areaName: AREAS.find((area) => area.id === lastRun.areaId)?.name ?? lastRun.areaId } : undefined;
-    return {
-      self: { id: ally.id, name: ally.name, role: ally.role },
-      others: chatPeople.filter((other) => other.id !== ally.id).map((other) => ({ id: other.id, name: other.name, role: other.role })),
-      roomName: HUB_ROOMS_BY_ID[ally.room]?.name ?? ally.room,
-      crewHere: rescuedAllies.filter((other) => other.room === ally.room && other.id !== ally.id).map((other) => other.name),
-      weather: getHideoutScene(ally.room).weather,
-      hour: new Date().getHours(),
-      lastRun: run,
-      petName: companion ? petCallName(companion) : undefined,
-      tone: getCrewTalkTone(),
-      affinity,
-      // Right after a failed run, one-tap questions about what beat you (answered from the knowledge cards).
-      extra: lokChatFeatureOn('offers') && lastRun && !lastRun.cleared && lastRun.killedByEnemyId && ENEMIES_BY_ID[lastRun.killedByEnemyId]
-        ? [
-            { id: 'why', label: t('lokChat.autopsy.why'), text: `how do i beat ${ENEMIES_BY_ID[lastRun.killedByEnemyId]!.name}` },
-            { id: 'where', label: t('lokChat.autopsy.where', { name: ENEMIES_BY_ID[lastRun.killedByEnemyId]!.name }), text: `where do i find ${ENEMIES_BY_ID[lastRun.killedByEnemyId]!.name}` },
-          ]
-        : undefined,
-    };
-  };
+  const lokChat = useLokChatOpen();
+  const showLokChat = lokChat.open;
+  const buildChatContext = useChatContextBuilder();
 
   // After a finished run there may be a bounty offer from the crew or the Chief (decided from the run, so it is the same every time).
   const offeredRunRef = useRef('');
@@ -329,28 +345,6 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
     celebrateBounties(fresh.map((b) => b.id));
   }, [meta.bountyState, celebrateBounties]);
 
-  const bountyOffers: LokChatOffers = {
-    describe: (offerId) => {
-      if (isMayhemOfferId(offerId)) {
-        return onStartMayhem && offerId === mayhemOfferId(todayKey(Date.now())) && mayhemPlaysToday(meta.bountyState, Date.now()) < MAYHEM_DAILY_PLAYS
-          ? { choices: [{ id: 'mayhem', label: t('lokChat.offer.mayhem') }] }
-          : null;
-      }
-      const b = meta.bountyState.list.find((x) => x.id === offerId);
-      if (!b || Date.now() > b.expiresAt) return null;
-      if (b.status === 'offered') return { choices: [{ id: 'accept', label: t('lokChat.offer.accept') }, { id: 'decline', label: t('lokChat.offer.decline') }] };
-      return onStartHunt && canHunt(b, Date.now()) ? { choices: [{ id: 'hunt', label: t('lokChat.offer.hunt') }] } : null;
-    },
-    choose: (offerId, choiceId) => {
-      if (isMayhemOfferId(offerId)) { if (choiceId === 'mayhem' && onStartMayhem) { setShowLokChat(false); onStartMayhem(); } return; }
-      const b = meta.bountyState.list.find((x) => x.id === offerId);
-      if (b && choiceId === 'hunt' && onStartHunt && canHunt(b, Date.now())) { setShowLokChat(false); onStartHunt(b.id); return; }
-      if (!b || b.status !== 'offered') return;
-      const accept = choiceId === 'accept';
-      respondBounty(offerId, accept);
-      setTimeout(() => deliver(b.offeredBy, bountyText(b, accept ? 'accept' : 'decline'), Date.now()), 900);
-    },
-  };
   const proactiveKeyRef = useRef('');
   const knownCrewRef = useRef<Set<string> | null>(null);
   useEffect(() => {
@@ -566,9 +560,16 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
   const [isPageVisible, setIsPageVisible] = useState(true);
   const [showCurrencyGlossary, setShowCurrencyGlossary] = useState(false);
   const [showArrival, setShowArrival] = useState(
-    () => meta.hideoutArrivalEnabled && !hasShownHideoutArrivalThisSession,
+    () => forceHideoutArrival || (meta.hideoutArrivalEnabled && !hasShownHideoutArrivalThisSession),
   );
+  const [showNotice, setShowNotice] = useState(() => forceHideoutArrival && !photosensitivityNoticeHidden() && !photosensitivityNoticeSeenThisSession());
   const [showLorePopup, setShowLorePopup] = useState(false);
+  // The nav bar belongs to the hideout itself, not to the arrival scene or the notice before it.
+  useEffect(() => {
+    if (!showArrival && !showNotice) return;
+    document.body.setAttribute('data-hide-dock', '1');
+    return () => document.body.removeAttribute('data-hide-dock');
+  }, [showArrival, showNotice]);
   const [crewCommand, setCrewCommand] = useState<{ seq: number; kind: 'help' | 'encourage'; line: string } | undefined>();
   const commandCrew = (kind: 'help' | 'encourage') => {
     noticeSeqRef.current += 1;
@@ -677,6 +678,29 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
 
   if (!activeRoom) return null;
 
+  if (showNotice) {
+    return (
+      <PhotosensitivityNotice
+          onContinue={() => setShowNotice(false)}
+          backdrop={
+            <HideoutPreview
+              rig={selectedCharacter.rig}
+              palette={selectedCharacterPalette}
+              height={200}
+              className="w-full"
+              pets={hideoutPets}
+              weather="clear"
+              biome={scene.biome}
+              accent={scene.homeAccent}
+              eventsMode="off"
+              sceneStyle="block"
+            />
+          }
+        />
+      
+    );
+  }
+
   if (showArrival) {
     return (
       <HideoutArrivalOverlay
@@ -687,6 +711,7 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
         ensureAudioContext={ensureAudioContext}
         onEnter={() => {
           hasShownHideoutArrivalThisSession = true;
+          forceHideoutArrival = false;
           setShowArrival(false);
         }}
       />
@@ -700,7 +725,6 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
       className="min-h-[100dvh] bg-background text-foreground flex flex-col relative overflow-hidden"
     >
       <NotificationToasts />
-      <NotificationMailbox />
       {chromeLayout === 'classic' ? <>
       {/* Classic corner controls remain available in Settings. */}
       <button
@@ -740,9 +764,6 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
         </div>
       )}
       </> : null}
-      {meta.hideoutStickyHeadOutEnabled && (
-        <button type="button" onClick={() => onOpen('runs')} className="fixed inset-x-3 bottom-[max(0.75rem,var(--safe-bottom))] z-50 flex min-h-12 active:scale-[0.98] items-center justify-center gap-2 border border-primary bg-primary px-4 font-mono text-sm font-black uppercase tracking-widest text-primary-foreground shadow-[0_6px_24px_rgba(0,0,0,.45)] transition hover:bg-white sm:hidden" data-testid="button-open-runs-sticky">Head out <ArrowRight className="h-4 w-4" /></button>
-      )}
       <HideoutDirectionPanel
         hideoutRooms={hideoutRooms}
         travelRooms={travelRooms}
@@ -789,9 +810,9 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
                  <div className="hideout-cloud hideout-cloud-one" />
                  <div className="hideout-cloud hideout-cloud-two" />
                  <div className={`hideout-fliers hideout-fliers-${scene.motionKind}`}>
-                   <span className="hideout-flier flier-one">{scene.motionKind === 'motes' ? '✦' : scene.motionKind === 'drones' ? '◆' : '⌁'}</span>
-                   <span className="hideout-flier flier-two">{scene.motionKind === 'motes' ? '·' : scene.motionKind === 'drones' ? '◇' : '⌁'}</span>
-                   <span className="hideout-flier flier-three">{scene.motionKind === 'motes' ? '✦' : scene.motionKind === 'drones' ? '◆' : '⌁'}</span>
+                   <span className="hideout-flier flier-one"><GameIcon name={scene.motionKind === 'motes' ? 'spark' : scene.motionKind === 'drones' ? 'diamond' : 'shock'} /></span>
+                   <span className="hideout-flier flier-two">{scene.motionKind === 'motes' ? '·' : <GameIcon name={scene.motionKind === 'drones' ? 'diamondHollow' : 'shock'} />}</span>
+                   <span className="hideout-flier flier-three"><GameIcon name={scene.motionKind === 'motes' ? 'spark' : scene.motionKind === 'drones' ? 'diamond' : 'shock'} /></span>
                  </div>
                  <div className="hideout-weather-particles" />
                </>
@@ -807,32 +828,27 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
         </motion.div>
       </AnimatePresence>
 
-      <div className={`relative z-20 flex-1 flex flex-col p-6 ${meta.hideoutStickyHeadOutEnabled ? 'pb-24 sm:pb-6' : 'pb-6'}`}>
+      <div className={`relative z-20 flex-1 flex flex-col p-6 pb-32 sm:pb-6 sm:pl-24`}>
         {chromeLayout === 'new' ? (
-          <div className="sticky top-0 z-[60] mb-4 flex flex-col gap-2 border border-white/15 bg-black/90 p-3 shadow-xl backdrop-blur sm:p-4 lg:flex-row lg:items-center" data-testid="hub-control-dock">
-            <div className="flex flex-wrap items-center gap-2">
-              {onBack ? <button type="button" onClick={onBack} className="inline-flex min-h-10 items-center gap-1 border border-white/15 px-2 text-[10px] font-bold uppercase tracking-widest text-white/55 hover:border-white/40 hover:text-white" data-testid="button-hub-back-to-intro" aria-label="Back to title"><ArrowLeft className="h-4 w-4" /> Back</button> : null}
-              <button type="button" onClick={() => setShowLorePopup(true)} aria-haspopup="dialog" aria-expanded={showLorePopup} className="inline-flex min-h-10 items-center gap-2 border border-red-500/60 bg-red-950/40 px-3 font-mono text-[10px] font-bold uppercase tracking-wider text-red-100 hover:border-red-300" data-testid="button-hub-mission-briefing" title={t('hub.missionBriefingTitle')}><ShieldAlert className="h-4 w-4 text-red-400" />{t('hub.missionBriefing')}</button>
-              {(meta.totalRuns > 0 || meta.devModeAllUnlocks) && (
-                <button type="button" onClick={onOpenRunSetup} className="inline-flex min-h-10 items-center gap-2 border border-cyan-200/45 bg-slate-950/70 px-3 font-mono text-[10px] font-bold uppercase tracking-wider text-cyan-50 hover:border-cyan-100" data-testid="button-open-run-setup" title={t('hub.looksLokpetsTitle')}><Sparkles className="h-4 w-4 text-cyan-200" />{t('common.looksLokpets')}</button>
-              )}
-              {rescuedAllies.length > 0 ? <LokChatLauncher onOpen={() => setShowLokChat(true)} /> : null}
-              <HideoutEndgameDock onOpen={onOpen} compact />
-            </div>
-            <div className="flex min-w-0 flex-wrap items-center gap-2 lg:ml-auto lg:justify-end">
-              {companion ? <div className="flex min-w-0 max-w-full items-center gap-2 border border-pink-200/35 bg-slate-950/80 p-2" data-testid="hideout-lokpet-companion"><LokPetIcon silhouette={companion.roll.silhouette} palette={petEvolvedLook(companion).palette} overlays={petEvolvedLook(companion).overlays} size={36} /><div className="min-w-0"><p className="truncate text-[10px] font-black uppercase text-pink-100">{companion.name ?? companion.roll.name}</p><p className="font-mono text-[8px] uppercase tracking-wider text-white/55">{companion.stamina > 0 ? 'At your side' : meta.handheldDigiScopeOwned ? 'Resting in DigiScope' : 'Resting at the kennel'}</p></div></div> : null}
-              <MusicNowPlaying placement="inline" />
-            </div>
-          </div>
+    <div className="hub-dock mb-3 flex flex-col gap-2 border border-white/15 bg-black/90 p-3 shadow-xl backdrop-blur sm:p-4 lg:flex-row lg:items-center lg:pr-56" data-testid="hub-control-dock">
+      <div className="flex flex-wrap items-center gap-2">
+        {onBack ? <button type="button" onClick={onBack} className="inline-flex min-h-10 items-center gap-1 border border-white/15 px-2 text-[10px] font-bold uppercase tracking-widest text-white/55 hover:border-white/40 hover:text-white" data-testid="button-hub-back-to-intro" aria-label={t('hubScreen.backToTitle')}><ArrowLeft className="h-4 w-4" /> {t('hubScreen.back')}</button> : null}
+        <button type="button" onClick={() => setShowLorePopup(true)} aria-haspopup="dialog" aria-expanded={showLorePopup} className="inline-flex min-h-10 items-center gap-2 border border-red-500/60 bg-red-950/40 px-3 font-mono text-[10px] font-bold uppercase tracking-wider text-red-100 hover:border-red-300" data-testid="button-hub-mission-briefing" title={t('hub.missionBriefingTitle')}><ShieldAlert className="h-4 w-4 text-red-400" />{t('hub.missionBriefing')}</button>
+        <HideoutEndgameDock onOpen={onOpen} compact />
+      </div>
+      <div className="flex min-w-0 flex-wrap items-center gap-2 lg:ml-auto lg:justify-end">
+        {companion ? <div className="flex min-w-0 max-w-full items-center gap-2 border border-pink-200/35 bg-slate-950/80 p-2" data-testid="hideout-lokpet-companion"><LokPetIcon silhouette={companion.roll.silhouette} palette={petEvolvedLook(companion).palette} overlays={petEvolvedLook(companion).overlays} size={36} /><div className="min-w-0"><p className="truncate text-[10px] font-black uppercase text-pink-100">{companion.name ?? companion.roll.name}</p><p className="font-mono text-[8px] uppercase tracking-wider text-white/55">{companion.stamina > 0 ? 'At your side' : meta.handheldDigiScopeOwned ? 'Resting in DigiScope' : 'Resting at the kennel'}</p></div></div> : null}
+        <MusicNowPlaying placement="inline" onOpenMusic={() => onOpen('music')} />
+      </div>
+    </div>
         ) : null}
-        {chromeLayout === 'classic' && rescuedAllies.length > 0 ? <div className="mb-3 flex flex-wrap items-center gap-2"><LokChatLauncher onOpen={() => setShowLokChat(true)} /></div> : null}
         {chromeLayout === 'classic' ? <HideoutEndgameDock onOpen={onOpen} /> : null}
         {meta.hideoutPreviewEnabled && (
           <HideoutPreview
             rig={selectedCharacter.rig}
             palette={selectedCharacterPalette}
             height={meta.hideoutSceneStyle === 'cage' ? 220 : 176}
-            className="mb-6 -mx-6 w-auto sm:mx-0 sm:w-full"
+            className="mb-6 -mx-6 w-[calc(100%+3rem)]! max-w-none sm:mx-0 sm:w-full!"
             pets={hideoutPets}
             weather={scene.weather}
             biome={scene.biome}
@@ -843,7 +859,7 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
             firstEventDelayMs={import.meta.env.DEV && new URLSearchParams(window.location.search).has('fastPetEvents') ? 600 : undefined}
             props={hideoutPropInfos}
             interactive={meta.hideoutInteractive}
-            keyboardActive={!showArrival && !showLorePopup && !showCurrencyGlossary && !showLokChat}
+            keyboardActive={!showArrival && !showNotice && !showLorePopup && !showCurrencyGlossary && !showLokChat}
             notice={stripNotice}
             crewSpeak={crewLineFor}
             say={crewSay}
@@ -865,6 +881,14 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
             }}
           />
         )}
+        {nextStep ? (
+          <div className="mb-3 flex flex-wrap items-center gap-2 border border-cyan-300/35 bg-cyan-300/5 px-3 py-2" data-testid="hideout-next-step" role="status">
+            <span className="font-mono text-[10px] font-black uppercase tracking-[.2em] text-cyan-200">{t('hideout.next.label')}</span>
+            <span className="min-w-0 flex-1 text-sm font-semibold text-white">{t(`hideout.next.${nextStep.id}` as Parameters<typeof t>[0])}</span>
+            <button type="button" onClick={() => goToNextStep(nextStep)} className="min-h-11 bg-cyan-300 px-4 text-xs font-black uppercase tracking-widest text-black" data-testid="button-next-step-go">{t('hideout.next.go')}</button>
+            <button type="button" onClick={() => markStep(nextStep, 'skipped')} className="min-h-11 px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-white/55 hover:text-white" data-testid="button-next-step-later">{t('hideout.next.later')}</button>
+          </div>
+        ) : null}
         {meta.hideoutPreviewEnabled && meta.ownsBall && meta.hideoutInteractive ? (
           <div className="mb-3 -mt-3 flex items-center gap-3">
             <button
@@ -886,7 +910,7 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
             onSwitch={setFocusPetId}
           />
         ) : null}
-        <div className="mb-5 flex flex-wrap items-center gap-2 rounded border border-white/10 bg-black/50 px-3 py-2" data-testid="hideout-scene-controls">
+        <div className="hub-rail mb-5 flex flex-wrap items-center gap-2 rounded border border-white/10 bg-black/50 px-3 py-2" data-testid="hideout-scene-controls">
           <span className="text-[10px] font-black uppercase tracking-widest text-primary">{t('hideout.scene.title' as never)}</span>
           {([['cage', 'hideout.scene.cage'], ['block', 'hideout.scene.oldBlock']] as const).map(([style, labelKey]) => (
             <button key={style} type="button" onClick={() => setHideoutSceneStyle(style)} aria-pressed={meta.hideoutSceneStyle === style} className={`rounded border px-2 py-1 text-[10px] font-bold uppercase tracking-wide transition-colors ${meta.hideoutSceneStyle === style ? 'border-primary bg-primary text-primary-foreground' : 'border-white/15 bg-white/5 text-white/70 hover:bg-white/15'}`} data-testid={`button-hideout-scene-${style}`}>{t(labelKey as never)}</button>
@@ -899,8 +923,8 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
           <button type="button" disabled={!rescuedAllies.length} onClick={() => commandCrew('encourage')} className="rounded border border-pink-300/50 bg-pink-400/10 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-pink-100 enabled:hover:bg-pink-400/20 disabled:opacity-40" data-testid="button-hideout-encourage">{t('hideout.scene.encourage' as never)}</button>
           <button type="button" onClick={() => setUiChromeLayout(chromeLayout === 'new' ? 'classic' : 'new')} className="ml-auto border border-white/20 px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-wide text-white/65 hover:border-primary hover:text-white" data-testid="button-toggle-hub-layout">{chromeLayout === 'new' ? 'Classic corners' : 'New control dock'}</button>
         </div>
-        <header className="mb-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+        <header className="mb-4 sm:mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4 sm:gap-4 sm:mb-8">
             <div>
               {onBack && chromeLayout === 'classic' && (
                 <button
@@ -923,7 +947,7 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
                   type="button"
                   onClick={() => setShowCurrencyGlossary((value) => !value)}
                   aria-expanded={showCurrencyGlossary}
-                  aria-label="What do these currencies mean?"
+                  aria-label={t('hubScreen.whatDoTheseCurrenciesMean')}
                   className="text-muted-foreground transition-colors hover:text-primary"
                   data-testid="button-toggle-currency-glossary"
                 >
@@ -933,7 +957,7 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
               <p
                 className="flex items-center gap-1.5 justify-start sm:justify-end text-lg font-black text-amber-300"
                 data-testid="text-cred-balance"
-                title="Cred — the main currency, earned per run and spent at the Quartermaster, Relic Workshop, and other rooms."
+                title={t('hubScreen.credTheMainCurrencyEarned')}
               >
                 <Coins className={`h-4 w-4 ${meta.ownedGeneratorIds.length > 0 ? 'hub-cred-pulse' : ''}`} />
                 {meta.cred} cred
@@ -944,7 +968,7 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
               {meta.lootTokens > 0 && (
                 <p
                   className="text-xs font-mono text-amber-400 mt-1"
-                  title="Loot tokens — earned from runs, spent at the Customization Shop on palettes and run auras."
+                  title={t('hubScreen.lootTokensEarnedFromRuns')}
                 >
                   <Package className="inline w-3 h-3 mr-1" />{meta.lootTokens} loot tokens
                 </p>
@@ -952,7 +976,7 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
               {meta.skeletonKeys > 0 && (
                 <p
                   className="text-xs font-mono text-sky-400 mt-1"
-                  title="Skeleton keys — rarer drops, spent at the Quartermaster on things cred alone can't buy."
+                  title={t('hubScreen.skeletonKeysRarerDropsSpent')}
                 >
                   <KeyRound className="inline w-3 h-3 mr-1" />{meta.skeletonKeys} skeleton keys
                 </p>
@@ -963,20 +987,20 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
                   onClick={() => onOpen('account')}
                   className="mt-1 flex items-center gap-1 text-xs font-mono text-violet-300 hover:text-violet-200 justify-start sm:justify-end w-full"
                   data-testid="button-lok-token-balance"
-                  title="LokTokens — your account-linked balance, tied to sign-in rather than this device's save. Tap to open Account."
+                  title={t('hubScreen.loktokensYourAccountlinkedBalanceTied')}
                 >
                   <Sparkles className="inline w-3 h-3" />{lokBalance} LokTokens
                 </button>
               )}
-              {(roomId === 'main-floor' || roomId === 'the-back-room') && <button type="button" onClick={() => onOpen('locker')} className="mt-2 flex min-h-10 items-center gap-2 border border-primary/50 bg-primary/10 px-3 py-2 text-xs font-bold text-primary" data-testid="button-open-locker"><Paintbrush className="h-4 w-4" />Personal Locker</button>}
+              {(roomId === 'main-floor' || roomId === 'the-back-room') && <button type="button" onClick={() => onOpen('locker')} className="mt-2 flex min-h-10 items-center gap-2 border border-primary/50 bg-primary/10 px-3 py-2 text-xs font-bold text-primary" data-testid="button-open-locker"><Paintbrush className="h-4 w-4" />{t('hubScreen.personalLocker')}</button>}
               {showCurrencyGlossary && <CurrencyGlossary />}
             </div>
           </div>
 
           <div className="mb-6">
             <CollapsibleSection
-              title="Resources"
-              subtitle="Everything you're holding"
+              title={t('hubScreen.resources')}
+              subtitle={t('hubScreen.everythingYoureHolding')}
               defaultCollapsed={meta.hideoutSectionsCollapsedByDefault}
               testId="section-resources"
             >
@@ -1005,8 +1029,8 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
 
           <div className="mb-6">
             <CollapsibleSection
-              title="Passive income"
-              subtitle="Rent it once, it keeps paying while you're away"
+              title={t('hubScreen.passiveIncome')}
+              subtitle={t('hubScreen.rentItOnceItKeeps')}
               defaultCollapsed={meta.hideoutSectionsCollapsedByDefault}
               testId="section-generators"
             >
@@ -1111,7 +1135,7 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
         <section className="mb-6">
           <div className="flex items-center gap-3 mb-6">
             <div className="h-px bg-border flex-1" />
-            <p className="text-xs uppercase tracking-widest text-primary font-bold">Playing as <span className="text-white">{selectedCharacter.name}</span></p>
+            <p className="text-xs uppercase tracking-widest text-primary font-bold">{t('hubScreen.playingAs')} <span className="text-white">{selectedCharacter.name}</span></p>
             <div className="h-px bg-border flex-1" />
           </div>
 
@@ -1162,10 +1186,10 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-400">Security Override Terminal</span>
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-400">{t('hubScreen.securityOverrideTerminal')}</span>
                   <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-cyan-200">ONLINE</span>
                 </div>
-                <h3 className="text-base font-black uppercase text-white tracking-wide">Threat Matrix Quarantine Console</h3>
+                <h3 className="text-base font-black uppercase text-white tracking-wide">{t('hubScreen.threatMatrixQuarantineConsole')}</h3>
                 <p className="text-xs text-cyan-200/70">
                   Override spawn tables, quarantine enemy specimens, or trigger Universal Cross-Map Incursions.
                 </p>
@@ -1184,8 +1208,8 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
         {activeRoom.id === 'grpd-station' && (
           <section className="mb-8 border border-sky-300/40 bg-sky-950/30 p-4 sm:p-5" data-testid="section-grpd-armory">
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <div><p className="font-mono text-[10px] font-bold uppercase tracking-widest text-sky-200">Division St. evidence room</p><h2 className="mt-1 text-xl font-black text-white">GRPD Armory</h2><p className="mt-1 text-sm text-sky-100/70">{armoryAnchor === 'station' ? 'Browse sealed designs, fabricate field prototypes, and choose which weapons may appear in future runs.' : 'The keeper hummed the Armory to the hideout. Its protected entrance is on the main floor until it returns.'}</p></div>
-              {armoryAnchor === 'station' && <button type="button" onClick={() => onOpen('grpd-armory')} className="min-h-11 border border-sky-200/70 bg-sky-300/15 px-4 font-mono text-xs font-black uppercase text-sky-50 hover:bg-sky-300/25" data-testid="button-open-grpd-armory">Open Armory</button>}
+              <div><p className="font-mono text-[10px] font-bold uppercase tracking-widest text-sky-200">{t('hubScreen.divisionStEvidenceRoom')}</p><h2 className="mt-1 text-xl font-black text-white">{t('hubScreen.grpdArmory')}</h2><p className="mt-1 text-sm text-sky-100/70">{armoryAnchor === 'station' ? 'Browse sealed designs, fabricate field prototypes, and choose which weapons may appear in future runs.' : 'The keeper hummed the Armory to the hideout. Its protected entrance is on the main floor until it returns.'}</p></div>
+              {armoryAnchor === 'station' && <button type="button" onClick={() => onOpen('grpd-armory')} className="min-h-11 border border-sky-200/70 bg-sky-300/15 px-4 font-mono text-xs font-black uppercase text-sky-50 hover:bg-sky-300/25" data-testid="button-open-grpd-armory">{t('hubScreen.openArmory')}</button>}
             </div>
           </section>
         )}
@@ -1198,12 +1222,12 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="border border-amber-300/50 bg-amber-300/10 px-2 py-1 font-mono text-[10px] font-black uppercase tracking-[0.2em] text-amber-200">Legendary K9</span>
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-sky-200">GRPD · Call sign 616</span>
+                  <span className="border border-amber-300/50 bg-amber-300/10 px-2 py-1 font-mono text-[10px] font-black uppercase tracking-[0.2em] text-amber-200">{t('hubScreen.legendaryK9')}</span>
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-sky-200">{t('hubScreen.grpdCallSign616')}</span>
                 </div>
-                <h2 className="mt-2 text-3xl font-black uppercase tracking-tight text-white">Blue 616</h2>
-                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-sky-100/70">The vault guardian held the last watch alone. Claim Blue directly from the evidence room—no cred, loot token, pack, or shop roll required.</p>
-                <p className="mt-3 font-mono text-[10px] font-bold uppercase tracking-widest text-white/55">Heavy shot · Blue-line frost · Last Watch</p>
+                <h2 className="mt-2 text-3xl font-black uppercase tracking-tight text-white">{t('hubScreen.blue616')}</h2>
+                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-sky-100/70">{t('hubScreen.theVaultGuardianHeldThe')}</p>
+                <p className="mt-3 font-mono text-[10px] font-bold uppercase tracking-widest text-white/55">{t('hubScreen.heavyShotBluelineFrostLast')}</p>
               </div>
               {legendaryPoliceDog ? (
                 <div className="flex shrink-0 flex-col items-stretch gap-2 sm:min-w-44">
@@ -1227,7 +1251,7 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
            <section className="mb-8 border border-emerald-300/40 bg-emerald-950/20 p-4 sm:p-5" data-testid="section-welcome-home">
              <div className="mb-3 flex items-center gap-2">
                <PartyPopper className="h-5 w-5 text-emerald-300" />
-               <p className="text-xs font-bold uppercase tracking-[0.25em] text-emerald-300">Welcome home</p>
+               <p className="text-xs font-bold uppercase tracking-[0.25em] text-emerald-300">{t('hubScreen.welcomeHome')}</p>
              </div>
              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                <HideoutVignette
@@ -1249,7 +1273,7 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
           </div>
             <div className="mt-3">
             <CollapsibleSection
-              title="Scene & Sanctum links"
+              title={t('hubScreen.sceneSanctumLinks')}
               subtitle={`${scene.weatherLabel} · ${scene.homeName}`}
               defaultCollapsed={meta.hideoutSectionsCollapsedByDefault}
               testId="hideout-scene"
@@ -1283,8 +1307,8 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
                   >
                     <MonitorDot className="h-5 w-5 text-cyan-200 transition group-hover:text-white" />
                     <span>
-                      <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-cyan-100">Sanctum computer</span>
-                      <span className="block text-[10px] text-cyan-100/60">Open map builder</span>
+                      <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-cyan-100">{t('hubScreen.sanctumComputer')}</span>
+                      <span className="block text-[10px] text-cyan-100/60">{t('hubScreen.openMapBuilder')}</span>
                     </span>
                     <ArrowRight className="h-3.5 w-3.5 text-cyan-200/70" />
                   </button>
@@ -1298,10 +1322,25 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
                   >
                     <Radio className="h-5 w-5 text-amber-200 transition group-hover:text-white" />
                     <span>
-                      <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-amber-100">Sector Command</span>
-                      <span className="block text-[10px] text-amber-100/60">Direct captured units · campaign</span>
+                      <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-amber-100">{t('hubScreen.sectorCommand')}</span>
+                      <span className="block text-[10px] text-amber-100/60">{t('hubScreen.directCapturedUnitsCampaign')}</span>
                     </span>
                     <ArrowRight className="h-3.5 w-3.5 text-amber-200/70" />
+                  </button>
+                )}
+                {onOpenLokParty && (
+                  <button
+                    type="button"
+                    onClick={onOpenLokParty}
+                    data-testid="button-hideout-lok-party"
+                    className="group relative flex items-center gap-3 overflow-hidden border-2 border-amber-300/70 bg-gradient-to-r from-[#3b2a20] via-[#5a3a6e] to-[#1d1450] px-3 py-2 text-left shadow-[0_0_18px_rgba(255,207,60,0.25)] transition hover:border-amber-200 hover:shadow-[0_0_26px_rgba(255,207,60,0.45)]"
+                  >
+                    <PartyDoorGlyph />
+                    <span>
+                      <span className="block font-mono text-[11px] font-black uppercase tracking-widest text-amber-200">{t('lokParty.door.title')}</span>
+                      <span className="block text-[10px] text-amber-100/80">{t('lokParty.door.sub')}</span>
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5 text-amber-200/80" />
                   </button>
                 )}
                 {activeRoom.id === 'main-floor' && onOpenLokPetBattle && (
@@ -1313,7 +1352,7 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
                   >
                     <Swords className="h-5 w-5 text-pink-300 transition group-hover:text-white" />
                     <span>
-                      <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-pink-200">Lit Corner Battle Arena</span>
+                      <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-pink-200">{t('hubScreen.litCornerBattleArena')}</span>
                       <span className="block text-[10px] text-pink-200/70">Experimental · LokPet Battles · Sparring & League</span>
                     </span>
                     <ArrowRight className="h-3.5 w-3.5 text-pink-300/80" />
@@ -1352,7 +1391,7 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
                   >
                     <Bug className="h-5 w-5 text-amber-400 transition group-hover:text-white" />
                     <span>
-                      <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-amber-200">Dust Mite Rancher</span>
+                      <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-amber-200">{t('hubScreen.dustMiteRancher')}</span>
                       <span className="block text-[10px] text-amber-200/70">Barnaby’s pure data-pet ranch · adopt & feed</span>
                     </span>
                     <ArrowRight className="h-3.5 w-3.5 text-amber-300/80" />
@@ -1367,8 +1406,8 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
                   >
                     <Zap className="h-5 w-5 text-emerald-300 transition group-hover:text-white" />
                     <span>
-                      <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-emerald-100">Circuit Frog Ranch</span>
-                      <span className="block text-[10px] text-emerald-100/70">Meet Jeremey Frogster · adopt and train frogs</span>
+                      <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-emerald-100">{t('hubScreen.circuitFrogRanch')}</span>
+                      <span className="block text-[10px] text-emerald-100/70">{t('hubScreen.meetJeremeyFrogsterAdoptAnd')}</span>
                     </span>
                     <ArrowRight className="h-3.5 w-3.5 text-emerald-300/80" />
                   </button>
@@ -1381,6 +1420,19 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
                     <ArrowRight className="h-3.5 w-3.5 text-sky-200/80" />
                   </button>
                 )}
+                {activeRoom.id === 'main-floor' && onOpenRooms && (
+                  <button
+                    type="button"
+                    onClick={onOpenRooms}
+                    data-testid="button-hideout-rooms"
+                    className="group flex items-center gap-3 border border-cyan-200/35 bg-cyan-950/30 px-3 py-2 text-left transition hover:border-cyan-200/80 hover:bg-cyan-950/60"
+                  >
+                    <span>
+                      <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-cyan-100">{t('room.view.open')}</span>
+                      <span className="block text-[10px] text-cyan-100/60">{t('room.view.sub')}</span>
+                    </span>
+                  </button>
+                )}
                 {activeRoom.id === 'main-floor' && (
                   <button
                     type="button"
@@ -1391,7 +1443,7 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
                     <Users className="h-5 w-5 text-violet-200 transition group-hover:text-white" />
                     <span>
                       <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-violet-100">LokSurvivorArena</span>
-                      <span className="block text-[10px] text-violet-100/60">Experimental · 2-4 players · most kills wins</span>
+                      <span className="block text-[10px] text-violet-100/60">{t('hubScreen.experimental24PlayersMostKills')}</span>
                     </span>
                     <ArrowRight className="h-3.5 w-3.5 text-violet-200/70" />
                   </button>
@@ -1404,7 +1456,7 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
 
         <div className="mb-8">
         <CollapsibleSection
-          title="Rumor for the road"
+          title={t('hubScreen.rumorForTheRoad')}
           subtitle={activeRumor ? activeRumor.name : 'No rumor active'}
           defaultCollapsed={meta.hideoutSectionsCollapsedByDefault}
           testId="section-crew-rumor"
@@ -1419,8 +1471,8 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <p className="text-xs font-bold uppercase tracking-[0.25em]" style={{ color: activeRumor.accent }}>Rumor for the road</p>
-                  <span className="border border-[#fbbf24]/40 bg-[#fbbf24]/10 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[#fbbf24]">Active next run</span>
+                  <p className="text-xs font-bold uppercase tracking-[0.25em]" style={{ color: activeRumor.accent }}>{t('hubScreen.rumorForTheRoad')}</p>
+                  <span className="border border-[#fbbf24]/40 bg-[#fbbf24]/10 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[#fbbf24]">{t('hubScreen.activeNextRun')}</span>
                 </div>
                 <h2 className="mt-1 text-2xl font-black uppercase text-white">{activeRumor.name}</h2>
                 <p className="mt-1 font-mono text-xs uppercase tracking-widest text-white/60">Brought by {rumorAlly.name}</p>
@@ -1435,16 +1487,16 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
             <div className="flex items-center gap-3" data-testid="text-rumor-no-crew">
               <Radio className="h-7 w-7 shrink-0 text-muted-foreground" />
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.25em] text-muted-foreground">Rumor board quiet</p>
-                <p className="mt-1 text-sm text-muted-foreground">Rescue someone from the streets before the hideout can send a rumor ahead.</p>
+                <p className="text-xs font-bold uppercase tracking-[0.25em] text-muted-foreground">{t('hubScreen.rumorBoardQuiet')}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{t('hubScreen.rescueSomeoneFromTheStreets')}</p>
               </div>
             </div>
           ) : (
             <div className="flex items-center gap-3" data-testid="text-rumor-quiet">
               <Radio className="h-7 w-7 shrink-0 text-muted-foreground" />
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.25em] text-muted-foreground">No rumor active</p>
-                <p className="mt-1 text-sm text-muted-foreground">The crew has nothing strange to report yet. The next return may change that.</p>
+                <p className="text-xs font-bold uppercase tracking-[0.25em] text-muted-foreground">{t('hubScreen.noRumorActive')}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{t('hubScreen.theCrewHasNothingStrange')}</p>
               </div>
             </div>
           )}
@@ -1453,8 +1505,8 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
 
         <div className="mb-8">
         <CollapsibleSection
-          title="First Night & Contracts"
-          subtitle="Daily boards and the crew's ongoing contracts"
+          title={t('hubScreen.firstNightContracts')}
+          subtitle={t('hubScreen.dailyBoardsAndTheCrews')}
           defaultCollapsed={meta.hideoutSectionsCollapsedByDefault}
           testId="section-first-night-contracts"
         >
@@ -1481,8 +1533,8 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
             </h2>
             {roomAllies.length === 0 ? (
                <div className="border border-dashed border-border bg-card/30 p-4">
-                 <p className="text-sm italic text-muted-foreground">Nobody is here right now.</p>
-                 <p className="mt-1 text-xs uppercase tracking-widest text-primary/80">The room is waiting for a friend</p>
+                 <p className="text-sm italic text-muted-foreground">{t('hubScreen.nobodyIsHereRightNow')}</p>
+                 <p className="mt-1 text-xs uppercase tracking-widest text-primary/80">{t('hubScreen.theRoomIsWaitingFor')}</p>
                </div>
             ) : (
                <>
@@ -1514,7 +1566,7 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
                             <p className="mt-1 font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-300">{activity.benefitLabel}</p>
                           </>
                         ) : (
-                          <p className="mt-1 text-xs italic text-muted-foreground">Still deciding what sounds good tonight.</p>
+                          <p className="mt-1 text-xs italic text-muted-foreground">{t('hubScreen.stillDecidingWhatSoundsGood')}</p>
                         )}
                         <span className="mt-2 block border-t border-border/50 pt-2 text-[10px] text-muted-foreground">{ally.boostLabel}</span>
                         {preferences.length > 1 && (
@@ -1553,7 +1605,7 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
             <Package className="w-4 h-4 text-amber-400 shrink-0" />
             <div>
               <span className="font-mono text-sm text-amber-300 font-bold">{meta.lootTokens}</span>
-              <span className="ml-1.5 font-mono text-xs text-muted-foreground uppercase tracking-widest">loot tokens — open customization shop</span>
+              <span className="ml-1.5 font-mono text-xs text-muted-foreground uppercase tracking-widest">{t('hubScreen.lootTokensOpenCustomizationShop')}</span>
             </div>
           </button>
         )}
@@ -1568,7 +1620,7 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
             <KeyRound className="w-4 h-4 text-sky-400 shrink-0" />
             <div>
               <span className="font-mono text-sm text-sky-300 font-bold">{meta.skeletonKeys}</span>
-              <span className="ml-1.5 font-mono text-xs text-muted-foreground uppercase tracking-widest">skeleton keys — spend at the Quartermaster</span>
+              <span className="ml-1.5 font-mono text-xs text-muted-foreground uppercase tracking-widest">{t('hubScreen.skeletonKeysSpendAtThe')}</span>
             </div>
           </button>
         )}
@@ -1576,18 +1628,24 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
 
       <AnimatePresence>
         {showLorePopup && <LorePopup onClose={() => setShowLorePopup(false)} />}
-        {showLokChat && (
-          <LokChatOverlay
-            allies={chatPeople}
-            offers={bountyOffers}
-            buildContext={buildChatContext}
-            roomNameOf={(ally) => HUB_ROOMS_BY_ID[ally.room]?.name ?? ally.room}
-            onClose={() => setShowLokChat(false)}
-          />
-        )}
       </AnimatePresence>
     </motion.div>
   );
 }
 
 export default HubScreen;
+
+/** Original Lok Party door glyph: a crown over two owl eyes (no stock icon). */
+function PartyDoorGlyph() {
+  return (
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" className="shrink-0 transition group-hover:scale-110">
+      <path d="M5 13 L5 6 L10 10 L15 3 L20 10 L25 6 L25 13 Z" fill="#ffcf3c" stroke="#3b2a20" strokeWidth="1.5" strokeLinejoin="round" />
+      <rect x="5" y="11" width="20" height="3" fill="#d98f12" stroke="#3b2a20" strokeWidth="1" />
+      <circle cx="10.5" cy="21" r="5" fill="#ffcf3c" stroke="#3b2a20" strokeWidth="1.5" />
+      <circle cx="19.5" cy="21" r="5" fill="#ffcf3c" stroke="#3b2a20" strokeWidth="1.5" />
+      <circle cx="11" cy="21" r="2.2" fill="#120a06" />
+      <circle cx="20" cy="21" r="2.2" fill="#120a06" />
+      <path d="M13.5 25 L15 28 L16.5 25 Z" fill="#ffb03c" />
+    </svg>
+  );
+}

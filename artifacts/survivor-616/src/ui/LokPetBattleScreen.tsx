@@ -1,4 +1,6 @@
+import { ViewportOverlay } from './ViewportOverlay';
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { GameIcon } from './GameIcon';
 import {
   Trophy,
   Swords,
@@ -834,6 +836,7 @@ export function LokPetBattleScreen({
 
         {/* Switch Companion Modal */}
         {showSwitchModal && (
+          <ViewportOverlay>
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
             <div className="w-full max-w-md rounded-xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
               <h3 className="text-lg font-bold text-white">Switch Companion</h3>
@@ -885,10 +888,12 @@ export function LokPetBattleScreen({
               </button>
             </div>
           </div>
+          </ViewportOverlay>
         )}
 
         {/* Victory / Defeat Modal */}
         {(isVictory || isDefeat) && (
+          <ViewportOverlay>
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
             <div className="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl text-center">
               {isVictory ? (
@@ -940,12 +945,12 @@ export function LokPetBattleScreen({
                           {battleState.rewards.levelUps.map((lvl, idx) => (
                             <div key={idx} className="flex flex-col gap-0.5 text-xs text-emerald-400 font-semibold">
                               <div className="flex items-center justify-between">
-                                <span>🎉 {lvl.petName} Leveled Up!</span>
-                                <span className="font-mono text-emerald-300">Lv.{lvl.oldLevel} → Lv.{lvl.newLevel}</span>
+                                <span>{lvl.petName} Leveled Up!</span>
+                                <span className="font-mono text-emerald-300">Lv.{lvl.oldLevel} <GameIcon name="arrowR" /> Lv.{lvl.newLevel}</span>
                               </div>
                               {lvl.evolved && (
                                 <div className="mt-1 rounded border border-cyan-400/60 bg-cyan-950/60 p-1.5 text-[11px] text-cyan-200 shadow-[0_0_12px_rgba(34,211,238,0.2)]">
-                                  <span className="font-bold text-cyan-300">✨ DIGI-EVOLUTION!</span> Evolved into <strong className="text-white">{lvl.newTitle}</strong> (Stage {lvl.newStage})!
+                                  <span className="font-bold text-cyan-300"><GameIcon name="light" /> DIGI-EVOLUTION!</span> Evolved into <strong className="text-white">{lvl.newTitle}</strong> (Stage {lvl.newStage})!
                                 </div>
                               )}
                             </div>
@@ -997,6 +1002,7 @@ export function LokPetBattleScreen({
               )}
             </div>
           </div>
+          </ViewportOverlay>
         )}
       </div>
     );
@@ -1539,7 +1545,7 @@ export function LokPetBattleScreen({
                       <option value="">None (Unequipped)</option>
                       {BATTLE_TRINKETS.map((trinket) => (
                         <option key={trinket.id} value={trinket.id}>
-                          {trinket.icon} {trinket.name} ({trinket.description.split('.')[0]})
+                          <GameIcon name={trinket.icon} /> {trinket.name} ({trinket.description.split('.')[0]})
                         </option>
                       ))}
                     </select>

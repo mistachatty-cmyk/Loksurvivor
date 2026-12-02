@@ -2,9 +2,10 @@
  * Cold open. Sets the premise before the player ever sees the hideout.
  * Owned by the design pass -- keep the export name and props stable.
  */
+import { FaithVerseBar } from './FaithVerseBar';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { X, ShieldAlert, Sparkles, Megaphone } from 'lucide-react';
+import { X, ShieldAlert, Sparkles, Megaphone, Dices } from 'lucide-react';
 
 import { useAuth } from '@/state/authStore';
 import { useMeta } from '@/game/state/metaStore';
@@ -52,7 +53,7 @@ export function IntroScreen({ onBegin, onSignIn }: IntroScreenProps) {
   const t = useT();
   const { available, session } = useAuth();
   const showSignIn = Boolean(onSignIn) && available && !session;
-  const { meta, checkHiddenThemeReload } = useMeta();
+  const { meta, checkHiddenThemeReload, cycleUiLook } = useMeta();
   const player = useMusicPlayer();
   // Picked once per mount, not per render -- a fresh one shows up whenever
   // the title screen loads, Minecraft-main-menu-splash style.
@@ -116,6 +117,18 @@ export function IntroScreen({ onBegin, onSignIn }: IntroScreenProps) {
       className="intro-screen min-h-[100dvh] flex flex-col items-center justify-center p-6 sm:p-8 text-center bg-black text-white relative overflow-hidden"
       data-intro-event={introEvent}
     >
+      {/* Quick theme switch: one tap rolls to the next look. */}
+      <button
+        type="button"
+        onClick={cycleUiLook}
+        aria-label="Roll the look"
+        title="Roll the look"
+        className="fixed bottom-4 left-4 z-30 flex items-center gap-1.5 rounded-full border border-white/15 bg-black/40 px-3 py-1.5 text-[10px] uppercase tracking-widest text-white/60 transition-colors hover:border-white/30 hover:text-white/90 active:scale-95"
+        data-testid="button-intro-roll-look"
+      >
+        <Dices className="h-3 w-3" aria-hidden="true" />
+        Roll the look
+      </button>
       {/* A bot-piloted run of the real game plays behind the copy below --
           random character, random area, rotating scenes. See AttractMode.tsx. */}
       <Suspense fallback={null}>
@@ -201,6 +214,7 @@ export function IntroScreen({ onBegin, onSignIn }: IntroScreenProps) {
             <ShieldAlert className="h-3.5 w-3.5 text-red-400 shrink-0" />
             <span>MISSION BRIEFING: THE AI TRAP & SOUL SIPHON</span>
           </motion.button>
+          <FaithVerseBar />
 
           {/* Updates & Patch Notes Link */}
           <button

@@ -64,3 +64,36 @@ export function sfxVolumeGain(): number {
 export function ambienceVolumeGain(): number {
   return getAmbienceVolumePercent() / 100;
 }
+
+/**
+ * In-run world sound (map ambience, footsteps, enemy voices -- see
+ * `audio/worldSound.ts`). Device-local like the sliders above and on by
+ * default: a run with the soundtrack off should never be dead air.
+ */
+const WORLD_SOUND_KEY = 'survivor616.worldSound';
+let worldSoundOn: boolean | null = null;
+
+/** Pure parser: anything but an explicit "off" reads as on. */
+export function parseWorldSoundEnabled(raw: string | null | undefined): boolean {
+  return raw !== 'off';
+}
+
+export function getWorldSoundEnabled(): boolean {
+  if (worldSoundOn === null) {
+    try {
+      worldSoundOn = parseWorldSoundEnabled(window.localStorage.getItem(WORLD_SOUND_KEY));
+    } catch {
+      worldSoundOn = true;
+    }
+  }
+  return worldSoundOn;
+}
+
+export function setWorldSoundEnabled(enabled: boolean): void {
+  worldSoundOn = enabled;
+  try {
+    window.localStorage.setItem(WORLD_SOUND_KEY, enabled ? 'on' : 'off');
+  } catch {
+    // Storage unavailable -- the choice lasts until reload.
+  }
+}

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Music, Pause, Play, Shuffle, SkipBack, SkipForward } from 'lucide-react';
 import { useMusicPlayer } from '@/game/audio/musicPlayer';
-import { useT } from '@/lib/i18n';
+import { useWorldSoundStatus } from '@/game/audio/worldSoundStatus';
+import { useT, type MessageKey } from '@/lib/i18n';
 import { SoundbarPanel } from './SoundbarPanel';
 
 /**
@@ -11,9 +12,11 @@ import { SoundbarPanel } from './SoundbarPanel';
  * The new hideout dock places these controls in document flow. Classic mode
  * and other screens keep the original compact top-left corner.
  */
-export function MusicNowPlaying({ placement = 'default' }: { placement?: 'default' | 'inline' | 'menu' }) {
+export function MusicNowPlaying({ placement = 'default', onOpenMusic }: { placement?: 'default' | 'inline' | 'menu'; onOpenMusic?: () => void }) {
   const player = useMusicPlayer();
   const t = useT();
+  const world = useWorldSoundStatus();
+  const worldLine = worldSoundLine(world, t);
   const [expanded, setExpanded] = useState(false);
   // Extras are opt-in: closed on every load, and closed whenever the bar collapses.
   const [moreOpen, setMoreOpen] = useState(false);
@@ -41,7 +44,8 @@ export function MusicNowPlaying({ placement = 'default' }: { placement?: 'defaul
         type="button"
         onClick={playRandomUnlocked}
         className={`${compactDock} grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/25 bg-black/75 text-white/75 backdrop-blur-sm transition hover:border-primary hover:text-primary`}
-        aria-label="Play a random unlocked soundtrack track"
+        aria-label={worldLine ? `${worldLine}. Play a random unlocked soundtrack track` : 'Play a random unlocked soundtrack track'}
+        title={worldLine ?? undefined}
         data-testid="button-global-random-music"
       >
         <Music className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
@@ -79,8 +83,15 @@ export function MusicNowPlaying({ placement = 'default' }: { placement?: 'defaul
       >
         <Music className={`h-3.5 w-3.5 ${player.isPlaying ? 'animate-pulse' : ''}`} aria-hidden="true" />
       </button>
-      <span className="min-w-0 flex-1 truncate font-mono text-[10px] font-bold uppercase tracking-wider" title={player.currentTrack.title}>
-        {player.currentTrack.title}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate font-mono text-[10px] font-bold uppercase tracking-wider" title={player.currentTrack.title}>
+          {player.currentTrack.title}
+        </span>
+        {worldLine && (
+          <span className="truncate font-mono text-[9px] uppercase tracking-wider text-white/45" data-testid="text-world-sound-status">
+            {worldLine}
+          </span>
+        )}
       </span>
       <button
         type="button"
@@ -95,7 +106,8 @@ export function MusicNowPlaying({ placement = 'default' }: { placement?: 'defaul
         type="button"
         onClick={playRandomUnlocked}
         className="grid h-7 w-7 shrink-0 place-items-center border border-white/20 text-white hover:border-primary hover:text-primary"
-        aria-label="Play a random unlocked soundtrack track"
+        aria-label={worldLine ? `${worldLine}. Play a random unlocked soundtrack track` : 'Play a random unlocked soundtrack track'}
+        title={worldLine ?? undefined}
         data-testid="button-global-random-music"
       >
         <Shuffle className="h-3.5 w-3.5" />
@@ -128,7 +140,30 @@ export function MusicNowPlaying({ placement = 'default' }: { placement?: 'defaul
       >
         <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-150 ${moreOpen ? 'rotate-180' : ''}`} />
       </button>
-      {moreOpen && <SoundbarPanel anchorRef={barRef} onClose={() => setMoreOpen(false)} />}
+      {moreOpen && <SoundbarPanel anchorRef={barRef} onClose={() => setMoreOpen(false)} onOpenMusic={onOpenMusic} />}
     </div>
   );
+}
+
+const SCAPE_KEYS: Record<string, MessageKey> = {
+  streets: 'worldSound.scape.streets',
+  rooftops: 'worldSound.scape.rooftops',
+  alleys: 'worldSound.scape.alleys',
+  catacombs: 'worldSound.scape.catacombs',
+  'null-sector': 'worldSound.scape.nullSector',
+  docks: 'worldSound.scape.docks',
+  wasteland: 'worldSound.scape.wasteland',
+  park: 'worldSound.scape.park',
+  indoor: 'worldSound.scape.indoor',
+};
+
+/** "World: Empty downtown, night, on the beat" -- what the run sounds like under the music. */
+function worldSoundLine(status: ReturnType<typeof useWorldSoundStatus>, t: (key: MessageKey) => string): string | null {
+  if (!status?.active) return null;
+  const key = SCAPE_KEYS[status.soundscapeId];
+  if (!key) return null;
+  const parts = [t(key)];
+  if (status.night) parts.push(t('worldSound.status.night'));
+  if (status.beatLocked) parts.push(t('worldSound.status.onBeat'));
+  return `${t('worldSound.status.label')}: ${parts.join(', ')}`;
 }

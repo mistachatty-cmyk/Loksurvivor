@@ -6,7 +6,7 @@
 import { CHAT_FEATURES } from '@lok/chat';
 
 const ART_KINDS = ['sprite-rig', 'lokpet-silhouette', 'pixel-grid'];
-const KNOWN_KEYS = ['schema', 'schemaVersion', 'appKey', 'namespace', 'label', 'draws', 'publishes', 'publicLore', 'supporterBar', 'walletStrip', 'lokErrorReport', 'lokChat', 'sdkVersion'];
+const KNOWN_KEYS = ['schema', 'schemaVersion', 'appKey', 'namespace', 'label', 'draws', 'publishes', 'publicLore', 'supporterBar', 'walletStrip', 'welcomeCard', 'lokErrorReport', 'lokChat', 'sdkVersion'];
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isString = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;

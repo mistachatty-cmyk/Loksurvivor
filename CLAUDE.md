@@ -1,8 +1,16 @@
+<!-- LOK-DEPLOYMENT-APPROVAL:START -->
+## Deployment approval - read on every visit
+
+Eric's current rule (2026-11-29), for every AI: build and test, then ask for confirmation before deploying the finished batch. Read [DEPLOYMENT_POLICY.md](DEPLOYMENT_POLICY.md) before work and again before publishing. No production/preview deployments, promotions, release tags or publishing workflows without fresh, explicit approval for this batch. Earlier permission does not carry forward. "Continue", "push" and "merge" do not mean "deploy". Coordinate updates as a group; keep automatic deployments off. This rule supersedes older shipping instructions. This policy-only rollout authorizes GitHub notes/guards, not an app deployment.
+<!-- LOK-DEPLOYMENT-APPROVAL:END -->
+
 # CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 When the user says **“Pullcheck,” read `docs/PULLCHECK.md` before inspecting pull requests**. It lists old PR branches that must be skipped during routine review.
+
+**Docs index: `docs/README.md`.** The full list of every game asset is `docs/ASSETS.md` (generated: after adding or renaming content run `pnpm exec tsx scripts/export-asset-catalog.ts ../../docs/ASSETS.md` from `artifacts/survivor-616/`; a test fails when it is stale).
 
 ## What this repo is
 

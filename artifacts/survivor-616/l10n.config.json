@@ -2,9 +2,29 @@
   "dir": "src/locales",
   "source": "en",
   "engine": "google,argos",
-  "targets": ["es", "fr", "de", "pt-BR", "ja", "ko", "zh-CN"],
+  "targets": [
+    "es",
+    "fr",
+    "de",
+    "pt-BR",
+    "ja",
+    "ko",
+    "zh-CN",
+    "it",
+    "ru",
+    "pl",
+    "tr",
+    "id",
+    "nl",
+    "vi"
+  ],
   "glossary": [
+    "Roof Collapse",
+    "Roof Rumble",
+    "Ring Run Rush",
     "Survivor616",
+    "DJ Misfit",
+    "New Fits",
     "616 Survivor",
     "LokPet",
     "L13gend",
@@ -25,8 +45,23 @@
     "Demo Day",
     "LOK Chat",
     "LokServer",
-    "LokErrorReport"
+    "LokErrorReport",
+    "Lok Party",
+    "Lok Drop",
+    "Ring Run Rush",
+    "Game Mode",
+    "Extraction Ring",
+    "Vault Capsule",
+    "Beacon Key",
+    "Split Pass",
+    "Solo Blitz",
+    "Online Crew",
+    "LokShop",
+    "LokToken"
   ],
   "keep": [],
-  "delayMs": 1300
+  "delayMs": 1300,
+  "banned": [
+    "signal"
+  ]
 }

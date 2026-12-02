@@ -1,0 +1,55 @@
+# A free preview host for builds you want to see on a phone without Vercel (its daily deployment limit can run out).
+# Runs only when started by hand: Actions tab > "Preview on GitHub Pages" > Run workflow, or when the `pages-preview` branch is pushed.
+# One-time setup: repo Settings > Pages > Source: GitHub Actions. The preview is at https://<owner>.github.io/<repo>/.
+# For sign-in and online features add repository secrets VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (the same public values production uses);
+# without them the game still plays, with account features switched off.
+name: Preview on GitHub Pages
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch, tag or commit to build'
+        default: 'main'
+  push:
+    branches: [pages-preview]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref || github.ref }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build under the Pages sub-path
+        run: pnpm --filter @workspace/survivor-616 run build
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
+          PORT: '5173'
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: artifacts/survivor-616/dist/public
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

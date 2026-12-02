@@ -1,4 +1,5 @@
-import { useCallback, useState, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
+import { SEASON_MODES, SEASON_MODE_LABEL } from '@/game/data/seasonalPalette';
 import {
   Activity,
   AlertTriangle,
@@ -31,6 +32,7 @@ import { toast } from '@/hooks/use-toast';
 import { useMusicPlayer } from '@/game/audio/musicPlayer';
 import { gyroNeedsPermission, gyroSupported, requestGyroPermission } from '@/game/input/gyro';
 import { activeUiThemeSwatchId, useMeta } from '@/game/state/metaStore';
+import { CheatBar } from './CheatBar';
 import { DAMAGE_NUMBER_STYLES } from '@/game/data/damageNumbers';
 import { importForgeState } from '@/game/state/operatorForgeStore';
 import { parseSaveArchive, serializeSaveArchive } from '@/game/state/saveArchive';
@@ -49,9 +51,16 @@ import { TiltReadout } from './TiltReadout';
 import { ScreenLayout } from './ScreenLayout';
 import { UiTransparencyControls } from './UiTransparencyControls';
 import { MotionSetting, ShakeSetting } from './MotionToggle';
+import { BassShakeSetting } from './BassShakeSetting';
 import { ScrollbarSetting } from './ScrollbarSetting';
 import { TextSizeSetting } from './TextSizeSetting';
+import { JukeboxSettings } from './JukeboxSettings';
+import { SETTINGS_FOCUS_KEY } from '@/lib/jukeboxPrefs';
+import { PowerSettings } from './PowerSettings';
 import { FullscreenSetting } from './FullscreenSetting';
+import { HapticsSetting } from './HapticsSetting';
+import { PartyControlsSetting } from './PartyControlsSetting';
+import { FaithSetting } from './FaithSetting';
 import { ControlsSettings } from './ControlsSettings';
 import { EndgameSettings } from './EndgameSettings';
 import { SettingsPager } from './SettingsPager';
@@ -73,19 +82,32 @@ import {
   useT,
 } from '@/lib/i18n';
 import { BUILDING_ENTRY_STYLES, getBuildingEntryStyle, setBuildingEntryStyle, type BuildingEntryStyle } from '@/game/state/buildingEntrySetting';
-import { getAmbienceVolumePercent, getSfxVolumePercent, setAmbienceVolumePercent, setSfxVolumePercent } from '@/game/state/audioLevelSettings';
+import { getOfferNextMap, setOfferNextMap } from '@/game/state/runFlowSettings';
+import { BackdropSetting } from '@/ui/backdrop/BackdropSetting';
+import {
+  getAmbienceVolumePercent,
+  getSfxVolumePercent,
+  getWorldSoundEnabled,
+  setAmbienceVolumePercent,
+  setSfxVolumePercent,
+  setWorldSoundEnabled,
+} from '@/game/state/audioLevelSettings';
 
 export interface SettingsPanelProps {
   onBack: () => void;
+  /** Opens another screen by id (used by the music section's shortcuts). */
+  onOpenScreen?: (id: string) => void;
   onOpenLooksAndLokPets?: () => void;
 }
 
 const SETTINGS_DESTINATIONS = [
   { id: 'settings-language', label: 'Language', terms: 'translation device' },
   { id: 'settings-display', label: 'Display and performance', terms: 'graphics frame rate fog zoom fullscreen' },
+  { id: 'settings-power', label: 'Power, storage and data', terms: 'battery saver power frame rate storage space data network crash playtime lock screen' },
   { id: 'settings-ui-layout', label: 'UI layout', terms: 'new dock classic corners music mission briefing looks companion' },
-  { id: 'settings-audio', label: 'Audio and atmosphere', terms: 'music sound effects ambience weather' },
-  { id: 'settings-gameplay', label: 'Gameplay', terms: 'travel encounter fight style live mode building entrances' },
+  { id: 'settings-audio', label: 'Audio and atmosphere', terms: 'music sound effects ambience weather footsteps birds enemy voices world sound backdrop background scene skyline grid aurora swarm' },
+  { id: 'settings-jukebox', label: 'Jukebox and soundtracks', terms: 'music disc pulse theater volume soundtrack jukebox room library' },
+  { id: 'settings-gameplay', label: 'Gameplay', terms: 'travel encounter fight style live mode building entrances next map replay summary' },
   { id: 'settings-hideout', label: 'Hideout and intro', terms: 'hideout arrival weather pets events notices sticky splash title intro physics' },
   { id: 'settings-controls', label: 'Controls', terms: 'tilt steering gyro sensitivity touch' },
   { id: 'settings-accessibility', label: 'Accessibility', terms: 'motion animation transparency' },
@@ -105,25 +127,27 @@ const SETTINGS_DESTINATIONS = [
 ] as const;
 
 function SettingsJumpNav() {
+  const t = useT();
   const [query, setQuery] = useState('');
   const matches = SETTINGS_DESTINATIONS.filter((item) => `${item.label} ${item.terms}`.toLowerCase().includes(query.trim().toLowerCase()));
   return (
-    <nav className="border border-border bg-card p-4 lg:[column-span:all]" aria-label="Settings sections">
-      <label htmlFor="settings-section-search" className="block text-sm font-black uppercase text-white">Find a section</label>
-      <input id="settings-section-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Try audio, controls, Forge..." className="mt-2 min-h-11 w-full border border-border bg-background px-3 text-sm text-white" />
+    <nav className="border border-border bg-card p-4 lg:[column-span:all]" aria-label={t('settings.settingsSections')}>
+      <label htmlFor="settings-section-search" className="block text-sm font-black uppercase text-white">{t('settings.findASection')}</label>
+      <input id="settings-section-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('settings.tryAudioControlsForge')} className="mt-2 min-h-11 w-full border border-border bg-background px-3 text-sm text-white" />
       <div className="mt-3 flex flex-wrap gap-2">
         {matches.map((item) => <a key={item.id} href={`#${item.id}`} className="inline-flex min-h-10 items-center border border-border bg-background px-3 py-2 text-xs font-bold uppercase text-white hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{item.label}</a>)}
-        {matches.length === 0 ? <p className="text-sm text-muted-foreground">No section matches that search.</p> : null}
+        {matches.length === 0 ? <p className="text-sm text-muted-foreground">{t('settings.noSectionMatchesThatSearch')}</p> : null}
       </div>
     </nav>
   );
 }
 
 function MusicVolumeSetting() {
+  const t = useT();
   const player = useMusicPlayer();
   return <div className="mt-3 border border-border/70 bg-background/50 p-4">
     <div className="flex items-center justify-between gap-3">
-      <div><h3 className="text-sm font-black uppercase text-white">Music volume</h3><p className="mt-1 text-xs text-muted-foreground">The same level and mute choice used in the music player.</p></div>
+      <div><h3 className="text-sm font-black uppercase text-white">{t('settings.musicVolume')}</h3><p className="mt-1 text-xs text-muted-foreground">{t('settings.theSameLevelAndMute')}</p></div>
       <button type="button" className="min-h-10 border border-border px-3 text-xs font-bold uppercase text-white" onClick={player.toggleMute} aria-pressed={player.muted}>{player.muted ? 'Unmute' : 'Mute'}</button>
     </div>
     <label className="mt-3 block text-xs text-white" htmlFor="settings-music-volume">Volume {Math.round(player.volume * 100)}%</label>
@@ -299,11 +323,12 @@ function FightStyleSetting() {
 }
 
 function BuildingEntrySetting() {
+  const t = useT();
   const [style, setStyle] = useState<BuildingEntryStyle>(getBuildingEntryStyle);
   const active = BUILDING_ENTRY_STYLES.find((entry) => entry.id === style)!;
   return (
     <div className="mt-3 border border-border/70 bg-background/50 p-4">
-      <h3 className="text-sm font-black uppercase tracking-wide text-white">Endless building entrances</h3>
+      <h3 className="text-sm font-black uppercase tracking-wide text-white">{t('settings.endlessBuildingEntrances')}</h3>
       <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
         Choose how street buildings work. This device only; the choice applies when you start a new run.
       </p>
@@ -330,8 +355,25 @@ function BuildingEntrySetting() {
   );
 }
 
-export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelProps) {
+export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: SettingsPanelProps) {
   const [noticeSeconds, setNoticeSeconds] = useState<HideoutNoticeSeconds>(getHideoutNoticeSeconds);
+  const [worldSoundOn, setWorldSoundOn] = useState(getWorldSoundEnabled);
+  useEffect(() => {
+    const sync = () => setWorldSoundOn(getWorldSoundEnabled());
+    window.addEventListener('survivor616:world-sound', sync);
+    return () => window.removeEventListener('survivor616:world-sound', sync);
+  }, []);
+  // The Jukebox Room can send you straight to the music section.
+  useEffect(() => {
+    try {
+      const target = window.sessionStorage.getItem(SETTINGS_FOCUS_KEY);
+      if (!target) return;
+      window.sessionStorage.removeItem(SETTINGS_FOCUS_KEY);
+      window.setTimeout(() => document.getElementById(target)?.scrollIntoView({ block: 'start' }), 120);
+    } catch {
+      /* storage blocked */
+    }
+  }, []);
   const t = useT();
   const chromeLayout = useUiChromeLayout();
   const {
@@ -393,6 +435,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
     setMirrorModeEnabled,
     setPaletteAnimations,
     setWorldPaletteBlend,
+    setSeasonMode,
     importMeta,
     setWorldColorFullRecolor,
   } = useMeta();
@@ -477,16 +520,16 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
       <div className="mx-auto max-w-5xl lg:columns-2 lg:gap-x-6 [&>*]:mb-6 [&>*]:break-inside-avoid">
         <SettingsJumpNav />
         <section id="settings-ui-layout" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6 lg:[column-span:all]" data-testid="settings-ui-layout">
-          <h2 className="text-xl font-black uppercase text-white">Hideout control layout</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">The new dock keeps Mission Briefing, Looks & LokPets, your companion, and music above the walking scene. Classic keeps the original corner positions.</p>
+          <h2 className="text-xl font-black uppercase text-white">{t('settings.controlLayout')}</h2>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">The new UI keeps Mission Briefing, Looks & LokPets, your companion, and music above the walking scene, and puts the Live Game Bar along the bottom of every run: your XP, the next level-up options ahead of time, and the power-up, dash and crew buttons in one compact strip. Classic keeps the original corner positions and separate buttons.</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            {(['new', 'classic'] as const).map((layout) => <button key={layout} type="button" onClick={() => setUiChromeLayout(layout)} aria-pressed={chromeLayout === layout} className={`min-h-11 border px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider ${chromeLayout === layout ? 'border-primary bg-primary/15 text-primary' : 'border-border text-muted-foreground hover:border-primary hover:text-white'}`} data-testid={`button-ui-layout-${layout}`}>{layout === 'new' ? 'New dock' : 'Classic corners'}</button>)}
+            {(['new', 'classic'] as const).map((layout) => <button key={layout} type="button" onClick={() => setUiChromeLayout(layout)} aria-pressed={chromeLayout === layout} className={`min-h-11 border px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider ${chromeLayout === layout ? 'border-primary bg-primary/15 text-primary' : 'border-border text-muted-foreground hover:border-primary hover:text-white'}`} data-testid={`button-ui-layout-${layout}`}>{layout === 'new' ? 'New UI' : 'Classic corners'}</button>)}
           </div>
         </section>
         <LokChatSettings />
         <LokErrorSettings />
         <section id="settings-update-notices" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6 lg:[column-span:all]" data-testid="settings-update-notices">
-          <h2 className="text-xl font-black uppercase text-white">Update notices</h2>
+          <h2 className="text-xl font-black uppercase text-white">{t('settings.updateNotices')}</h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
             Choose which releases open a popup when you return to the hideout. Every release remains in Updates and the Archive, even when its popup is off.
           </p>
@@ -523,12 +566,13 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
             <TextSizeSetting />
           </section>
           <section className="border border-border bg-card p-5 sm:p-6">
-            <h2 className="text-xl font-black uppercase text-white">Motion</h2>
+            <h2 className="text-xl font-black uppercase text-white">{t('settings.motion')}</h2>
             <MotionSetting />
             <ShakeSetting />
+            <BassShakeSetting />
           </section>
           <section id="settings-scrollbar" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6">
-            <h2 className="text-xl font-black uppercase text-white">Scrollbar</h2>
+            <h2 className="text-xl font-black uppercase text-white">{t('settings.scrollbar')}</h2>
             <ScrollbarSetting />
           </section>
         </div>
@@ -540,8 +584,8 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
             <div className="min-w-0 flex-1">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.25em] text-primary">Run presentation</p>
-                  <h2 className="mt-1 text-xl font-black uppercase text-white">Live Mode</h2>
+                  <p className="text-xs font-bold uppercase tracking-[0.25em] text-primary">{t('settings.runPresentation')}</p>
+                  <h2 className="mt-1 text-xl font-black uppercase text-white">{t('settings.liveMode')}</h2>
                   <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
                     Keep combat live while reward choices and chest reveals stay in the screen edges. Tactics stays live; opening the full Settings screen pauses safely.
                   </p>
@@ -559,9 +603,9 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
                 </button>
               </div>
               <div className="mt-5 space-y-3 text-xs text-muted-foreground">
-                <div><p className="mb-2 font-mono uppercase tracking-widest text-white/70">Level ups</p><div className="grid grid-cols-3 gap-1">{(['pause-focus','compact-live','random-live'] as const).map((value) => <button key={value} type="button" onClick={() => setLevelUpPresentation(value)} disabled={meta.liveModeEnabled && value === 'pause-focus'} aria-pressed={meta.levelUpPresentation === value} className={`border p-2 uppercase disabled:opacity-35 ${meta.levelUpPresentation === value ? 'border-primary bg-primary/15 text-primary' : 'border-border'}`}>{value === 'pause-focus' ? 'Focus' : value === 'compact-live' ? 'Compact' : 'Random reel'}</button>)}</div></div>
-                <div><p className="mb-2 font-mono uppercase tracking-widest text-white/70">Loot boxes</p><div className="grid grid-cols-2 gap-1">{(['auto-pause','queue'] as const).map((value) => <button key={value} type="button" onClick={() => setLootPresentation(value)} disabled={meta.liveModeEnabled && value === 'auto-pause'} aria-pressed={meta.lootPresentation === value} className={`border p-2 uppercase disabled:opacity-35 ${meta.lootPresentation === value ? 'border-primary bg-primary/15 text-primary' : 'border-border'}`}>{value === 'queue' ? 'HUD tray' : 'Auto reveal'}</button>)}</div></div>
-                <button type="button" onClick={() => setPauseMapVisible(!meta.pauseMapVisible)} aria-pressed={meta.pauseMapVisible} className="flex w-full items-center justify-between border border-border p-3"><span>Tactical map shown on pause</span><span className="text-primary">{meta.pauseMapVisible ? 'On' : 'Off'}</span></button>
+                <div><p className="mb-2 font-mono uppercase tracking-widest text-white/70">{t('settings.levelUps')}</p><div className="grid grid-cols-3 gap-1">{(['pause-focus','compact-live','random-live'] as const).map((value) => <button key={value} type="button" onClick={() => setLevelUpPresentation(value)} disabled={meta.liveModeEnabled && value === 'pause-focus'} aria-pressed={meta.levelUpPresentation === value} className={`border p-2 uppercase disabled:opacity-35 ${meta.levelUpPresentation === value ? 'border-primary bg-primary/15 text-primary' : 'border-border'}`}>{value === 'pause-focus' ? 'Focus' : value === 'compact-live' ? 'Compact' : 'Random reel'}</button>)}</div></div>
+                <div><p className="mb-2 font-mono uppercase tracking-widest text-white/70">{t('settings.lootBoxes')}</p><div className="grid grid-cols-2 gap-1">{(['auto-pause','queue'] as const).map((value) => <button key={value} type="button" onClick={() => setLootPresentation(value)} disabled={meta.liveModeEnabled && value === 'auto-pause'} aria-pressed={meta.lootPresentation === value} className={`border p-2 uppercase disabled:opacity-35 ${meta.lootPresentation === value ? 'border-primary bg-primary/15 text-primary' : 'border-border'}`}>{value === 'queue' ? 'HUD tray' : 'Auto reveal'}</button>)}</div></div>
+                <button type="button" onClick={() => setPauseMapVisible(!meta.pauseMapVisible)} aria-pressed={meta.pauseMapVisible} className="flex w-full items-center justify-between border border-border p-3"><span>{t('settings.tacticalMapShownOnPause')}</span><span className="text-primary">{meta.pauseMapVisible ? 'On' : 'Off'}</span></button>
                 <div>
                   <p className="mb-2 font-mono uppercase tracking-widest text-white/70">{t('settings.damageNumbers.title')}</p>
                   <div className="grid grid-cols-2 gap-1" role="group" aria-label={t('settings.damageNumbers.title')}>
@@ -581,7 +625,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
                   <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">{t('settings.damageNumbers.description')}</p>
                 </div>
                 <div>
-                  <p className="mb-2 font-mono uppercase tracking-widest text-white/70">Graphics quality</p>
+                  <p className="mb-2 font-mono uppercase tracking-widest text-white/70">{t('settings.graphicsQuality')}</p>
                   <div className="grid grid-cols-3 gap-1">
                     {(['high', 'balanced', 'performance'] as const).map((value) => (
                       <button
@@ -604,7 +648,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
                   </p>
                 </div>
                 <div>
-                  <p className="mb-2 font-mono uppercase tracking-widest text-white/70">Companion reveal</p>
+                  <p className="mb-2 font-mono uppercase tracking-widest text-white/70">{t('settings.companionReveal')}</p>
                   <div className="grid grid-cols-2 gap-1">
                     {(['ambush', 'classic'] as const).map((value) => (
                       <button
@@ -626,7 +670,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
                   </p>
                 </div>
                 <div>
-                  <p className="mb-2 font-mono uppercase tracking-widest text-white/70">Frame pacing</p>
+                  <p className="mb-2 font-mono uppercase tracking-widest text-white/70">{t('settings.framePacing')}</p>
                   <div className="grid grid-cols-2 gap-1">
                     {([60, 120] as const).map((value) => (
                       <button
@@ -650,7 +694,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
                 {/* Fog Ambiance Mode */}
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <p className="font-mono uppercase tracking-widest text-white/70">Atmospheric Fog</p>
+                    <p className="font-mono uppercase tracking-widest text-white/70">{t('settings.atmosphericFog')}</p>
                     <span className="font-mono text-[10px] text-cyan-400">
                       {meta.fogAmbianceMode === 'auto' ? 'Auto (Dark & Underground)' : meta.fogAmbianceMode === 'always' ? 'Always Active' : meta.fogAmbianceMode === 'dark-maps' ? 'Dark Maps Only' : 'Disabled'}
                     </span>
@@ -688,7 +732,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
                 {/* Distant Glowing Eyes in Fog */}
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <p className="font-mono uppercase tracking-widest text-white/70">Fog Glowing Eyes</p>
+                    <p className="font-mono uppercase tracking-widest text-white/70">{t('settings.fogGlowingEyes')}</p>
                     <span className="font-mono text-[10px] text-amber-400">
                       {meta.glowingEyesIntensity === 'off' ? 'Off' : meta.glowingEyesIntensity === 'lil' ? 'A Lil' : meta.glowingEyesIntensity === 'mid' ? 'Mid (Standard)' : 'A Lot (Dense)'}
                     </span>
@@ -732,7 +776,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
                     className="flex w-full items-center justify-between border border-border p-3 transition-colors hover:border-white/40"
                     data-testid="button-crowd-auto-zoom"
                   >
-                    <span className="font-medium text-white">Dynamic swarm zoom-out</span>
+                    <span className="font-medium text-white">{t('settings.dynamicSwarmZoomout')}</span>
                     <span className={meta.crowdAutoZoomEnabled ? 'font-mono text-cyan-300' : 'font-mono text-muted-foreground'}>
                       {meta.crowdAutoZoomEnabled ? 'Enabled' : 'Disabled'}
                     </span>
@@ -745,8 +789,12 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
             </div>
           </div>
         </section>
+        <PowerSettings />
 
         <FullscreenSetting />
+        <HapticsSetting />
+        <PartyControlsSetting />
+        <FaithSetting />
 
         {/* Studio plugins -- off unless deliberately enabled, because this is
             the one feature that runs code from off the device. */}
@@ -758,8 +806,8 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
             <div className="min-w-0 flex-1">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.25em] text-amber-200">Studio</p>
-                  <h2 className="mt-1 text-xl font-black uppercase text-white">Third-party plugins</h2>
+                  <p className="text-xs font-bold uppercase tracking-[0.25em] text-amber-200">{t('settings.studio')}</p>
+                  <h2 className="mt-1 text-xl font-black uppercase text-white">{t('settings.thirdpartyPlugins')}</h2>
                   <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
                     Lets the studio load Web Audio Modules -- the browser's answer to VST effects -- from an
                     address you provide. Leave this off unless you want it.
@@ -788,7 +836,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
                 </div>
                 <div className="flex items-center gap-2 border border-border/70 bg-background/50 p-3">
                   <Settings2 className="h-4 w-4 text-amber-200" />
-                  <span>Nothing is bundled and no plugin loads until you paste one in.</span>
+                  <span>{t('settings.nothingIsBundledAndNo')}</span>
                 </div>
               </div>
             </div>
@@ -803,8 +851,8 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
             <div className="min-w-0 flex-1">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.25em] text-fuchsia-200">Soundtrack</p>
-                  <h2 className="mt-1 text-xl font-black uppercase text-white">React to the music</h2>
+                  <p className="text-xs font-bold uppercase tracking-[0.25em] text-fuchsia-200">{t('settings.soundtrack')}</p>
+                  <h2 className="mt-1 text-xl font-black uppercase text-white">{t('settings.jukebox.react')}</h2>
                   <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
                     The game listens to whatever track is playing and locks onto its tempo. Enemies move on the beat,
                     the streetlight pool breathes with the low end, and hits landed on the beat do extra damage.
@@ -827,18 +875,18 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
               <div className="mt-5 grid gap-2 text-xs text-muted-foreground sm:grid-cols-2">
                 <div className="flex items-center gap-2 border border-border/70 bg-background/50 p-3">
                   <Activity className="h-4 w-4 text-fuchsia-200" />
-                  <span>Tempo is detected in your browser -- your audio files never leave the device.</span>
+                  <span>{t('settings.tempoIsDetectedInYour')}</span>
                 </div>
                 <div className="flex items-center gap-2 border border-border/70 bg-background/50 p-3">
                   <Settings2 className="h-4 w-4 text-fuchsia-200" />
-                  <span>Turn this off and the run plays exactly as it does in silence.</span>
+                  <span>{t('settings.turnThisOffAndThe')}</span>
                 </div>
               </div>
               <MusicVolumeSetting />
               <div className="mt-5 border border-border/70 bg-background/50 p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>
-                    <h3 className="text-sm font-black uppercase tracking-wide text-white">Gameplay SFX</h3>
+                    <h3 className="text-sm font-black uppercase tracking-wide text-white">{t('settings.gameplaySfx')}</h3>
                     <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
                       Hits, pickups, level-ups, dashes and menu sounds -- all synthesized in your browser, styled by
                       whichever pack you have equipped from the Sound Booth. Turn this off for a silent run; your
@@ -869,10 +917,12 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
                 disabled={!meta.sfxEnabled}
                 testId="input-sfx-volume"
               />
+              <WorldSoundSetting />
+              <BackdropSetting />
               <div className="mt-3 border border-border/70 bg-background/50 p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>
-                    <h3 className="text-sm font-black uppercase tracking-wide text-white">Hideout ambience</h3>
+                    <h3 className="text-sm font-black uppercase tracking-wide text-white">{t('settings.hideoutAmbience')}</h3>
                     <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
                       Optional room sound in the hideout, synthesized in your browser -- rain on the awning upstairs,
                       river fog on the perch, and the cellar's pipe hum and slow drips. It sits well under whatever
@@ -900,12 +950,14 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
                 description={t('settings.audioLevel.ambienceDescription')}
                 read={getAmbienceVolumePercent}
                 write={setAmbienceVolumePercent}
-                disabled={!meta.hideoutAmbienceEnabled}
+                disabled={!meta.hideoutAmbienceEnabled && !worldSoundOn}
                 testId="input-ambience-volume"
               />
             </div>
           </div>
         </section>
+
+        <JukeboxSettings onOpenScreen={onOpenScreen} />
 
         <section id="settings-gameplay" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6" data-testid="section-gameplay-settings">
           <div className="flex items-start gap-4">
@@ -916,13 +968,13 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                   <p className="text-xs font-bold uppercase tracking-[0.25em] text-primary">Run</p>
-                  <h2 className="mt-1 text-xl font-black uppercase text-white">Gameplay</h2>
+                  <h2 className="mt-1 text-xl font-black uppercase text-white">{t('settings.gameplay')}</h2>
                 </div>
               </div>
               <div className="mt-3 border border-border/70 bg-background/50 p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>
-                    <h3 className="text-sm font-black uppercase tracking-wide text-white">Travel encounters</h3>
+                    <h3 className="text-sm font-black uppercase tracking-wide text-white">{t('settings.travelEncounters')}</h3>
                     <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
                       A short pop-up scrap can trigger when you enter DigiScope or head out on a run --
                       throw a card from your Battle Deck (or a bare-knuckle punch) for a small reward. Turn this
@@ -944,6 +996,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
                   </button>
                 </div>
               </div>
+              <NextMapSetting />
               <div><FightStyleSetting /></div>
               <BuildingEntrySetting />
             </div>
@@ -958,8 +1011,8 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
             <div className="min-w-0 flex-1">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.25em] text-emerald-200">Hideout</p>
-                  <h2 className="mt-1 text-xl font-black uppercase text-white">Hideout and intro</h2>
+                  <p className="text-xs font-bold uppercase tracking-[0.25em] text-emerald-200">{t('settings.hideout')}</p>
+                  <h2 className="mt-1 text-xl font-black uppercase text-white">{t('settings.hideoutAndIntro')}</h2>
                   <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
                     How the hideout looks and what runs in it, plus the title screen and intro you see before a run.
                   </p>
@@ -968,7 +1021,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
               <div className="mt-3 border border-border/70 bg-background/50 p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>
-                    <h3 className="text-sm font-black uppercase tracking-wide text-white">Hideout arrival scene</h3>
+                    <h3 className="text-sm font-black uppercase tracking-wide text-white">{t('settings.hideoutArrivalScene')}</h3>
                     <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
                       Once per session, land outside the hideout in the rain before stepping in -- the rain runs loud
                       out there and settles down once you go inside. Turn it off to skip straight to the menu every time.
@@ -992,7 +1045,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
               <div className="mt-3 border border-border/70 bg-background/50 p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>
-                    <h3 className="text-sm font-black uppercase tracking-wide text-white">Background gameplay on title screen</h3>
+                    <h3 className="text-sm font-black uppercase tracking-wide text-white">{t('settings.backgroundGameplayOnTitleScreen')}</h3>
                     <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
                       A bot-piloted run of the real game plays behind the title screen while you're deciding what to
                       do -- random character, random area, occasionally a little non-combat show. Turn it off for a
@@ -1017,7 +1070,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
               <div className="mt-3 border border-border/70 bg-background/50 p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>
-                    <h3 className="text-sm font-black uppercase tracking-wide text-white">Hideout weather</h3>
+                    <h3 className="text-sm font-black uppercase tracking-wide text-white">{t('settings.hideoutWeather')}</h3>
                     <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
                       Drifting clouds, room-specific weather (rain, fog, heat haze, embers), and the small
                       birds/drones/motes over each room's backdrop. Purely visual, silent CSS decoration --
@@ -1042,7 +1095,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
               <div className="mt-3 border border-border/70 bg-background/50 p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>
-                    <h3 className="text-sm font-black uppercase tracking-wide text-white">Collapse hideout sections</h3>
+                    <h3 className="text-sm font-black uppercase tracking-wide text-white">{t('settings.collapseHideoutSections')}</h3>
                     <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
                       Start the Hideout's generators, rumor board, and First Night/Contract boards minimized so
                       less scrolling stands between you and Head Out. You can still expand any section with a tap
@@ -1067,7 +1120,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
               <div className="mt-3 border border-border/70 bg-background/50 p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>
-                    <h3 className="text-sm font-black uppercase tracking-wide text-white">Hideout preview</h3>
+                    <h3 className="text-sm font-black uppercase tracking-wide text-white">{t('settings.hideoutPreview')}</h3>
                     <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
                       The animated character strip at the top of the Hideout screen. Turn it off for the classic
                       static layout -- no canvas animation, one less thing rendering while you browse menus.
@@ -1104,11 +1157,11 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
                       <button key={String(enabled)} type="button" onClick={() => setHideoutSpeechBubbles(enabled)} aria-pressed={meta.hideoutSpeechBubblesEnabled === enabled} className={`border px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-widest transition-colors ${meta.hideoutSpeechBubblesEnabled === enabled ? 'border-fuchsia-300/60 bg-fuchsia-400/15 text-fuchsia-100' : 'border-border bg-background text-muted-foreground hover:border-fuchsia-300/60 hover:text-white'}`} data-testid={`settings-hideout-chat-${enabled ? 'on' : 'off'}`}>{t(enabled ? ('settings.hideout.on' as never) : ('settings.hideout.off' as never))}</button>
                     ))}
                   </div>
-                  <h3 className="text-sm font-black uppercase tracking-wide text-white">Pets in the hideout</h3>
+                  <h3 className="text-sm font-black uppercase tracking-wide text-white">{t('settings.petsInTheHideout')}</h3>
                   <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
                     Your LokPets walk the strip with you, bounce to the music, nap and play. Tap one to pet it, tap the ground to call it over.
                   </p>
-                  <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Pets in the hideout">
+                  <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t('settings.petsInTheHideout')}>
                     {([['all', 'All'], ['companion', 'Partner only'], ['off', 'Off']] as const).map(([mode, label]) => (
                       <button
                         key={mode}
@@ -1122,11 +1175,11 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
                       </button>
                     ))}
                   </div>
-                  <h3 className="mt-4 text-sm font-black uppercase tracking-wide text-white">Hideout events</h3>
+                  <h3 className="mt-4 text-sm font-black uppercase tracking-wide text-white">{t('settings.hideoutEvents')}</h3>
                   <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
                     Small scenes now and then, with a one-line note in the corner. Never a pop-up.
                   </p>
-                  <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Hideout events">
+                  <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t('settings.hideoutEvents')}>
                     {([['on', 'Normal'], ['quiet', 'Rarely'], ['off', 'Off']] as const).map(([mode, label]) => (
                       <button
                         key={mode}
@@ -1203,32 +1256,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
               <div className="mt-3 border border-border/70 bg-background/50 p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>
-                    <h3 className="text-sm font-black uppercase tracking-wide text-white">Sticky Head Out button</h3>
-                    <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
-                      Keeps a Head Out button pinned to the bottom of the screen on phones, so it's reachable
-                      without scrolling. Turn it off to go back to the classic layout with only the button in
-                      the main grid.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setHideoutStickyHeadOut(!meta.hideoutStickyHeadOutEnabled)}
-                    aria-pressed={meta.hideoutStickyHeadOutEnabled}
-                    className={`shrink-0 border px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-widest transition-colors ${
-                      meta.hideoutStickyHeadOutEnabled
-                        ? 'border-fuchsia-300/60 bg-fuchsia-400/15 text-fuchsia-100'
-                        : 'border-border bg-background text-muted-foreground hover:border-fuchsia-300/60 hover:text-white'
-                    }`}
-                    data-testid="button-toggle-hideout-sticky-head-out"
-                  >
-                    {meta.hideoutStickyHeadOutEnabled ? 'On' : 'Off'}
-                  </button>
-                </div>
-              </div>
-              <div className="mt-3 border border-border/70 bg-background/50 p-4">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div>
-                    <h3 className="text-sm font-black uppercase tracking-wide text-white">Splash text</h3>
+                    <h3 className="text-sm font-black uppercase tracking-wide text-white">{t('settings.splashText')}</h3>
                     <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
                       The rotating one-liner next to the title on the opening screen -- a fresh one shows up each
                       time you load the game. Purely cosmetic; turn it off if you'd rather see a clean title screen.
@@ -1252,7 +1280,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
               <div className="mt-3 border border-border/70 bg-background/50 p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>
-                    <h3 className="text-sm font-black uppercase tracking-wide text-white">Alternate title layout</h3>
+                    <h3 className="text-sm font-black uppercase tracking-wide text-white">{t('settings.alternateTitleLayout')}</h3>
                     <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
                       Keeps the official Survivor616 name on one line. Leave this off for the original 616-over-Survivor lockup.
                     </p>
@@ -1275,7 +1303,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
               <div className="mt-3 border border-border/70 bg-background/50 p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>
-                    <h3 className="text-sm font-black uppercase tracking-wide text-white">Intro physics</h3>
+                    <h3 className="text-sm font-black uppercase tracking-wide text-white">{t('settings.introPhysics')}</h3>
                     <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
                       Touch, grow, pull, and throw the nonessential intro copy. Pieces bounce off the screen and each other before returning home.
                     </p>
@@ -1326,8 +1354,8 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
             <div className="min-w-0 flex-1">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.25em] text-emerald-200">Motion controls</p>
-                  <h2 className="mt-1 text-xl font-black uppercase text-white">Steer by tilt</h2>
+                  <p className="text-xs font-bold uppercase tracking-[0.25em] text-emerald-200">{t('settings.motionControls')}</p>
+                  <h2 className="mt-1 text-xl font-black uppercase text-white">{t('settings.steerByTilt')}</h2>
                   <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
                     {tiltAvailable
                       ? 'Tilt your device to move. The on-screen stick still overrides tilt whenever you touch it, so you can take back manual control at any time.'
@@ -1393,7 +1421,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
               </div>
               <p className="mt-4 flex items-center gap-2 border border-border/70 bg-background/50 p-3 text-xs text-muted-foreground">
                 <Smartphone className="h-4 w-4 text-emerald-200" />
-                <span>However you are holding the device when a run starts becomes the neutral position.</span>
+                <span>{t('settings.howeverYouAreHoldingThe')}</span>
               </p>
 
               {/* Tilt cannot be verified from a desk, so the numbers go on
@@ -1415,8 +1443,8 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
             <div className="min-w-0 flex-1">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.25em] text-cyan-200">Navigation display</p>
-                  <h2 className="mt-1 text-xl font-black uppercase text-white">Endless minimap</h2>
+                  <p className="text-xs font-bold uppercase tracking-[0.25em] text-cyan-200">{t('settings.navigationDisplay')}</p>
+                  <h2 className="mt-1 text-xl font-black uppercase text-white">{t('settings.endlessMinimap')}</h2>
                   <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
                     Show or hide the map, and choose a compact view or the expanded city detail view. You can drag it
                     anywhere during a run.
@@ -1478,8 +1506,8 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
             <div className="min-w-0 flex-1">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.25em] text-primary">Physics interaction</p>
-                  <h2 className="mt-1 text-xl font-black uppercase text-white">Clickable prop launches</h2>
+                  <p className="text-xs font-bold uppercase tracking-[0.25em] text-primary">{t('settings.physicsInteraction')}</p>
+                  <h2 className="mt-1 text-xl font-black uppercase text-white">{t('settings.clickablePropLaunches')}</h2>
                   <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
                     Tap or click a movable object to prime it. Your next hit launches it at 4× its normal impact velocity,
                     in the opposite direction from its last hit, and lets it plow through enemies.
@@ -1502,7 +1530,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
               <div className="mt-5 grid gap-2 text-xs text-muted-foreground sm:grid-cols-2">
                 <div className="flex items-center gap-2 border border-border/70 bg-background/50 p-3">
                   <Settings2 className="h-4 w-4 text-primary" />
-                  <span>Click once, then hit the object to arm the launch.</span>
+                  <span>{t('settings.clickOnceThenHitThe')}</span>
                 </div>
                 <div className="flex items-center gap-2 border border-border/70 bg-background/50 p-3">
                   <Smartphone className="h-4 w-4 text-primary" />
@@ -1521,8 +1549,8 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
               </div>
               <div className="min-w-0 flex-1 space-y-4">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.25em] text-fuchsia-300">Quartermaster cheats</p>
-                  <h2 className="mt-1 text-xl font-black uppercase text-white">Chaos toggles</h2>
+                  <p className="text-xs font-bold uppercase tracking-[0.25em] text-fuchsia-300">{t('settings.quartermasterCheats')}</p>
+                  <h2 className="mt-1 text-xl font-black uppercase text-white">{t('settings.chaosToggles')}</h2>
                   <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
                     Unlocked in the Field ops shop. Purely cosmetic, purely for chaos — flip any of these back off any time.
                   </p>
@@ -1530,8 +1558,8 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
                 {vendorPurchaseCount(meta, 'invert-world') > 0 ? (
                   <div className="flex flex-col gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <p className="text-sm font-bold uppercase tracking-wide text-white">Flip the Script</p>
-                      <p className="mt-1 text-xs text-muted-foreground">Rotate the whole run 180°.</p>
+                      <p className="text-sm font-bold uppercase tracking-wide text-white">{t('settings.flipTheScript')}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{t('settings.rotateTheWholeRun180')}</p>
                     </div>
                     <button
                       type="button"
@@ -1551,8 +1579,8 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
                 {vendorPurchaseCount(meta, 'invert-palette') > 0 ? (
                   <div className="flex flex-col gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <p className="text-sm font-bold uppercase tracking-wide text-white">Negative Exposure</p>
-                      <p className="mt-1 text-xs text-muted-foreground">Invert every color on screen.</p>
+                      <p className="text-sm font-bold uppercase tracking-wide text-white">{t('settings.negativeExposure')}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{t('settings.invertEveryColorOnScreen')}</p>
                     </div>
                     <button
                       type="button"
@@ -1572,8 +1600,8 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
                 {vendorPurchaseCount(meta, 'mirror-mode') > 0 ? (
                   <div className="flex flex-col gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <p className="text-sm font-bold uppercase tracking-wide text-white">Wrong Side of the Street</p>
-                      <p className="mt-1 text-xs text-muted-foreground">Mirror the whole run left-to-right.</p>
+                      <p className="text-sm font-bold uppercase tracking-wide text-white">{t('settings.wrongSideOfTheStreet')}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{t('settings.mirrorTheWholeRunLefttoright')}</p>
                     </div>
                     <button
                       type="button"
@@ -1603,7 +1631,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
             <div className="min-w-0 flex-1">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.25em] text-amber-200">Street ambiance</p>
+                  <p className="text-xs font-bold uppercase tracking-[0.25em] text-amber-200">{t('settings.streetAmbiance')}</p>
                   <h2 className="mt-1 text-xl font-black uppercase text-white">Birds &amp; fireflies in bad weather</h2>
                   <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
                     By default, birds and the road fireflies duck out of sight during rain and fog. Turn this off to
@@ -1636,8 +1664,8 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
             <div className="min-w-0 flex-1">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.25em] text-emerald-200">Hub panel layout</p>
-                  <h2 className="mt-1 text-xl font-black uppercase text-white">Card grid or legacy list</h2>
+                  <p className="text-xs font-bold uppercase tracking-[0.25em] text-emerald-200">{t('settings.hubPanelLayout')}</p>
+                  <h2 className="mt-1 text-xl font-black uppercase text-white">{t('settings.cardGridOrLegacyList')}</h2>
                   <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
                     The Relic Workshop, Archive, and Bestiary show multi-column card grids by default so you can see
                     most of what's there without scrolling. Switch back to the original single-column list any time.
@@ -1716,7 +1744,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
             <div className="min-w-0 flex-1">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.25em] text-primary">Quartermaster & Roster</p>
-                <h2 className="mt-1 text-xl font-black uppercase text-white">Detail panel layout</h2>
+                <h2 className="mt-1 text-xl font-black uppercase text-white">{t('settings.detailPanelLayout')}</h2>
                 <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
                   Choose whether the buy/stats panel sits in a fixed rail beside the grid, or slides open under
                   whichever item or character you select.
@@ -1762,7 +1790,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
               <Palette className="h-5 w-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold uppercase tracking-[0.25em] text-primary">Hideout customization</p>
+              <p className="text-xs font-bold uppercase tracking-[0.25em] text-primary">{t('settings.hideoutCustomization')}</p>
               <h2 className="mt-1 text-xl font-black uppercase text-white">Theme &amp; palette</h2>
               <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
@@ -1783,7 +1811,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
               <div className="mt-4 border border-primary/30 bg-primary/5 p-3" data-testid="section-core-master-theme-cycle">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-primary">Core Master · theme cycle</p>
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-primary">{t('settings.coreMasterThemeCycle')}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {meta.themeCycleMastered
                         ? 'Choose whether Roll the Look rotates the five starter looks or every theme you have unlocked.'
@@ -1816,16 +1844,33 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
                   aria-pressed={meta.worldPaletteBlendEnabled}
                   className={`border px-3 py-3 text-left transition-colors ${meta.worldPaletteBlendEnabled ? 'border-primary bg-primary/10 text-white' : 'border-border bg-background text-muted-foreground'}`}
                 >
-                  <span className="block font-mono text-[10px] font-bold uppercase tracking-widest">World + personal skin</span>
+                  <span className="block font-mono text-[10px] font-bold uppercase tracking-widest">{t('settings.worldPersonalSkin')}</span>
                   <span className="mt-1 block text-xs">{meta.worldPaletteBlendEnabled ? 'Blended together' : 'Personal skin only'}</span>
                 </button>
+                <div className="border border-border bg-background px-3 py-3" data-testid="season-mode-setting">
+                  <span className="block font-mono text-[10px] font-bold uppercase tracking-widest" id="season-mode-label">Season overlay</span>
+                  <div className="mt-2 flex flex-wrap gap-1" role="group" aria-labelledby="season-mode-label">
+                    {SEASON_MODES.map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => setSeasonMode(mode)}
+                        aria-pressed={meta.seasonMode === mode}
+                        className={`border px-2 py-1 font-mono text-[10px] uppercase tracking-widest transition-colors ${meta.seasonMode === mode ? 'border-primary bg-primary/10 text-white' : 'border-border text-muted-foreground hover:text-white'}`}
+                      >
+                        {SEASON_MODE_LABEL[mode]}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="mt-2 block text-xs text-muted-foreground">Tints themes you own with a winter or autumn look. Cosmetic only.</span>
+                </div>
                 <button
                   type="button"
                   onClick={() => setPaletteAnimations(!meta.paletteAnimationsEnabled)}
                   aria-pressed={meta.paletteAnimationsEnabled}
                   className={`border px-3 py-3 text-left transition-colors ${meta.paletteAnimationsEnabled ? 'border-primary bg-primary/10 text-white' : 'border-border bg-background text-muted-foreground'}`}
                 >
-                  <span className="block font-mono text-[10px] font-bold uppercase tracking-widest">Animated palette motion</span>
+                  <span className="block font-mono text-[10px] font-bold uppercase tracking-widest">{t('settings.animatedPaletteMotion')}</span>
                   <span className="mt-1 block text-xs">{meta.paletteAnimationsEnabled ? 'Effects moving' : 'Colors remain, motion off'}</span>
                 </button>
                 <button
@@ -1835,7 +1880,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
                   className={`border px-3 py-3 text-left transition-colors ${meta.worldColorFullRecolorEnabled ? 'border-primary bg-primary/10 text-white' : 'border-border bg-background text-muted-foreground'}`}
                   data-testid="button-toggle-world-color-full-recolor"
                 >
-                  <span className="block font-mono text-[10px] font-bold uppercase tracking-widest">Full world recolor</span>
+                  <span className="block font-mono text-[10px] font-bold uppercase tracking-widest">{t('settings.fullWorldRecolor')}</span>
                   <span className="mt-1 block text-xs">{meta.worldColorFullRecolorEnabled ? 'Enemies + environment recolored too' : 'Your fighter only (original look)'}</span>
                 </button>
               </div>
@@ -1952,7 +1997,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
               >
                 Save data
               </p>
-              <h2 className="mt-1 text-xl font-black uppercase text-white">Back up or transfer your progress</h2>
+              <h2 className="mt-1 text-xl font-black uppercase text-white">{t('settings.backUpOrTransferYour')}</h2>
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
                 Export progress and forged operators to move them to another browser or device. Music files,
                 playlists, Studio projects, and device display preferences are stored separately and are not in this file.
@@ -1988,8 +2033,8 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
               <div className="min-w-0 flex-1">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.25em] text-primary">Developer access unlocked</p>
-                    <h2 className="mt-1 text-xl font-black uppercase text-white">Catalog registry</h2>
+                    <p className="text-xs font-bold uppercase tracking-[0.25em] text-primary">{t('settings.developerAccessUnlocked')}</p>
+                    <h2 className="mt-1 text-xl font-black uppercase text-white">{t('settings.catalogRegistry')}</h2>
                     <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
                       Temporarily expose every registered character, area, room, theme, palette, aura, and the Operator Forge with five design slots. Turning
                       this off restores your real progression and never grants permanent ownership. Reload after switching Dev Mode to update forged operators on the roster.
@@ -2005,9 +2050,10 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
                     Dev Mode: {meta.devModeAllUnlocks ? 'On' : 'Off'}
                   </button>
                 </div>
+                <div className="mt-4" data-testid="settings-cheat-bar"><CheatBar /></div>
                 <div className="mt-4 border-t border-primary/20 pt-3" data-testid="dev-run-tool-registry">
-                  <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-primary">Registered run diagnostics</p>
-                  <p className="mt-1 text-xs text-muted-foreground">Enable Dev Mode, start a run, then open Intel to use these without changing progression.</p>
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-primary">{t('settings.registeredRunDiagnostics')}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{t('settings.enableDevModeStartA')}</p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {DEV_RUN_TOOL_REGISTRY.map((tool) => (
                       <span key={tool.id} className="border border-primary/25 bg-background/70 px-2 py-1 font-mono text-[9px] uppercase text-white/65" title={tool.description}>{tool.label}</span>
@@ -2023,15 +2069,15 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
               type="button"
               onClick={handleDevAccessTap}
               className="flex w-full items-center gap-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              aria-label="Tap four times to unlock developer mode"
+              aria-label={t('settings.tapFourTimesToUnlock')}
               data-testid="button-unlock-dev-mode"
             >
               <span className="grid h-11 w-11 shrink-0 place-items-center border border-border bg-background text-muted-foreground">
                 <FlaskConical className="h-5 w-5" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-xs font-bold uppercase tracking-[0.25em] text-muted-foreground">Build channel</span>
-                <span className="mt-1 block text-lg font-black uppercase text-white">Developer Mode</span>
+                <span className="block text-xs font-bold uppercase tracking-[0.25em] text-muted-foreground">{t('settings.buildChannel')}</span>
+                <span className="mt-1 block text-lg font-black uppercase text-white">{t('settings.developerMode')}</span>
                 <span className="mt-1 block text-xs text-muted-foreground" aria-live="polite">
                   {devTapCount === 0
                     ? 'Tap four times to reveal testing controls.'
@@ -2045,5 +2091,72 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets }: SettingsPanelPr
       </div>
     } />
     </ScreenLayout>
+  );
+}
+
+/** Device-local toggle for in-run world sound (map ambience, footsteps, enemy voices). */
+function WorldSoundSetting() {
+  const t = useT();
+  const [on, setOn] = useState(getWorldSoundEnabled);
+  const toggle = () => {
+    const next = !on;
+    setWorldSoundEnabled(next);
+    setOn(next);
+    window.dispatchEvent(new Event('survivor616:world-sound'));
+  };
+  return (
+    <div className="mt-3 border border-border/70 bg-background/50 p-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h3 className="text-sm font-black uppercase tracking-wide text-white">{t('settings.worldSound.title')}</h3>
+          <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">{t('settings.worldSound.description')}</p>
+        </div>
+        <button
+          type="button"
+          onClick={toggle}
+          aria-pressed={on}
+          className={`shrink-0 border px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-widest transition-colors ${
+            on
+              ? 'border-fuchsia-300/60 bg-fuchsia-400/15 text-fuchsia-100'
+              : 'border-border bg-background text-muted-foreground hover:border-fuchsia-300/60 hover:text-white'
+          }`}
+          data-testid="button-toggle-world-sound"
+        >
+          {on ? t('settings.worldSound.on') : t('settings.worldSound.off')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Device-local: whether the run summary offers the next map beside Run it back. */
+function NextMapSetting() {
+  const t = useT();
+  const [on, setOn] = useState(getOfferNextMap);
+  return (
+    <div className="mt-3 border border-border/70 bg-background/50 p-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h3 className="text-sm font-black uppercase tracking-wide text-white">{t('settings.nextMap.title')}</h3>
+          <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">{t('settings.nextMap.description')}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setOfferNextMap(!on);
+            setOn(!on);
+          }}
+          aria-pressed={on}
+          className={`shrink-0 border px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-widest transition-colors ${
+            on
+              ? 'border-fuchsia-300/60 bg-fuchsia-400/15 text-fuchsia-100'
+              : 'border-border bg-background text-muted-foreground hover:border-fuchsia-300/60 hover:text-white'
+          }`}
+          data-testid="button-toggle-next-map"
+        >
+          {on ? t('settings.nextMap.on') : t('settings.nextMap.off')}
+        </button>
+      </div>
+    </div>
   );
 }

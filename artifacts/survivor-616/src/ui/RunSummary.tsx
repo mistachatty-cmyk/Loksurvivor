@@ -3,6 +3,8 @@
  * props stable.
  */
 import { getArea } from '@/game/data/areas';
+import { GameIcon } from './GameIcon';
+import { LokJarNudge } from './LokJarNudge';
 import { getCharacter } from '@/game/data/characters';
 import { ENEMIES_BY_ID } from '@/game/data/enemies';
 import { ENEMY_QUIRKS_BY_ID } from '@/game/data/enemyQuirks';
@@ -18,11 +20,19 @@ import { RigPortrait } from './RigPortrait';
 import { WeaponIcon } from './WeaponIcon';
 import { AccountNudge } from './AccountNudge';
 import { AnimatedNumber } from './AnimatedNumber';
-import { ShareRecapButton } from './ShareRecapButton';
+import { playCollectBurst } from './collectBurst';
+import { runShareText } from '@/lib/sharePlatforms';
+import { encodeChallenge } from '@/lib/challengeCode';
+import { AREAS_BY_ID } from '@/game/data/areas';
+import { useT } from '@/lib/i18n';
+import { CARD_SHOP_PACKS_BY_ID } from '@/game/data/passiveCards';
+import type { CardPackId } from '@/game/types';
+import { formatClock } from '@lok/recap';
 import { PetGrowthRecap } from './PetGrowthRecap';
 import type { GameRunSummaryLike } from '@lok/recap';
 import { loadMediaAssets } from '@/game/audio/localMediaStore';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Share2 } from 'lucide-react';
 import { useAuth } from '@/state/authStore';
 import { motion } from 'framer-motion';
 import { Skull, Coins, Zap, Trophy, Heart, Unlock, MapPin, TrendingDown, Package, CheckCircle, BatteryLow, BookOpen, Sparkles, Bell, Magnet, SprayCan, Utensils, Radio, KeyRound, Flame, Music } from 'lucide-react';
@@ -32,14 +42,19 @@ import { resolveCharacterCosmeticPalette } from '@/game/data/characterSkins';
 import { DEFAULT_PALETTE_ID, getActivePalette } from '@/game/data/themedPalettes';
 import { prefersReducedMotion as prefersReducedMotionNow } from '@/anim/motion';
 
+const ShareSheet = lazy(() => import('./ShareSheet'));
 const RunRecapPlayer = lazy(() => import('@lok/recap/player').then((module) => ({ default: module.RunRecapPlayer })));
 
 export interface RunSummaryProps {
   result: RunResult;
   onReturnToHub: () => void;
   onRetry: () => void;
+  /** The map that naturally comes next, when the player can play it and the offer is switched on. */
+  nextMap?: { name: string; onPlay: () => void };
   onOpenArchive?: (variantId: string) => void;
   onOpenAccount?: () => void;
+  /** Opens the Lok Shop (where the Boost Jar is collected). */
+  onOpenLokShop?: () => void;
   areaOverride?: AreaDef;
 }
 
@@ -69,7 +84,7 @@ const RUN_HIGHLIGHT_ICONS: Record<RunHighlightKind, typeof Zap> = {
   'run-ended': BatteryLow,
 };
 
-export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOpenAccount, areaOverride }: RunSummaryProps) {
+export function RunSummary({ result, onReturnToHub, onRetry, nextMap, onOpenArchive, onOpenAccount, onOpenLokShop, areaOverride }: RunSummaryProps) {
   const { meta } = useMeta();
   // meta.totalLevelUps already includes this run's contribution (completeRun
   // folds it in before RunSummary mounts) -- subtract it back out to find the
@@ -89,6 +104,11 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
   const characterRankAfter = characterRankTitle(characterLevelAfter);
   const { session, user } = useAuth();
   const [showAfterAction, setShowAfterAction] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [codeCopied, setCodeCopied] = useState(false);
+  // Only built-in maps can be shared: a custom map or mission lives on this device.
+  const challengeCode = result.seed !== undefined && !result.missionId && AREAS_BY_ID[result.areaId] ? encodeChallenge(result.areaId, result.seed) : null;
+  const t = useT();
   const [clipUrlsByAssetId, setClipUrlsByAssetId] = useState<Record<string, string>>({});
 
   // Resolve captured-clip ids to local blob URLs for the after-action report's
@@ -122,6 +142,34 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
     };
   }, [result.highlights]);
   const prefersReducedMotion = prefersReducedMotionNow();
+  // Paid daily contract rewards fly into the run's cred total, bumping it as each piece lands.
+  const contractSectionRef = useRef<HTMLElement>(null);
+  const credStatRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const paid = result.completedDailyContracts ?? [];
+    const amount = paid.reduce((sum, contract) => sum + contract.rewardCred, 0);
+    if (amount <= 0) return undefined;
+    let cancel = () => {};
+    const timer = window.setTimeout(() => {
+      cancel = playCollectBurst({
+        from: contractSectionRef.current,
+        to: credStatRef.current,
+        amount,
+        reducedMotion: prefersReducedMotionNow(),
+        onLand: () => {
+          const el = credStatRef.current;
+          if (!el) return;
+          el.classList.remove('lok-collect-bump');
+          void el.offsetWidth;
+          el.classList.add('lok-collect-bump');
+        },
+      });
+    }, 600);
+    return () => {
+      window.clearTimeout(timer);
+      cancel();
+    };
+  }, [result.completedDailyContracts]);
   const area = areaOverride ?? getArea(result.areaId);
   const character = getCharacter(result.characterId);
   const characterPalette = resolveCharacterCosmeticPalette(
@@ -185,6 +233,7 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
       className={positive ? 'border-t-8 border-primary' : 'border-t-8 border-destructive'}
     >
       <div className="max-w-4xl mx-auto w-full space-y-8 mt-4">
+        <LokJarNudge onOpenShop={onOpenLokShop} />
 
         {fieldCreature ? (
           <section className="border border-violet-300/35 bg-violet-950/15 p-5" data-testid="section-field-creature-discovery">
@@ -205,7 +254,7 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
               ))}
               {fieldCreature.quirks.slice(0, 2).map((quirk) => <span key={quirk} className="border border-white/10 px-2 py-1 font-mono text-[9px] uppercase tracking-wider text-white/60">{quirk.replace(/-/g, ' ')}</span>)}
             </div>
-            <p className="mt-3 font-mono text-[9px] uppercase tracking-wider text-violet-200/70">Catalogued in the Bestiary · traits are flavor and do not change battle stats</p>
+            <p className="mt-3 font-mono text-[9px] uppercase tracking-wider text-violet-200/70">{t('runSummary.cataloguedInTheBestiaryTraits')}</p>
           </section>
         ) : null}
 
@@ -241,12 +290,12 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
         ) : null}
 
         {result.completedDailyContracts && result.completedDailyContracts.length > 0 ? (
-          <section className="border border-cyan-200/40 bg-cyan-950/15 p-5" data-testid="section-daily-contract-rewards">
+          <section ref={contractSectionRef} className="border border-cyan-200/40 bg-cyan-950/15 p-5" data-testid="section-daily-contract-rewards">
             <div className="flex items-center gap-3">
               <Radio className="h-5 w-5 text-cyan-200" />
               <div>
-                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-cyan-200">Broadcast Board</p>
-                <h2 className="mt-1 text-xl font-black uppercase text-white">Call answered</h2>
+                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-cyan-200">{t('runSummary.broadcastBoard')}</p>
+                <h2 className="mt-1 text-xl font-black uppercase text-white">{t('runSummary.callAnswered')}</h2>
               </div>
             </div>
             <div className="mt-4 space-y-2">
@@ -288,13 +337,13 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
               <div className="mt-4 grid gap-2 border-t border-cyan-200/15 pt-3 sm:grid-cols-2">
                 {ally ? (
                   <div className="border-l-2 border-primary/60 pl-3">
-                    <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-primary">Rescue handoff</p>
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-primary">{t('runSummary.rescueHandoff')}</p>
                     <p className="mt-1 text-xs text-white/75">{ally.name} is now part of the shared case.</p>
                   </div>
                 ) : null}
                 {discovery ? (
                   <div className="border-l-2 border-cyan-200/50 pl-3">
-                    <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-cyan-200">Discovery pinned</p>
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-cyan-200">{t('runSummary.discoveryPinned')}</p>
                     <p className="mt-1 text-xs text-white/75">{discovery.name} links this block to the city thread.</p>
                   </div>
                 ) : null}
@@ -326,7 +375,7 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
                   +{result.districtIncursion.rewardCred} cred{result.districtIncursion.rewardTokens > 0 ? ` · +${result.districtIncursion.rewardTokens} token${result.districtIncursion.rewardTokens === 1 ? '' : 's'}` : ''}
                 </span>
               ) : (
-                <span>The encounter reward was not claimed.</span>
+                <span>{t('runSummary.theEncounterRewardWasNot')}</span>
               )}
             </div>
           </section>
@@ -336,7 +385,7 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
           <section className="border border-primary/35 bg-primary/5 p-5" data-testid="section-character-episode">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-primary">Character episode</p>
+                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-primary">{t('runSummary.characterEpisode')}</p>
                 <h2 className="mt-1 text-xl font-black uppercase text-white">{result.episode.title}</h2>
               </div>
               <span className={`font-mono text-[10px] font-bold uppercase tracking-widest ${result.episode.completed ? 'text-primary' : 'text-amber-200'}`}>
@@ -358,7 +407,7 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
 
         {result.newlyDiscoveredRelicIds && result.newlyDiscoveredRelicIds.length > 0 ? (
           <section className="border border-orange-300/40 bg-orange-300/5 p-5" data-testid="section-relic-discovery">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-orange-200">City relic recovered</p>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-orange-200">{t('runSummary.cityRelicRecovered')}</p>
             {result.newlyDiscoveredRelicIds.map((relicId) => {
               const relic = CITY_RELICS_BY_ID[relicId];
               if (!relic) return null;
@@ -377,16 +426,16 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
 
         {result.relicRecipe ? (
           <section className="border border-orange-300/35 bg-orange-300/5 p-5" data-testid="section-relic-evolution">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-orange-200">Relic recipe applied</p>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-orange-200">{t('runSummary.relicRecipeApplied')}</p>
             <h2 className="mt-1 text-xl font-black uppercase text-white">{result.relicRecipe.name}</h2>
             <p className="mt-2 text-sm uppercase tracking-wider text-orange-100">{result.relicRecipe.identity}</p>
-            <p className="mt-3 text-sm leading-relaxed text-white/80">This run earned the treatment through a level-up card. The recipe remains known for future runs.</p>
+            <p className="mt-3 text-sm leading-relaxed text-white/80">{t('runSummary.thisRunEarnedTheTreatment')}</p>
           </section>
         ) : null}
 
         {result.evolution && !result.episode ? (
           <section className="border border-cyan-300/30 bg-cyan-950/10 p-5" data-testid="section-signature-evolution">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-cyan-200">Signature evolution</p>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-cyan-200">{t('runSummary.signatureEvolution')}</p>
             <h2 className="mt-1 text-xl font-black uppercase text-white">{result.evolution.name}</h2>
             <p className="mt-2 text-sm text-white/80">{result.evolution.identity}</p>
           </section>
@@ -399,7 +448,7 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
               <RigPortrait rig={character.rig} palette={characterPalette} anim="idle" size={64} />
             </div>
             <div>
-              <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1">Operative</p>
+              <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1">{t('runSummary.operative')}</p>
               <p className="text-2xl font-black text-white">{character.name}</p>
             </div>
           </div>
@@ -410,45 +459,45 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
             {result.endless ? (
               <>
                 <div>
-                  <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1 flex items-center gap-1.5"><MapPin className="w-3 h-3 text-primary" /> Blocks walked</p>
+                  <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1 flex items-center gap-1.5"><MapPin className="w-3 h-3 text-primary" /> {t('runSummary.blocksWalked')}</p>
                   <p className="text-2xl font-mono font-bold text-white">
                     <AnimatedNumber value={result.endless.blocksWalked} disabled={prefersReducedMotion} />
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1 flex items-center gap-1.5"><TrendingDown className="w-3 h-3 text-primary" /> Depth</p>
+                  <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1 flex items-center gap-1.5"><TrendingDown className="w-3 h-3 text-primary" /> {t('runSummary.depth')}</p>
                   <p className="text-2xl font-mono font-bold text-white">
                     <AnimatedNumber value={result.endless.dungeonDepth} disabled={prefersReducedMotion} />
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1 flex items-center gap-1.5"><Sparkles className="w-3 h-3 text-primary" /> Edge reached</p>
+                  <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1 flex items-center gap-1.5"><Sparkles className="w-3 h-3 text-primary" /> {t('runSummary.edgeReached')}</p>
                   <p className="text-sm font-mono font-bold text-white">{result.endless.currentBandId.replaceAll('-', ' ')}</p>
                 </div>
               </>
             ) : (
               <div>
-                <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1 flex items-center gap-1.5"><Trophy className="w-3 h-3 text-primary" /> Time</p>
+                <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1 flex items-center gap-1.5"><Trophy className="w-3 h-3 text-primary" /> {t('runSummary.time')}</p>
                 <p className="text-2xl font-mono font-bold text-white">
                   <AnimatedNumber value={Math.floor(result.survivedSec)} suffix="s" disabled={prefersReducedMotion} />
                 </p>
               </div>
             )}
             <div>
-              <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1 flex items-center gap-1.5"><Skull className="w-3 h-3 text-primary" /> Defeated</p>
+              <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1 flex items-center gap-1.5"><Skull className="w-3 h-3 text-primary" /> {t('runSummary.defeated')}</p>
               <p className="text-2xl font-mono font-bold text-white" data-testid="text-run-kills">
                 <AnimatedNumber value={result.kills} disabled={prefersReducedMotion} />
               </p>
             </div>
             <div>
-              <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1 flex items-center gap-1.5"><Zap className="w-3 h-3 text-primary" /> Level</p>
+              <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1 flex items-center gap-1.5"><Zap className="w-3 h-3 text-primary" /> {t('runSummary.level')}</p>
               <p className="text-2xl font-mono font-bold text-white">
                 <AnimatedNumber value={result.level} disabled={prefersReducedMotion} />
               </p>
             </div>
             <div>
-              <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1 flex items-center gap-1.5"><Coins className="w-3 h-3 text-primary" /> Cred</p>
-              <p className="text-2xl font-mono font-bold text-white" data-testid="text-run-cred">
+              <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1 flex items-center gap-1.5"><Coins className="w-3 h-3 text-primary" /> {t('runSummary.cred')}</p>
+              <p ref={credStatRef} className="text-2xl font-mono font-bold text-white" data-testid="text-run-cred">
                 <AnimatedNumber value={result.cred} durationMs={1400} disabled={prefersReducedMotion} />
               </p>
             </div>
@@ -463,7 +512,7 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
             className="border border-cyan-300/30 bg-gradient-to-br from-cyan-950/30 to-transparent p-5 text-center"
             data-testid="section-level-up-reveal"
           >
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-cyan-300">Level Up</p>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-cyan-300">{t('runSummary.levelUp')}</p>
             <p className="mt-1 text-4xl font-black" style={{ color: '#5EEAD4', textShadow: '0 0 32px rgba(94,234,212,0.45)' }}>
               Lv <AnimatedNumber value={result.level} disabled={prefersReducedMotion} />
             </p>
@@ -499,7 +548,7 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
         )}
         {result.highlights && result.highlights.length > 0 ? (
           <section className="border border-primary/25 bg-primary/5 p-5" data-testid="section-run-highlights">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-primary">Highlights</p>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-primary">{t('runSummary.highlights')}</p>
             <ol className="mt-3 space-y-2">
               {result.highlights.map((highlight, index) => {
                 const Icon = RUN_HIGHLIGHT_ICONS[highlight.kind] ?? Sparkles;
@@ -517,8 +566,8 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
         <section className="border border-cyan-200/30 bg-cyan-950/10 p-5" data-testid="section-after-action-report">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-cyan-200">Live after-action report</p>
-              <p className="mt-1 text-sm text-white/75">Replay the run’s outcome, stats, and recorded match highlights as the built Remotion sequence.</p>
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-cyan-200">{t('runSummary.liveAfteractionReport')}</p>
+              <p className="mt-1 text-sm text-white/75">{t('runSummary.replayTheRunsOutcomeStats')}</p>
             </div>
             <button
               type="button"
@@ -531,14 +580,14 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
             </button>
           </div>
           {showAfterAction ? (
-            <Suspense fallback={<div className="mt-4 aspect-video animate-pulse bg-black/40" aria-label="Loading after-action report" />}>
+            <Suspense fallback={<div className="mt-4 aspect-video animate-pulse bg-black/40" aria-label={t('runSummary.loadingAfteractionReport')} />}>
               <RunRecapPlayer summary={recapSummary} autoPlay={!prefersReducedMotion} className="mt-4 overflow-hidden border border-cyan-100/20" />
             </Suspense>
           ) : null}
         </section>
         {result.endless && (result.endless.discoveredBandIds.length > 1 || result.endless.discoveredRouteEventIds.length > 0) ? (
           <section className="border border-violet-300/25 bg-violet-300/5 p-5" data-testid="section-endless-discoveries">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-violet-200">Outer-city knowledge recovered</p>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-violet-200">{t('runSummary.outercityKnowledgeRecovered')}</p>
             <p className="mt-2 text-sm leading-relaxed text-white/80">
               {result.endless.discoveredBandIds.length} distance bands mapped · {result.endless.discoveredRouteEventIds.length} route beacon{result.endless.discoveredRouteEventIds.length === 1 ? '' : 's'} secured.
             </p>
@@ -554,7 +603,7 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#fbbf24]">Crew rumor · {result.crewRumor.triggered ? 'triggered' : 'consumed without firing'}</p>
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-white/45">One-run twist spent</span>
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-white/45">{t('runSummary.onerunTwistSpent')}</span>
                 </div>
                 <h2 className="mt-1 text-xl font-black uppercase text-white">{result.crewRumor.rumorName}</h2>
                 <p className="mt-1 font-mono text-[10px] uppercase tracking-widest text-white/55">
@@ -568,8 +617,8 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
             <div className="flex items-center gap-3">
               <Radio className="h-6 w-6 shrink-0 text-muted-foreground" />
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.25em] text-muted-foreground">No crew rumor this run</p>
-                <p className="mt-1 text-sm text-muted-foreground">No one had a rumor ready for this expedition. Rescue more crew and return to the hideout to hear what comes next.</p>
+                <p className="text-xs font-bold uppercase tracking-[0.25em] text-muted-foreground">{t('runSummary.noCrewRumorThisRun')}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{t('runSummary.noOneHadARumor')}</p>
               </div>
             </div>
           )}
@@ -588,7 +637,7 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
           <div className="border border-red-500/50 bg-red-950/30 p-5" data-testid="section-pothole-death">
             <div className="flex items-center gap-2 text-red-300">
               <TrendingDown className="h-4 w-4" />
-              <span className="text-xs font-bold uppercase tracking-widest">Cause of loss — lethal pothole</span>
+              <span className="text-xs font-bold uppercase tracking-widest">{t('runSummary.causeOfLossLethalPothole')}</span>
             </div>
             <p className="mt-2 text-sm text-red-100/80">
               The ground opened beneath the operative. Potholes only become lethal after a visible opening telegraph.
@@ -600,8 +649,8 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
           <div className="border border-red-500/30 bg-red-500/5 p-4" data-testid="section-challenge-rewards">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-red-300">Contract payout</p>
-                <p className="mt-1 text-sm text-white/70">You took the harder route and brought home the difference.</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-red-300">{t('runSummary.contractPayout')}</p>
+                <p className="mt-1 text-sm text-white/70">{t('runSummary.youTookTheHarderRoute')}</p>
               </div>
               <p className="font-mono text-sm font-bold text-red-200">
                 {result.challenges.map((challenge) => challenge.name).join(' + ')}
@@ -619,7 +668,7 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
 
         <div className="grid gap-4 md:grid-cols-2" data-testid="section-loadout">
           <div className="border border-border bg-card p-5">
-            <p className="mb-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">Final weapons</p>
+            <p className="mb-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">{t('runSummary.finalWeapons')}</p>
             <div className="flex flex-wrap gap-2">
               {result.loadout.weapons.map((weapon) => (
                 <span key={weapon.id} className="flex items-center gap-2 border border-primary/40 bg-primary/5 px-2 py-1.5 text-sm font-bold uppercase text-white">
@@ -630,13 +679,13 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
             </div>
           </div>
           <div className="border border-border bg-card p-5">
-            <p className="mb-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">Passives</p>
+            <p className="mb-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">{t('runSummary.passives')}</p>
             <div className="flex flex-wrap gap-2">
               {result.loadout.passives.length > 0 ? result.loadout.passives.map((passive) => (
                 <span key={passive.id} className="border border-border bg-black px-3 py-1.5 text-sm font-bold uppercase text-white">
                   {passive.name} <span className="font-mono text-primary">x{passive.stacks}</span>
                 </span>
-              )) : <span className="font-mono text-sm text-muted-foreground">None equipped</span>}
+              )) : <span className="font-mono text-sm text-muted-foreground">{t('runSummary.noneEquipped')}</span>}
             </div>
           </div>
         </div>
@@ -645,7 +694,7 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
           <div className="border border-amber-500/30 bg-amber-500/5 p-5" data-testid="section-fatigue">
             <div className="flex items-center gap-2 text-amber-300">
               <BatteryLow className="h-4 w-4" />
-              <span className="text-xs font-bold uppercase tracking-widest">Post-run fatigue</span>
+              <span className="text-xs font-bold uppercase tracking-widest">{t('runSummary.postrunFatigue')}</span>
             </div>
             <div className="mt-2 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
               <p className="text-sm text-muted-foreground">
@@ -671,7 +720,7 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
               <div className="border border-border bg-card p-5" data-testid="text-rescued-ally">
                 <div className="flex items-center gap-2 mb-2 text-primary">
                   <Heart className="w-4 h-4" />
-                  <span className="text-xs font-bold uppercase tracking-widest">Crew Rescued</span>
+                  <span className="text-xs font-bold uppercase tracking-widest">{t('runSummary.crewRescued')}</span>
                 </div>
                 <p className="text-lg font-black text-white">{ally.name}</p>
                 <p className="text-sm text-muted-foreground mt-1">{ally.boostLabel}</p>
@@ -682,7 +731,7 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
               <div className="border border-border bg-card p-5" data-testid="text-discovery">
                 <div className="flex items-center gap-2 mb-2 text-primary">
                   <Unlock className="w-4 h-4" />
-                  <span className="text-xs font-bold uppercase tracking-widest">Secret Found</span>
+                  <span className="text-xs font-bold uppercase tracking-widest">{t('runSummary.secretFound')}</span>
                 </div>
                 <p className="text-lg font-black text-white">{discovery.name}</p>
                 <p className="text-sm text-muted-foreground mt-1">{discovery.blurb}</p>
@@ -693,7 +742,7 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
               <div className="border border-border bg-card p-5 sm:col-span-2" data-testid="text-new-characters">
                 <div className="flex items-center gap-2 mb-2 text-primary">
                   <Unlock className="w-4 h-4" />
-                  <span className="text-xs font-bold uppercase tracking-widest">Now Playable</span>
+                  <span className="text-xs font-bold uppercase tracking-widest">{t('runSummary.nowPlayable')}</span>
                 </div>
                 <div className="flex gap-2 flex-wrap">
                   {result.newlyUnlockedCharacterIds.map((id) => (
@@ -710,10 +759,10 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
         {/* Quirks this run */}
         {(result.quirkSurgeSurvived || (result.killsByQuirk && Object.keys(result.killsByQuirk).length > 0)) && (
           <div className="border border-border bg-card p-6" data-testid="section-run-quirks">
-            <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-4">Quirks Defeated</h2>
+            <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-4">{t('runSummary.quirksDefeated')}</h2>
             <div className="flex flex-wrap gap-3">
               {result.quirkSurgeSurvived && (
-                <div className="border border-fuchsia-300 px-3 py-2 font-mono text-xs uppercase text-fuchsia-200" data-testid="chip-surge-survived">Surge survived</div>
+                <div className="border border-fuchsia-300 px-3 py-2 font-mono text-xs uppercase text-fuchsia-200" data-testid="chip-surge-survived">{t('runSummary.surgeSurvived')}</div>
               )}
               {Object.entries(result.killsByQuirk ?? {}).sort((a, b) => b[1] - a[1]).map(([quirkId, count]) => {
                 const quirk = ENEMY_QUIRKS_BY_ID[quirkId];
@@ -730,7 +779,7 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
         {/* Enemy Breakdown */}
         {Object.keys(result.killsByEnemy).length > 0 && (
           <div className="border border-border bg-card p-6">
-            <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-4">Threat Breakdown</h2>
+            <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-4">{t('runSummary.threatBreakdown')}</h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
               {Object.entries(result.killsByEnemy).map(([enemyId, count], i) => (
                 <motion.div 
@@ -754,7 +803,7 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
         )}
 
         {/* Loot & Objectives */}
-        {(result.lootBoxesOpened > 0 || lokPets.length > 0 || result.completedObjectives.length > 0 || result.skeletonKeysGained > 0) && (
+        {(result.lootBoxesOpened > 0 || lokPets.length > 0 || result.completedObjectives.length > 0 || result.skeletonKeysGained > 0 || (result.cardPacksFound?.length ?? 0) > 0) && (
           <div className="grid gap-4 md:grid-cols-2">
             {result.lootBoxesOpened > 0 && (
               <div className="border border-border bg-card p-5" data-testid="section-loot">
@@ -779,6 +828,23 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
               </div>
             )}
 
+            {(result.cardPacksFound?.length ?? 0) > 0 && (
+              <div className="border border-fuchsia-300/30 bg-card p-5" data-testid="section-packs-found">
+                <div className="mb-3 flex items-center gap-2">
+                  <Package className="h-4 w-4 text-fuchsia-300" />
+                  <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{t('inv.runFound')}</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {Object.entries((result.cardPacksFound ?? []).reduce<Record<string, number>>((tally, id) => ({ ...tally, [id]: (tally[id] ?? 0) + 1 }), {})).map(([id, qty]) => (
+                    <span key={id} className="border border-fuchsia-800/60 bg-fuchsia-950/40 px-2 py-0.5 font-mono text-[11px] text-fuchsia-200">
+                      {CARD_SHOP_PACKS_BY_ID[id as CardPackId]?.name ?? id} ×{qty}
+                    </span>
+                  ))}
+                </div>
+                <p className="mt-2 text-[11px] text-muted-foreground">{meta.autoOpenPacksEnabled ? t('inv.runFoundOpened') : t('inv.runFoundSealed')}</p>
+              </div>
+            )}
+
             {result.skeletonKeysGained > 0 && (
               <div className="border border-sky-500/30 bg-card p-5" data-testid="section-skeleton-keys">
                 <div className="flex items-center gap-2">
@@ -790,7 +856,7 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
                     +{result.skeletonKeysGained}
                   </span>
                 </div>
-                <p className="mt-2 text-[11px] text-muted-foreground">Notably rare. Spend them at the hideout Quartermaster.</p>
+                <p className="mt-2 text-[11px] text-muted-foreground">{t('runSummary.notablyRareSpendThemAt')}</p>
               </div>
             )}
 
@@ -800,7 +866,7 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
               <div className="border border-pink-400/30 bg-card p-5 md:col-span-2" data-testid="section-lokpets">
                 <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center">
                   <div className="flex items-center gap-2">
-                    <span className="text-lg text-pink-300">✦</span>
+                    <span className="text-lg text-pink-300"><GameIcon name="spark" /></span>
                     <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
                       LokPets — {lokPets.length} generated
                     </span>
@@ -942,28 +1008,73 @@ export function RunSummary({ result, onReturnToHub, onRetry, onOpenArchive, onOp
         )}
 
         {/* Actions */}
-        <div className="flex flex-col sm:flex-row gap-4 pt-4">
-          <button 
-            type="button" 
-            onClick={onRetry} 
-            className="flex-1 bg-primary text-primary-foreground py-4 font-black uppercase tracking-widest text-sm hover:bg-white transition-colors" 
-            data-testid="button-run-again"
-          >
-            Run it back
-          </button>
+        <div className="flex flex-col gap-3 pt-4" data-testid="run-summary-actions">
           <button
             type="button"
             onClick={onReturnToHub}
-            className="flex-1 border border-border bg-card text-white py-4 font-black uppercase tracking-widest text-sm hover:border-primary transition-colors"
+            className="min-h-14 w-full bg-primary px-4 py-4 text-sm font-black uppercase tracking-widest text-primary-foreground transition-colors hover:bg-white"
             data-testid="button-return-hub"
           >
-            Back to Hideout
+            {t('summary.headToHideout')}
           </button>
-          <ShareRecapButton
-            summary={recapSummary}
-            className="flex-1 border border-primary/40 bg-primary/5 text-primary py-4 font-black uppercase tracking-widest text-sm hover:border-primary transition-colors disabled:opacity-50"
-          />
+          {nextMap ? (
+            <button
+              type="button"
+              onClick={nextMap.onPlay}
+              className="flex min-h-14 w-full flex-col items-center justify-center border border-primary bg-primary/10 px-4 py-3 text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
+              data-testid="button-next-map"
+            >
+              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] opacity-80">{t('summary.nextMap')}</span>
+              <span className="text-sm font-black uppercase tracking-widest">{nextMap.name}</span>
+            </button>
+          ) : null}
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <button
+              type="button"
+              onClick={onRetry}
+              className="flex-1 border border-border bg-card py-4 text-sm font-black uppercase tracking-widest text-white transition-colors hover:border-primary"
+              data-testid="button-run-again"
+            >
+              {t('summary.runItBack')}
+            </button>
+            {challengeCode ? (
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(challengeCode).then(() => setCodeCopied(true)).catch(() => undefined);
+                }}
+                className="inline-flex flex-1 items-center justify-center gap-2 border border-border bg-card py-4 text-sm font-black uppercase tracking-widest text-white transition-colors hover:border-primary"
+                data-testid="button-copy-challenge-code"
+                title={challengeCode}
+              >
+                {codeCopied ? t('challenge.copied') : t('challenge.copy')}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setShareOpen(true)}
+              className="inline-flex flex-1 items-center justify-center gap-2 border border-primary/40 bg-primary/5 py-4 text-sm font-black uppercase tracking-widest text-primary transition-colors hover:border-primary"
+              data-testid="button-share-recap"
+            >
+              <Share2 className="h-4 w-4" aria-hidden="true" />
+              {t('summary.share')}
+            </button>
+          </div>
         </div>
+
+        {shareOpen ? (
+          <Suspense fallback={null}>
+            <ShareSheet
+              summary={recapSummary}
+              text={runShareText(area.name, formatClock(result.survivedSec), result.kills)}
+              highlightClips={(result.highlights ?? []).flatMap((highlight) => {
+                const url = highlight.clipAssetId ? clipUrlsByAssetId[highlight.clipAssetId] : undefined;
+                return url && highlight.clipAssetId ? [{ id: highlight.clipAssetId, label: highlight.label, url }] : [];
+              })}
+              onClose={() => setShareOpen(false)}
+            />
+          </Suspense>
+        ) : null}
 
       </div>
     </ScreenLayout>

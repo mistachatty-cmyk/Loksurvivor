@@ -1,0 +1,27 @@
+{
+  "name": "@lok/sound",
+  "version": "0.1.0",
+  "description": "The Lok sound design system: mix tokens, world styles, a pure soundscape planner and a procedural Web Audio engine (ambience, footsteps, creature voices) that couples to any game's music clock. No files, no network.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18.3"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

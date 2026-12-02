@@ -10,6 +10,7 @@
 - [Ambiance contract](sky-ambiance.md) — clouds/shadows, birds, fireflies, litter, steam and lightning are pure render-layer decoration, while civilian/cat actors are simulated but combat-inert on their own rng stream; ground-level effects must clip to the arena bounds or `drawArenaEdges` silently paints over them.
 - [Music reactivity contract](music-reactivity.md) — one beat bus arbitrates detected vs authored tempo; reactions are records, and visual ones never touch the simulation; a mobile AudioContext-suspend fix and a separate discrete `MusicSpawnEvent` system (squad/burst/palette, opt-in per area, additive palette override) both keep audio playback itself permanently untouched.
 - [Tilt steering](tilt-steering.md) — map tilt through the gravity vector rotated by screen angle, never raw Euler axes; the two silent failures are a non-secure origin and ungranted permission.
+- [World sound in runs](world-sound.md) — per-map procedural ambience (wind/rain/water/birds/crickets), surface footsteps, enemy voices by family and layered impact hits; render-side only, on by default, bed high-passed so it never rumbles.
 - [Studio engine contract](studio-engine.md) — one `AudioContext` per app, one music path from studio through soundtrack to game; plain-data project model reconciled into a Tone graph whose inserts are never hard-wired, so plugins drop in; plugins stay opt-in because they run off-device code.
 - [Soundtrack import](soundtrack-import.md) — dropped video files play immediately with no transcode step; "Convert to MP3" and link import both stay client-side, and link import is a direct-file fetch, never a streaming-service downloader.
 - [Oddity arenas](oddity-arenas.md) — attack-block obstacles, ambient random item drops, the `ringer` circling behavior, and the `wraith` invisible-then-reveal-sway-teleport behavior; "infinite HP" enemies must stay finite or the health-bar ratio becomes NaN.
@@ -94,3 +95,13 @@
 - [LOK Chat plugin](lok-chat-plugin.md) — `@lok/chat` extraction: cast contract, runtime binding, per-feature switches, quality gates, what is still open.
 - [LOK ecosystem tooling](lok-ecosystem.md) — plugin catalog, manifest checker, status report and new-app starter kit (`packages/lok-ecosystem`).
 - `docs/LOK_IDEAS.md` is the living list of run mix-up ideas: shipped features, backlog, and future (not planned) ideas such as a wanted level.
+- [Jukebox Room](jukebox.md) — dark theater room for the Lokifed discs: three theater levels, post-analyser dampen filters, Arcade Box unlock, shared `@lok/jukebox` package, `?jukebox` preview.
+- [Mobile stability and sizing](mobile-stability-2026-10-22.md) — why the Jukebox Room crashed iPhone Safari, the fluid root font size, the short photosensitivity screen, crash reports, and optimization notes.
+- [Dock, slide and chat host](dock-chat-and-slide.md) — one dock/swipe page list, crop tall pages while sliding (card-shop crash), dock padding vars, single LOK Chat host with mailbox and tricks, New Fits guest album.
+- [Inventory and sealed packs](inventory.md) — Items page, sealed-by-default packs, pack opening fixes
+- [Friends, crew, listen together](friends-crew.md) — the Crew overlay, `lok_*` friend/crew functions (migration not applied until Eric approves), presence rules, listen-sync protocol, and the mocked-backend headless test pattern.
+- weapon-milestones.md — data-only weapon growth paths (Spoke Queen, Jackhammer Jean); how to add one
+- [Design standard: glyphs and feedback](design-standard-glyphs-and-feedback.md) — no emoji or stock symbols; original Lok Facet glyphs via GameIcon/drawGlyph; feedback baseline and Queens N Kings parity plan in docs/LOK_DESIGN_STANDARD.md.
+- `rescue-cage.md` - trapped-survivor cage art, freeing feedback and pointer.
+- [Lok Party](lok-party.md) — Lok Party Slice 1: own save key, capped one-way bridge into 616, Beacon Keys naming, pure seeded Lok Drop sim, shared AudioContext rule.
+- `lok-input.md` - shared keyboard/gamepad/mouse action layer, Game Mode and the input pad; extractable as its own package.

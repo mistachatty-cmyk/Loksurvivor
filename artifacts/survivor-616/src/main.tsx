@@ -12,6 +12,52 @@ import { applyTextSize } from '@/lib/textScale';
 import { MotionConfig } from 'framer-motion';
 import { applyMotionMode, getMotionMode, registerLiveFeedLoad } from '@/anim/motion';
 import { initLocalization } from '@/lib/i18n';
+import { getCrashScreen, lokCrash, startCrashWatch } from '@/lib/lokCrash';
+import { optionalChunkLoading } from '@/lib/optionalChunk';
+import { startPowerWatch } from '@/lib/powerSaver';
+import { installConsolePad } from '@/lib/consolePad';
+import { getControls } from '@/game/input/controls';
+import { startLokScreenAndPad } from '@/lib/lokScreen';
+import { startConsoleGate } from '@/lib/consoleGate';
+import { startFaith } from '@/faith/faithSettings';
+import { padGameplayActive } from '@/lib/consolePad';
+import { applyConsoleProfile } from '@/lib/lokConsole';
+
+// After a deploy, an already-open or home-screen copy can ask for a code chunk
+// that no longer exists. Reload once to pick up the new build instead of
+// showing the error page. The session flag stops a reload loop.
+window.addEventListener('vite:preloadError', (event) => {
+  lokCrash.capture((event as Event & { payload?: unknown }).payload ?? 'preload error', 'chunk');
+  // An optional piece failed to load: let it fail quietly rather than resetting the app.
+  if (optionalChunkLoading()) {
+    event.preventDefault();
+    return;
+  }
+  try {
+    if (window.sessionStorage.getItem('survivor616.chunk-reload') === '1') return;
+    window.sessionStorage.setItem('survivor616.chunk-reload', '1');
+  } catch {
+    return;
+  }
+  event.preventDefault();
+  // Remember where the player was, so the reload puts them back instead of on the title screen.
+  try {
+    window.sessionStorage.setItem('survivor616.reload-resume', JSON.stringify({ screen: getCrashScreen(), at: Date.now() }));
+  } catch {
+    /* the reload still happens, just from the title screen */
+  }
+  window.location.reload();
+});
+
+// The reload-once flag only guards against an immediate reload loop. After the page has run happily for a
+// while, forget it, so a later deploy can be picked up with another single reload.
+window.setTimeout(() => {
+  try {
+    window.sessionStorage.removeItem('survivor616.chunk-reload');
+  } catch {
+    /* storage blocked */
+  }
+}, 20_000);
 
 function describeUnknown(value: unknown): string {
   if (typeof value === 'string') return value;
@@ -75,6 +121,7 @@ function installRuntimeDiagnostics(): void {
 reporter.install();
 installCrashTestHooks();
 installRuntimeDiagnostics();
+applyConsoleProfile();
 restoreUiTransparency();
 applyMotionMode();
 applyTextSize();
@@ -82,10 +129,18 @@ applyScrollbarPrefs();
 registerLiveFeedLoad();
 
 function mount(): void {
+  lokCrash.install();
+  startCrashWatch();
+  startPowerWatch();
+  installConsolePad(() => getControls().gamepad.enabled);
+  startLokScreenAndPad();
+  startConsoleGate();
+  startFaith(padGameplayActive);
   createRoot(document.getElementById('root')!, {
     // Keeps caught errors off reportError(), which would raise the dev overlay. (The boundary has
     // already filed the report in componentDidCatch.)
     onCaughtError: (error, errorInfo) => {
+      lokCrash.capture(error, 'render');
       console.error(error, errorInfo.componentStack);
     },
     // Not caught by any boundary: still a crash worth a report.

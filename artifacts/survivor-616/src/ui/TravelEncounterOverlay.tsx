@@ -1,3 +1,4 @@
+import { ViewportOverlay } from './ViewportOverlay';
 /**
  * The "classic version" travel encounter popup: player on the left, an
  * enemy or wild LokPet on the right, simple turn-based combat. See
@@ -7,6 +8,7 @@
  * formula (cardThrowOutcome in data/travelEncounters.ts).
  */
 import { useEffect, useRef, useState } from 'react';
+import { GameIcon } from './GameIcon';
 import { useT } from '@/lib/i18n';
 import { LogOut, PawPrint, Sparkles, Swords, Zap } from 'lucide-react';
 import { useSfxPlayer } from '@/game/audio/useSfxPlayer';
@@ -174,6 +176,7 @@ export function TravelEncounterOverlay({ opponent, rng, label, onClose }: Travel
   const lastLog = combat.log[combat.log.length - 1];
 
   return (
+    <ViewportOverlay>
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/85 p-4" data-testid="overlay-travel-encounter">
       <div className="w-full max-w-md border border-fuchsia-300/40 bg-[#0a0a12] p-5">
         <p className="text-center font-mono text-[10px] uppercase tracking-widest text-fuchsia-200">{label}</p>
@@ -229,7 +232,7 @@ export function TravelEncounterOverlay({ opponent, rng, label, onClose }: Travel
               className="rounded px-1.5 py-0.2 font-mono text-[8px] font-bold"
               style={{ backgroundColor: opponentElemMeta.color, color: '#000' }}
             >
-              {opponentElemMeta.icon} {opponentElemMeta.label}
+              <GameIcon name={opponentElemMeta.icon} /> {opponentElemMeta.label}
             </span>
           ) : null}
         </div>
@@ -305,7 +308,7 @@ export function TravelEncounterOverlay({ opponent, rng, label, onClose }: Travel
                             style={{ backgroundColor: elemMeta.color, color: '#000' }}
                             title={elemMeta.label}
                           >
-                            {elemMeta.icon}
+                            <GameIcon name={elemMeta.icon} />
                           </span>
                         )}
                       </div>
@@ -395,6 +398,7 @@ export function TravelEncounterOverlay({ opponent, rng, label, onClose }: Travel
         )}
       </div>
     </div>
+    </ViewportOverlay>
   );
 }
 

@@ -7,10 +7,10 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
-      "number": 155,
-      "version": "0.49.0",
+      "number": 278,
+      "version": "0.43.40",
       "date": "2026-12-02",
-      "publishedAt": "2026-12-02T12:00:00Z",
+      "publishedAt": "2026-12-02T14:00:00Z",
       "kind": "update",
       "categoryLabel": "Major Update",
       "categoryColor": "#22d3ee",
@@ -24,10 +24,10 @@
       ]
     },
     {
-      "number": 154,
-      "version": "0.48.0",
-      "date": "2026-12-01",
-      "publishedAt": "2026-12-01T23:59:00Z",
+      "number": 277,
+      "version": "0.43.39",
+      "date": "2026-12-02",
+      "publishedAt": "2026-12-02T12:00:00Z",
       "kind": "update",
       "categoryLabel": "Major Update",
       "categoryColor": "#22d3ee",
@@ -41,10 +41,10 @@
       ]
     },
     {
-      "number": 153,
-      "version": "0.47.0",
-      "date": "2026-12-01",
-      "publishedAt": "2026-12-01T23:30:00Z",
+      "number": 276,
+      "version": "0.43.38",
+      "date": "2026-12-02",
+      "publishedAt": "2026-12-02T10:00:00Z",
       "kind": "update",
       "categoryLabel": "Major Update",
       "categoryColor": "#22d3ee",
@@ -57,10 +57,10 @@
       ]
     },
     {
-      "number": 152,
-      "version": "0.46.0",
-      "date": "2026-12-01",
-      "publishedAt": "2026-12-01T21:00:00Z",
+      "number": 275,
+      "version": "0.43.37",
+      "date": "2026-12-02",
+      "publishedAt": "2026-12-02T08:00:00Z",
       "kind": "update",
       "categoryLabel": "Major Update",
       "categoryColor": "#22d3ee",
@@ -73,10 +73,10 @@
       ]
     },
     {
-      "number": 151,
-      "version": "0.45.0",
-      "date": "2026-12-01",
-      "publishedAt": "2026-12-01T18:00:00Z",
+      "number": 274,
+      "version": "0.43.36",
+      "date": "2026-12-02",
+      "publishedAt": "2026-12-02T06:00:00Z",
       "kind": "update",
       "categoryLabel": "Major Update",
       "categoryColor": "#22d3ee",
@@ -88,10 +88,10 @@
       ]
     },
     {
-      "number": 150,
-      "version": "0.44.0",
-      "date": "2026-11-29",
-      "publishedAt": "2026-11-29T23:00:00Z",
+      "number": 273,
+      "version": "0.43.35",
+      "date": "2026-12-02",
+      "publishedAt": "2026-12-02T04:00:00Z",
       "kind": "update",
       "categoryLabel": "Major Update",
       "categoryColor": "#22d3ee",
@@ -105,10 +105,10 @@
       ]
     },
     {
-      "number": 149,
-      "version": "0.43.0",
-      "date": "2026-11-29",
-      "publishedAt": "2026-11-29T21:00:00Z",
+      "number": 272,
+      "version": "0.43.34",
+      "date": "2026-12-02",
+      "publishedAt": "2026-12-02T02:00:00Z",
       "kind": "update",
       "categoryLabel": "Major Update",
       "categoryColor": "#22d3ee",
@@ -120,93 +120,1966 @@
       ]
     },
     {
-      "number": 148,
-      "version": "0.42.9",
-      "date": "2026-11-29",
-      "publishedAt": "2026-11-29T18:00:00Z",
+      "number": 271,
+      "version": "0.43.33",
+      "date": "2026-11-30",
+      "publishedAt": "2026-11-30T12:00:00Z",
+      "kind": "hotfix",
+      "categoryLabel": "Hotfix",
+      "categoryColor": "#fbbf24",
+      "categoryLore": "A fast repair before the night runs on.",
+      "title": "Lok Party: directional dash, a way out, and music",
+      "body": [
+        "Dashing with the keyboard or a controller now goes where you are steering. Before, Roof Rumble ignored your direction and lunged the way you were facing, often left. With nothing held, a dash now keeps your heading or goes for the nearest rival, in Roof Rumble, Gem Vacuum and the Lok Drop.",
+        "The Lok Drop and Ring Run Rush now have a Leave button, and practice minigames can pause and leave like any other match. Escape, or B on a controller, steps back out of every Lok Party menu.",
+        "The music player is now in the Lok Party menus and on the pause screen. The pause button no longer hides under the full screen button, and the pause menu buttons are the right size."
+      ]
+    },
+    {
+      "number": 270,
+      "version": "0.43.32",
+      "date": "2026-11-30",
+      "publishedAt": "2026-11-30T09:00:00Z",
       "kind": "update",
       "categoryLabel": "Major Update",
       "categoryColor": "#22d3ee",
       "categoryLore": "The city finds a brighter rhythm.",
-      "title": "The Crew Reads Between The Typos",
+      "title": "Lok Party: two new boards, a Photo Booth and a Daily Party",
       "body": [
-        "LOK Chat now understands what you meant, not just what you typed. A swapped letter, another way of saying something (\"exhausted\", \"wiped out\", \"farewell\"), and \"I am not tired\" all land the way you would expect, and a message like \"thanks, how are you?\" gets both answers.",
-        "You can turn it off under Settings, LOK Chat, Forgiving understanding."
+        "Lok Party has two new boards. Pawnford Castle Circuit is a chessboard castle with a drawbridge, warp gates and a bank. The Thaw Floodwall is a river town where the tide opens and closes the routes. Both have Chance Time reels, tolls and their own rules, and you pick the board in the lobby.",
+        "The new Lok Photo Booth lets you pose every limb of any character, pull faces like putty, scribble, add stickers and speech bubbles, and snap funny pictures on eight backdrops. Pictures stay on your device in a small album.",
+        "The Daily Party is one short party everyone plays on the same board and dice each day, with a day streak. The Board Passport gives every board three stamps to collect: played, won and mastered."
+      ]
+    },
+    {
+      "number": 269,
+      "version": "0.43.31",
+      "date": "2026-11-30",
+      "publishedAt": "2026-11-30T05:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Save songs, console profiles and Lok Calibrate",
+      "body": [
+        "Songs the artist allows can now be saved to your device straight from the music player.",
+        "Xbox and PlayStation browsers are recognised, with button names and rumble tuned to each console.",
+        "Lok Calibrate: the game can tune itself to your device so it runs smooth on phones, PCs and TVs.",
+        "This update also puts back everything from 0.43.18 to 0.43.30 (world sound, haptics, bass shake, the music backdrop, Next map, the theme shelf, seasons and the shared Lok hall), which a release on November 29 had left out."
+      ]
+    },
+    {
+      "number": 268,
+      "version": "0.43.30",
+      "date": "2026-11-29",
+      "publishedAt": "2026-11-29T08:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "The Lok hall looks the same in every game",
+      "body": [
+        "The Lok hall now has one look shared by every Lok game: a dark polished floor, light strips, a glowing LOK sign and an arched doorway for each game in that game's color. Your own game decor stays in your own rooms.",
+        "Halls now split into groups of 12 so they stay smooth when many people show up, and other players appear as colored tokens with their game tag."
+      ]
+    },
+    {
+      "number": 267,
+      "version": "0.43.29",
+      "date": "2026-11-29",
+      "publishedAt": "2026-11-29T07:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Seasons, brand shelf and a reserve pool",
+      "body": [
+        "Settings has a new Season overlay: Off, Auto (follows the calendar), Winter or Autumn. It tints the everyday themes you own and never touches your save.",
+        "Company, team and product themes moved to a separate brand shelf for limited-time modes, so they leave the everyday shop. Thirteen new original themes took their place, and the starter pack is now Calder Plaza, Old Glory 76, Blue Bridge Night and Furniture City.",
+        "Five reserve themes are set aside for giveaways and events. Dev Mode shows and unlocks all of them, brand shelf and reserve included, plus every card frame, card back, pack skin and weapon evolution."
+      ]
+    },
+    {
+      "number": 266,
+      "version": "0.43.28",
+      "date": "2026-11-29",
+      "publishedAt": "2026-11-29T06:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "261 Grand Rapids, Michigan, Midwest and Americana themes",
+      "body": [
+        "The theme shelf now carries the shared GSIX registry: 87 themes from Calder Plaza and Blue Bridge Night to Pictured Rocks, Friday Fish Fry and Varsity Letterman, each with a Midnight (high-contrast night shift) and a Retro16 (16-bit cartridge colors) remix. 87 themes times 3 is 261 new looks. The same ids work in every GSIX game.",
+        "Crash the Net, Calder Plaza, Honolulu Silver and Old Glory 76 are free starters. The shop has new filters for theme family, remix and tier so 400 themes stay easy to browse."
+      ]
+    },
+    {
+      "number": 265,
+      "version": "0.43.27",
+      "date": "2026-11-29",
+      "publishedAt": "2026-11-29T05:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "57 new palettes, four new effects",
+      "body": [
+        "The theme shelf grows by 57: 14 free ones (Bridge Street Brick, Grand River Slate, Printer Paper and more), 14 uncommon, 17 rare and 12 legendary, from Monroe Drizzle to Cinder Choir.",
+        "Four new animated effects: Rain (a private shower that ends in rings at your feet), Static (broken-television tearing), Bloom (a flower that opens and closes at your feet) and Constellation (six drifting stars joined by thin lines). High Noon, Midnight adds World Clock: a sun and a moon ride a ring around you at the real time of day.",
+        "Effects now take their colors from the equipped theme, so a gold-rain palette rains gold. Also new: the Steam Kettle and Paper Lantern hats and the Firefly Drift celebration."
+      ]
+    },
+    {
+      "number": 264,
+      "version": "0.43.26",
+      "date": "2026-11-29",
+      "publishedAt": "2026-11-29T04:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Five new looks and three new effects",
+      "body": [
+        "Five new palettes: Lacquer Hour and Back Porch Coals shed warm embers, Moth Lantern and Tidepool Static circle you with small comet lights, and Afterimage (legendary) is the first look that reacts to how you move: run and it leaves fading ghosts of where you just were, stand still and it breathes a slow ring."
+      ]
+    },
+    {
+      "number": 263,
+      "version": "0.43.25",
+      "date": "2026-11-29",
+      "publishedAt": "2026-11-29T03:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Feel it: controller rumble, phone buzz, bass shake and a living backdrop",
+      "body": [
+        "Every sound in the game now has a matching feel. Phones buzz, and controllers rumble with real weight: hits thump the big motor, pickups buzz the small one, and on an Xbox controller in Edge the impulse triggers kick under your fingers when you dash, use your ultimate or drop a boss. Plain hits stay light so a crowd never turns into a constant buzz. Settings, Haptics: pick the strength, turn phone, controller and triggers on or off, and choose what you feel (menus, combat, getting hurt, rewards, big moments) with a Try button for each. On iPhone you feel a crisp tick on iOS 18 and later.",
+        "Bass shake: in a run the camera kicks with your music. A soft kick barely nudges, a heavy drop really lands, and a deep bassline keeps the frame gently moving. Tune the Amount and Threshold in Settings.",
+        "Music backdrop: the menus now sit on a living scene that moves with your music, on by default. Neon Skyline turns the dead city into an equalizer, Pulse Grid rolls toward you at the song's tempo under a striped sun, Aurora Static is the calm one, and Data Swarm pulls into a ring on the bass. It takes your theme's colour, breathes on its own when no music plays, and goes still if your device asks for reduced motion. Pick one in Settings, Music backdrop."
+      ]
+    },
+    {
+      "number": 262,
+      "version": "0.43.24",
+      "date": "2026-11-29",
+      "publishedAt": "2026-11-29T02:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "The hideout sounds like the same world",
+      "body": [
+        "Hideout room sound now runs on the same sound system as the streets. Each room has its own place in the dead city: the cellar keeps its pipe hum, slow drips and a crackle from the record grotto; the rooftop perch gets data wind, glitched birds and drones over the skyline; the archive ticks with old machines that never shut off; rain is muffled indoors and loud on the roof, and snow swallows the birds.",
+        "The slow music-box line each room hums now steps aside whenever your music plays, so it never clashes with your song, and the room gets quieter under loud music and comes back between tracks. Night in the hideout follows your real clock. Turn it on in Settings under Hideout ambience."
+      ]
+    },
+    {
+      "number": 261,
+      "version": "0.43.23",
+      "date": "2026-11-29",
+      "publishedAt": "2026-11-29T02:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "A world that sounds like 616, and a Next map button",
+      "body": [
+        "The world sound now fits what 616 became: a city turned to data with almost no one left. Data wind and a power grid humming for nobody, patrol drones crossing overhead, a public-address chime echoing over empty plazas, and nature rebuilt from data: birds chirp through static, crickets tick like clocks, and the creatures hunting you growl, screech and moan with a digital edge.",
+        "The world listens to your music. It drops back when a song is loud and comes forward in quiet parts and between tracks, creature sounds and digital ticks land on the beat, the city gives a soft pulse on big downbeats, and everything holds its breath for a moment when a boss falls. The music bar shows which world sound you are hearing.",
+        "After a run, the summary now offers the Next map beside Run it back: the map this one unlocks, or the next one in the same set you can play. Prefer to pick every map yourself? Turn it off in Settings under Gameplay, Next map offer.",
+        "Fixed: some creature growls were far louder than intended."
+      ]
+    },
+    {
+      "number": 260,
+      "version": "0.43.22",
+      "date": "2026-11-29",
+      "publishedAt": "2026-11-29T01:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "The world makes sound now",
+      "body": [
+        "Every map has its own living sound: wind that rises and falls, rain and drips, river water lapping, city hum and passing cars, gulls at the docks, sparks and digital ticks in the Null Sector. By day birds chirp and fly past from one side to the other; at night crickets and owls take over.",
+        "You hear your own footsteps, and they change with the ground: concrete, grass, wet street, dock boards, stone, or a digital click. Nearby enemies make noise as they close in: beasts growl, bats screech, blobs gurgle, machines whir, ghouls moan, swarms buzz, giants thud as they walk and bosses roar, all placed left or right where they are.",
+        "Hits land harder: every hit, crit, kill, break and stomp now has a body thump and a crack on top, styled by your sound pack. The ambience gets a little louder when no music is playing so a quiet run is never dead air. Turn it off or down in Settings under World sound in runs."
+      ]
+    },
+    {
+      "number": 259,
+      "version": "0.43.21",
+      "date": "2026-11-29",
+      "publishedAt": "2026-11-29T01:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Lok Party: controller paths and pause",
+      "body": [
+        "Picking a path on the Lok Party board now works with a controller: stick or d-pad chooses, A goes, LB and RB step to the next path. There are also Next path and Go buttons, and a Controls switch (Auto, Gamepad, Touch) in the match and in Settings.",
+        "Offline matches can now be paused from the board or any minigame with the Pause button, Start or Escape. Online matches still cannot pause."
+      ]
+    },
+    {
+      "number": 258,
+      "version": "0.43.20",
+      "date": "2026-11-28",
+      "publishedAt": "2026-11-28T23:50:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Tap phones to join, and a crowd in Red Light",
+      "body": [
+        "On Android phones with NFC, the Crew menu can now share your crew link by touching phones back to back, and the other phone can join the same way (the QR code and share link still work everywhere). Red Light, Green Light also has a crowd of small runners racing beside you, and the ones who gamble on red get blown up too."
+      ]
+    },
+    {
+      "number": 257,
+      "version": "0.43.19",
+      "date": "2026-11-28",
+      "publishedAt": "2026-11-28T23:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Lok Party door in every hideout room",
+      "body": [
+        "The Lok Party door is no longer only on the main floor. It now shows in every hideout room, so you can start or join a party from wherever you are standing."
+      ]
+    },
+    {
+      "number": 256,
+      "version": "0.43.18",
+      "date": "2026-11-28",
+      "publishedAt": "2026-11-28T22:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "More of the game is translatable",
+      "body": [
+        "Settings, the Hideout, Run Summary, the Archive, the Bestiary, the Card Shop, the Music panel, the Operator Forge and the Character Studio now take their words from the translation files, so they follow your language once the translations land (about 380 more lines). Also fixed the automatic translator losing its work when a long run finished after other changes were merged."
+      ]
+    },
+    {
+      "number": 255,
+      "version": "0.43.17",
+      "date": "2026-11-28",
+      "publishedAt": "2026-11-28T22:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Welcome back card",
+      "body": [
+        "When you sign in to your Lok account, the main menu now greets you with a small card: your Lok number, your LokTokens, the games you play and for how long, your achievements and any unread Lok mail. It shows once per visit, never in the middle of a run, and never for guests."
+      ]
+    },
+    {
+      "number": 254,
+      "version": "0.43.16",
+      "date": "2026-11-28",
+      "publishedAt": "2026-11-28T18:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "More languages and a translation checker",
+      "body": [
+        "Seven more languages are queued for automatic translation: Italian, Russian, Polish, Turkish, Indonesian, Dutch and Vietnamese. They show up in Settings once they are ready. A new checker now catches translations that lose a name or a number before they ship, and it already fixed LokShop being rewritten in Japanese, Korean, Chinese and Portuguese."
+      ]
+    },
+    {
+      "number": 253,
+      "version": "0.43.15",
+      "date": "2026-11-28",
+      "publishedAt": "2026-11-28T17:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Snap moment when a crew connects",
+      "body": [
+        "When you join a crew, or someone joins yours, the screen edges glow and the words Lok server connected flow across, with a buzz on phones. It never blocks a tap and holds still if your device asks for reduced motion."
+      ]
+    },
+    {
+      "number": 252,
+      "version": "0.43.14",
+      "date": "2026-11-28",
+      "publishedAt": "2026-11-28T16:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Host sees how many of the crew are in",
+      "body": [
+        "When you launch Lok Party from the Crew Games tab, the lobby now shows a live \"3 of 4 crew in\" line so you know when everyone who followed has arrived."
+      ]
+    },
+    {
+      "number": 251,
+      "version": "0.43.13",
+      "date": "2026-11-28",
+      "publishedAt": "2026-11-28T15:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Crew Games tab and Follow the host",
+      "body": [
+        "The Crew menu has a new Games tab listing every mode you can play together, with the solo ones in a scroll underneath. The crew leader is the host: tap Lok Party and a room opens and your crew is invited at once. Anyone with Follow the host on (it is on by default, and the switch is right there) sees a short Following card and is taken along; tap Stay here to skip it. With Follow off you get the usual join button instead."
+      ]
+    },
+    {
+      "number": 250,
+      "version": "0.43.12",
+      "date": "2026-11-28",
+      "publishedAt": "2026-11-28T14:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Crew Link groundwork",
+      "body": [
+        "Behind the scenes: the first pieces of Crew Link, the shared Lok way for a crew to open the same game together. There is a table of every multiplayer mode (Lok Party today) with the offline games listed apart, and the rules for a host to pick a game and bring along everyone who follows. Nothing to tap yet; the crew menu comes next."
+      ]
+    },
+    {
+      "number": 249,
+      "version": "0.43.11",
+      "date": "2026-11-28",
+      "publishedAt": "2026-11-28T13:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Lok Party: Red Light, Green Light",
+      "body": [
+        "A new party minigame. A giant owl watches from the far end of the road. Tap to run toward it, but when its head swivels and its eyes glow red, stop tapping. Anyone who taps on red is hit by a laser and blown up, with parts flying everywhere and a big screen shake. Everyone can fail, and the rest keep running. First across the line wins; runners who made it beat runners still on the road, and the blown-up come last."
+      ]
+    },
+    {
+      "number": 248,
+      "version": "0.43.10",
+      "date": "2026-11-28",
+      "publishedAt": "2026-11-28T11:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Lok Party: haptics, districts, streaks and a lot more feel",
+      "body": [
+        "Haptics: phones buzz and controllers rumble on hits, pickups, banks, crowns, countdown ticks and the final result. Settings has a new Haptics section (Off, Light, Normal, Strong, plus controller rumble) shared by every Lok game.",
+        "The board now has districts. Each round one is hot and pays extra, so the road ahead of whoever is behind is worth more. Land on good spaces back to back to build a streak that boosts cred spaces, and the crown leader wears a bounty that a rival can take by ending a turn on their space.",
+        "Minigames got a harder finish: speed lines on GO, a tightening red edge and a tick for the last five seconds, a final whistle flash, and a hanko seal stamped on the winner. Race goals now come in short, standard and long, and screen readers hear the board announcements.",
+        "The online lobby always shows a scan-to-join QR code, keeps the phone awake while people gather, buzzes the host when a friend sits down, and has a Game options drawer (one quiet line, tap the chevron to change the goal and length). The host's choice is sent to every player."
+      ]
+    },
+    {
+      "number": 247,
+      "version": "0.43.9",
+      "date": "2026-11-28",
+      "publishedAt": "2026-11-28T10:45:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Music panel button in the hideout bar",
+      "body": [
+        "The music bar in the hideout dock now has the Open full music panel button too, in the extras under the arrow. It matches every other screen."
+      ]
+    },
+    {
+      "number": 246,
+      "version": "0.43.8",
+      "date": "2026-11-28",
+      "publishedAt": "2026-11-28T09:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Soundbar: jump to the full music panel",
+      "body": [
+        "The extra controls under the music bar now end with an Open full music panel button, so you can go from a quick volume tweak to your whole library in one tap. It stays hidden during a run so you can never leave one by accident."
+      ]
+    },
+    {
+      "number": 245,
+      "version": "0.43.7",
+      "date": "2026-11-28",
+      "publishedAt": "2026-11-28T01:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Lok Party board: real goals and a board that answers back",
+      "body": [
+        "The board now has goals beyond \"play N rounds\": pick Crown race (first to 3 crowns) or Relic hunt (collect 5 relics) in the lobby. The game ends the round someone gets there, so everyone has equal turns.",
+        "The board puts something new down every round, aimed a few spaces ahead of whoever is furthest behind: supply caches (cred and maybe an item), tailwind beacons (+2 on your next roll), safe houses (block your next loss) and, in a relic hunt, relics. Uncollected pickups fade after two rounds, and arrival is a soft chime rather than a banner so a long session stays calm."
+      ]
+    },
+    {
+      "number": 244,
+      "version": "0.43.6",
+      "date": "2026-11-28",
+      "publishedAt": "2026-11-28T00:40:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Lok Party: five new minigames and the Vault",
+      "body": [
+        "Five new party games join the rotation: Gem Vacuum Frenzy (vacuum gems, carry them home, bump rivals so they spill), Strike a Pose (race to tap the pose card), Face Off (doodle on your character's face and see every face revealed), Rooftop Relay (a 2v2 team race with a baton hand-off) and Tilting Deck (the roof leans and everything slides).",
+        "The Vault is now a shelf in the Lok Party menu: forge shards into permanent unlocks, break them for dust, or reroll three into a new one."
+      ]
+    },
+    {
+      "number": 243,
+      "version": "0.43.5",
+      "date": "2026-11-27",
+      "publishedAt": "2026-11-27T22:30:00Z",
+      "kind": "bugfix",
+      "categoryLabel": "Bugfix",
+      "categoryColor": "#34d399",
+      "categoryLore": "Small repairs keep the block moving.",
+      "title": "Rain that really falls",
+      "body": [
+        "Rain now falls the whole way down the screen instead of jumping back up every few steps, with near and far drops and little splashes where they land."
+      ]
+    },
+    {
+      "number": 242,
+      "version": "0.43.4",
+      "date": "2026-11-27",
+      "publishedAt": "2026-11-27T20:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Wild and peaceful looks",
+      "body": [
+        "Six new auras. Wild: Event Horizon (a pocket black hole), Prism Storm and Lightning Cage. Peaceful: Koi Pond, Firefly Meadow and Sakura Drift.",
+        "Eight new palettes. Wild: Acid Bloom, Void Static, Molten Chrome and Bioluminescent Abyss. Peaceful: Lavender Dusk, Sea Glass, Morning Matcha and Festival Lantern."
+      ]
+    },
+    {
+      "number": 241,
+      "version": "0.43.3",
+      "date": "2026-11-27",
+      "publishedAt": "2026-11-27T19:45:00Z",
+      "kind": "bugfix",
+      "categoryLabel": "Bugfix",
+      "categoryColor": "#34d399",
+      "categoryLore": "Small repairs keep the block moving.",
+      "title": "Controllers: game controls reminder, back and scroll",
+      "body": [
+        "On Xbox, the game now tells you how to switch the browser to game controls, so the sticks stop moving a cursor and zooming the page.",
+        "B uses the back or close button on screens where it did nothing before, and the right stick scrolls long menus.",
+        "Rebinding a controller button no longer triggers the menu at the same time.",
+        "The Soundtrack screen now lists every release, newest first, with one press to play."
+      ]
+    },
+    {
+      "number": 240,
+      "version": "0.43.2",
+      "date": "2026-11-27",
+      "publishedAt": "2026-11-27T19:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Faith Mode (optional)",
+      "body": [
+        "Settings > Faith (optional): choose Christian for a verse of the day under the title, an optional bouncing Bible reminder, and the whole Bible to read (King James Version and World English Bible) with bookmarks, notes and search.",
+        "It is free, off by default, and nothing in the game needs it. It never shows up during a run or a minigame."
+      ]
+    },
+    {
+      "number": 239,
+      "version": "0.43.1",
+      "date": "2026-11-27",
+      "publishedAt": "2026-11-27T18:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Full screen and pop-out button",
+      "body": [
+        "A small square button (top right by default) fills the screen with one tap, or pops the game out into its own window you can move anywhere and keep on top. It fades when you are not using it. Pick what it does and where it sits in Settings.",
+        "Lok Party minigames play with a controller: stick to move, A, X or a bumper to dash.",
+        "Auto power saving also kicks in on a games console, so graphics stay light there."
+      ]
+    },
+    {
+      "number": 238,
+      "version": "0.42.99",
+      "date": "2026-11-27",
+      "publishedAt": "2026-11-27T17:30:00Z",
+      "kind": "bugfix",
+      "categoryLabel": "Bugfix",
+      "categoryColor": "#34d399",
+      "categoryLore": "Small repairs keep the block moving.",
+      "title": "Xbox controller support",
+      "body": [
+        "On Xbox, the D-pad and left stick now move through menus. A selects, B or Start goes back.",
+        "Fixed the character walking one way on its own when playing with a controller in a console browser.",
+        "Console browsers now draw at a lighter resolution to cut lag."
+      ]
+    },
+    {
+      "number": 237,
+      "version": "0.42.98",
+      "date": "2026-11-27",
+      "publishedAt": "2026-11-27T17:10:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Lok Party: Roof Collapse, the main event",
+      "body": [
+        "Roof Collapse now drops four rings, one after another, down to a tiny last ring. Each drop counts down 3, 2, 1, cracks and shakes, then the ring shatters and tumbles down the building.",
+        "Sharper controls: on desktop your character follows the mouse and a click dashes instantly; on a phone there is a DASH button for your second thumb. A dash pressed just early still fires.",
+        "Clutch saves: knocked over the edge? Dash back in fast and you stay on the roof."
+      ]
+    },
+    {
+      "number": 236,
+      "version": "0.42.97",
+      "date": "2026-11-27",
+      "publishedAt": "2026-11-27T16:20:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Lok Party: Roof Collapse",
+      "body": [
+        "A second rooftop arena: the floor drops away one ring at a time. Each ring cracks and flashes red before it falls, so get to the middle.",
+        "Roof Collapse joins the board rotation and the Party games menu."
+      ]
+    },
+    {
+      "number": 235,
+      "version": "0.42.96",
+      "date": "2026-11-27",
+      "publishedAt": "2026-11-27T15:40:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Lok Party: Roof Rumble",
+      "body": [
+        "A new minigame: shove your rivals off a crumbling neon rooftop. Drag to move, tap to dash, and dash into boom barrels to blast everyone nearby.",
+        "Every minigame now opens with a proper entrance: title, the four characters lining up, the controls, then 3, 2, 1, GO.",
+        "Party games on the Lok Party menu lets you jump straight into Roof Rumble or Ring Run Rush for practice."
+      ]
+    },
+    {
+      "number": 234,
+      "version": "0.42.95",
+      "date": "2026-11-27",
+      "publishedAt": "2026-11-27T08:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Lok Party: Ring Run Rush",
+      "body": [
+        "A new minigame: all four of you sprint down a neon street, steering through rings and dodging boulders, with a podium at the end. It takes turns with the Lok Drop on the board.",
+        "The Lok Party menu now lists this week's missions and your progress."
+      ]
+    },
+    {
+      "number": 233,
+      "version": "0.42.94",
+      "date": "2026-11-27",
+      "publishedAt": "2026-11-27T08:10:00Z",
+      "kind": "bugfix",
+      "categoryLabel": "Bugfix",
+      "categoryColor": "#34d399",
+      "categoryLore": "Small repairs keep the block moving.",
+      "title": "Lok Party: step away and come back",
+      "body": [
+        "Switching apps during an online party now gives you 90 seconds to get back, and your friends see that you stepped away.",
+        "A saved capsule can be opened from the Lok Party menu."
+      ]
+    },
+    {
+      "number": 232,
+      "version": "0.42.93",
+      "date": "2026-11-26",
+      "publishedAt": "2026-11-26T22:30:00Z",
+      "kind": "bugfix",
+      "categoryLabel": "Bugfix",
+      "categoryColor": "#34d399",
+      "categoryLore": "Small repairs keep the block moving.",
+      "title": "Lok Party: easier to play",
+      "body": [
+        "Lok Party menus and board choices now work from a keyboard.",
+        "In online parties your friends are named on the board, and those matches no longer move your Solo Blitz rank.",
+        "A party invite that arrives during a run asks again before leaving it."
+      ]
+    },
+    {
+      "number": 231,
+      "version": "0.42.92",
+      "date": "2026-11-26",
+      "publishedAt": "2026-11-26T18:35:00Z",
+      "kind": "bugfix",
+      "categoryLabel": "Bugfix",
+      "categoryColor": "#34d399",
+      "categoryLore": "Small repairs keep the block moving.",
+      "title": "Lok Party: friends stay in step",
+      "body": [
+        "Online parties now recover from a weak connection: a missed turn, choice, minigame score or start message is sent again instead of freezing the game.",
+        "A double tap can no longer spend your choice on someone else's turn, and your room code stays the same while your profile loads."
+      ]
+    },
+    {
+      "number": 230,
+      "version": "0.42.91",
+      "date": "2026-11-26",
+      "publishedAt": "2026-11-26T18:15:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Lok Party: play with friends",
+      "body": [
+        "A Lok Party door now sits on the hideout main floor.",
+        "Host a Turbo Crown Blitz room, then invite friends with a link, the share sheet or a crew invite that pops up wherever they are in the game. Bots take any open seat, and if someone drops, a bot finishes for them. Minigames are played on each screen with the same seed and the scores are combined."
+      ]
+    },
+    {
+      "number": 229,
+      "version": "0.42.90",
+      "date": "2026-11-26",
+      "publishedAt": "2026-11-26T18:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Lok Party: Turbo Crown Blitz on the Monroe Loop",
+      "body": [
+        "A full party board game for you and three bots: roll the dice block or your Signature Die, race to Lok the Owl, buy Crowns for 20 coins, and climb fire escapes, cross the river gantry or ride the boulder chute. Five items, hack terminals, ARCHON taxes, glitch traps, night shifts every three rounds, three-round Overtime, a Lok Drop minigame every round and two surprise Bonus Crowns at the end. Pick 5, 10 or 15 rounds.",
+        "The city is alive to the touch: tap windows to switch their lights, recolor neon signs, switch street lamps, rustle trees, ripple the river, and tap the night sky for a shooting star. Buildings now sit in proper depth and turn see-through when they would hide you.",
+        "The Lok Drop vault got a full art pass with riveted walls, lock-wheel doors, warning beacons and puddle reflections."
+      ]
+    },
+    {
+      "number": 228,
+      "version": "0.42.89",
+      "date": "2026-11-26",
+      "publishedAt": "2026-11-26T16:45:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Lok Party: crack the Gold L capsule",
+      "body": [
+        "Vault Capsules now open with a hands-on crack: tap, swipe across the seam or hold, watch it split in a burst of confetti, then see your survivor wear each reward.",
+        "The Lok Drop bots now get sharper as your Solo Blitz rank climbs, with one softer bot in every match."
+      ]
+    },
+    {
+      "number": 227,
+      "version": "0.42.88",
+      "date": "2026-11-26",
+      "publishedAt": "2026-11-26T16:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Lok Party preview: The Lok Drop",
+      "body": [
+        "A first playable look at Lok Party. The Lok Drop is a 60-second vault scramble for you and three bots: crack falling capsules, dash into rivals to knock their loot loose, and bank it in the Extraction Ring before the vault slams shut.",
+        "Every match gets a grade from C to S+ and feeds its own progress: character mastery, a Solo Blitz rank, a 50-tier Split Pass, Vault Capsules and Beacon Keys. Your first win each day also sends a little Cred to your hideout. Party progress never changes your fighters in the main game."
+      ]
+    },
+    {
+      "number": 226,
+      "version": "0.42.87",
+      "date": "2026-11-26",
+      "publishedAt": "2026-11-26T12:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Street events",
+      "body": [
+        "Endless now throws short surprise events at you every minute or two: Free trial (weapons at full power), Loading screen (everything else freezes), Sugar rush, Jackpot hour (all cred pays double), Patch notes, Reskin and Half time. A label above your fighter shows what is running and for how long."
+      ]
+    },
+    {
+      "number": 225,
+      "version": "0.42.86",
+      "date": "2026-11-26",
+      "publishedAt": "2026-11-26T11:15:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Block milestones and three new ring layouts",
+      "body": [
+        "Every 5 new city blocks you cross in Endless now gives a small bonus to a random stat, and every 25 gives a bigger one with a burst of tokens. Going back over blocks you already crossed pays nothing.",
+        "Three new street layouts: a short Sprint lane, a long Gauntlet and a Jackpot arc packed with coin rings."
+      ]
+    },
+    {
+      "number": 224,
+      "version": "0.42.85",
+      "date": "2026-11-26",
+      "publishedAt": "2026-11-26T10:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Ring Runs",
+      "body": [
+        "Rings now float over the streets of Endless. Run through speed rings for a boost, coin rings for cred and surge rings for a lift, and chain them for pitch-climbing dings and bonuses.",
+        "Some streets hide a full Ring Run: dash through every gate in order, grab coins and a rising multiplier, and race two laser rivals whose trails burn enemies. Win and the whole screen bursts into tokens: gold, red, purple, teal, green, blue and white, each with its own effect, including an overshield."
+      ]
+    },
+    {
+      "number": 223,
+      "version": "0.42.84",
+      "date": "2026-11-26",
+      "publishedAt": "2026-11-26T09:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Street Life: boulders and power states",
+      "body": [
+        "Boulders now sit on open ground in Endless. Shove one and it rolls through the crowd. A crumbling boulder wears down with every hit and breaks into a random reward, including two new power states: Gilded (hard to hurt, hits harder) and Supersonic (very fast).",
+        "New operators: Golden Hour, Quarry Kid and Lost-and-Found Lou, who can crack Lock Packs out of boulders.",
+        "New effects: rolling dust, crumble chips, golden seams on a wearing boulder, and power-state rings and speed streaks on your fighter."
+      ]
+    },
+    {
+      "number": 222,
+      "version": "0.42.83",
+      "date": "2026-11-26",
+      "publishedAt": "2026-11-26T08:45:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Four more operators to earn",
+      "body": [
+        "Rink Rat, Upstream Fenn, Pier Beacon and Salvage Sal join the roster. Each is unlocked by kills or by clearing Back Alley, and each brings its own weapon and ultimate."
+      ]
+    },
+    {
+      "number": 221,
+      "version": "0.42.82",
+      "date": "2026-11-26",
+      "publishedAt": "2026-11-26T08:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Four new operators",
+      "body": [
+        "Four new operators join the roster: The Chairman, Lake Effect, Tollkeeper and Dead Letter. Each one has its own weapon, ultimate and silhouette, all drawn procedurally for 616."
+      ]
+    },
+    {
+      "number": 220,
+      "version": "0.42.81",
+      "date": "2026-11-25",
+      "publishedAt": "2026-11-25T20:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Saves stay exactly yours",
+      "body": [
+        "Behind-the-scenes test tools now only last for one session, so reloading the game always brings back exactly the progress you saved."
+      ]
+    },
+    {
+      "number": 219,
+      "version": "0.42.80",
+      "date": "2026-11-25",
+      "publishedAt": "2026-11-25T12:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Looks shared with Queens N Kings",
+      "body": [
+        "Eight new menu themes now exist in both 616 Survivor and Queens N Kings under the same names: Ember Court, Moss Cathedral, Tidepool Neon, Paper Moon, Copper Rain, Berry Static, Salt Flat and Sunken Crown. Pick them in your hideout themes. Looks only."
+      ]
+    },
+    {
+      "number": 218,
+      "version": "0.42.79",
+      "date": "2026-11-24",
+      "publishedAt": "2026-11-24T20:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "The Boost Jar",
+      "body": [
+        "Finishing runs now fills a shared Boost Jar that sits next to the owl in the Lok Shop. Open it to collect a share of what you earned in the last day and earn extra for an hour or two. Plays in Queens N Kings fill the same jar. When the jar is worth a visit, your run summary says so once, and you can ignore it and keep playing. The Armory, Lok chat and the Training Arena also fit phone screens better."
+      ]
+    },
+    {
+      "number": 217,
+      "version": "0.42.78",
+      "date": "2026-11-24",
+      "publishedAt": "2026-11-24T12:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Rewards fly to your cred",
+      "body": [
+        "When you finish a run with a daily contract answered, the reward now bursts out of the Broadcast Board, hangs for a beat, then flies into your cred total, which bumps as each piece lands. Reduced motion or a hidden tab just shows the total."
+      ]
+    },
+    {
+      "number": 216,
+      "version": "0.42.77",
+      "date": "2026-11-23",
+      "publishedAt": "2026-11-23T23:59:30Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "See other players in the Lok hall",
+      "body": [
+        "When you stand in the Lok hall you now see other players who are there at the same time, from Survivor 616 and Queens N Kings, as small tokens with a game tag and a short name. You show up as Guest plus a code until you pick a name. Nothing is stored, and you only appear while the hall is open and the tab is visible."
+      ]
+    },
+    {
+      "number": 215,
+      "version": "0.42.76",
+      "date": "2026-11-23",
+      "publishedAt": "2026-11-23T23:59:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "One Lok hall for both games",
+      "body": [
+        "The Lok hall is now a single shared layout. Queens N Kings draws the same hall in its own game with your Queens character, and its Hall door leads to its public hall. The Survivor 616 door there opens this game."
+      ]
+    },
+    {
+      "number": 214,
+      "version": "0.42.75",
+      "date": "2026-11-23",
+      "publishedAt": "2026-11-23T23:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Your room reacts to your save",
+      "body": [
+        "Objects in your room now show what you have: how many fighters you own, pets in the kennel, creatures found in the bestiary, your cred on the shop counter, and a red alert on the daily stash when a login bonus is waiting. Walk up to the stash and use it to collect.",
+        "The room now has a 616 skyline and neon sign in the back wall, and furniture that looks like what it opens: wardrobe doors, shelves of books, a weapon rack, a cot, a desk with a screen.",
+        "Queens N Kings can now send its bedroom door to the Lok hall here (Settings, Online door leads to, Lok hall)."
+      ]
+    },
+    {
+      "number": 213,
+      "version": "0.42.74",
+      "date": "2026-11-23",
+      "publishedAt": "2026-11-23T22:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Walk around your bedroom",
+      "body": [
+        "The hideout menu now has a Your room button. Walk your selected character around a bedroom and use things instead of menus: the wardrobe opens your roster, the map table opens runs, the shelf opens the bestiary, and so on. Tap to walk, or use WASD and E.",
+        "The door in your room leads to the Lok hall, the shared hall that connects every Lok game. Queens N Kings has a doorway there. A lever by the door will later switch between a public hall and the Lok hall; 616 has no public hall yet, so the door always goes to the Lok hall."
+      ]
+    },
+    {
+      "number": 212,
+      "version": "0.42.73",
+      "date": "2026-11-23",
+      "publishedAt": "2026-11-23T20:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Held by ARCHON: rescues follow the lore",
+      "body": [
+        "Survivors are now held in ARCHON-616 digitization relays: hard-light bars and a siphon mast draining their Soul Sparks. A meter beside the relay shows how much is left, and they glitch harder the longer they are held.",
+        "Free them fast and keep their Soul Sparks: up to double cred. Standing in the ring sends the sparks back into them and the relay shatters. Nobody is ever lost, slow rescues just pay less."
+      ]
+    },
+    {
+      "number": 211,
+      "version": "0.42.72",
+      "date": "2026-11-23",
+      "publishedAt": "2026-11-23T18:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Juicier rescues, better dungeon doors and chests",
+      "body": [
+        "Rescues feel livelier: the survivor notices you and the cage rattles as you near, pips light up each quarter of the lock, the last stretch strobes, and the release has a flash, cracks in the ground, confetti and a survivor who hops out and runs to you. You also see +25 CRED.",
+        "Dungeon doorways are now stone arches with torchlit stairs. The way-out door has running chevrons, and treasure chests show locked, unlocked and opened with chains, a breathing lid and light pouring out."
+      ]
+    },
+    {
+      "number": 210,
+      "version": "0.42.71",
+      "date": "2026-11-23",
+      "publishedAt": "2026-11-23T16:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Rescues look and feel better",
+      "body": [
+        "Trapped survivors now sit in a proper iron cage with a light beacon above it, so you can spot them from across the map.",
+        "Stand in the ring and the bars bow open, the padlock cracks and sparks fly. When the survivor is freed the cage bursts apart with a flash, a shake and a FREED call-out.",
+        "When the cage is off screen, an arrow on the screen edge points you toward it."
+      ]
+    },
+    {
+      "number": 209,
+      "version": "0.42.70",
+      "date": "2026-11-23",
+      "publishedAt": "2026-11-23T07:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Original sound icon",
+      "body": [
+        "The music mute button now uses the new hand-drawn sound and mute icons instead of a stock speaker."
+      ]
+    },
+    {
+      "number": 208,
+      "version": "0.42.69",
+      "date": "2026-11-23",
+      "publishedAt": "2026-11-23T06:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "More original icons",
+      "body": [
+        "Seven new hand-drawn icons joined the set: house, trophy, scroll, map, menu, sound and mute. They share the same faceted look as the rest, so screens that need them stay in one style.",
+        "They also match the icons in Queens N Kings, so both games feel like one family."
+      ]
+    },
+    {
+      "number": 207,
+      "version": "0.42.68",
+      "date": "2026-11-23",
+      "publishedAt": "2026-11-23T05:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "What's next in the hideout",
+      "body": [
+        "New players now see one small What's next chip on the hideout strip that points to the next step: open your first packs, pick a look for you and your LokPets, take your first run, and save your progress when sign-in is available.",
+        "Press Go to jump straight there, or Not now to move on. It never pops up over what you are doing, and it goes away once you have played a run."
+      ]
+    },
+    {
+      "number": 206,
+      "version": "0.42.67",
+      "date": "2026-11-23",
+      "publishedAt": "2026-11-23T04:40:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Save your progress after the first win",
+      "body": [
+        "After your first fight, the reward card now has an optional Save my progress with a Lok account button when sign-in is available. It opens the account page on top of the card, so your partner and rewards are kept when you close it."
+      ]
+    },
+    {
+      "number": 205,
+      "version": "0.42.66",
+      "date": "2026-11-23",
+      "publishedAt": "2026-11-23T04:30:00Z",
+      "kind": "bugfix",
+      "categoryLabel": "Bugfix",
+      "categoryColor": "#34d399",
+      "categoryLore": "Small repairs keep the block moving.",
+      "title": "First arrival fits on a phone",
+      "body": [
+        "After your first win on a phone, the reward card and the Learn the ropes / Skip buttons now fit on screen without scrolling, character names no longer sit on top of the portraits, and the music button stays clear of the rewards.",
+        "On wide screens the hideout top bar leaves room for the Looks & LokPets button so the two no longer overlap."
+      ]
+    },
+    {
+      "number": 204,
+      "version": "0.42.65",
+      "date": "2026-11-23",
+      "publishedAt": "2026-11-23T04:20:00Z",
+      "kind": "bugfix",
+      "categoryLabel": "Bugfix",
+      "categoryColor": "#34d399",
+      "categoryLore": "Small repairs keep the block moving.",
+      "title": "Steadier jukebox, one unlocked map",
+      "body": [
+        "The jukebox recovers on its own when a song fails to start: it retries once, then skips to the next track instead of getting stuck, and quick track switching no longer shows a false error.",
+        "Digital Disco can be unlocked again (it was waiting on a map that does not exist), Firefly Hollows Extreme has its backdrop back, and four maps gained their discovery text. Lit maps also draw their glows a little faster."
+      ]
+    },
+    {
+      "number": 203,
+      "version": "0.42.64",
+      "date": "2026-11-23",
+      "publishedAt": "2026-11-23T04:10:00Z",
+      "kind": "bugfix",
+      "categoryLabel": "Bugfix",
+      "categoryColor": "#34d399",
+      "categoryLore": "Small repairs keep the block moving.",
+      "title": "Dark maps show up again",
+      "body": [
+        "Underground, indoor and fog maps no longer open on a black screen. The darkness now dims the map outside your light instead of wiping it out, so you can see your character, enemies and pickups from the first second."
+      ]
+    },
+    {
+      "number": 202,
+      "version": "0.42.63",
+      "date": "2026-11-23",
+      "publishedAt": "2026-11-23T04:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Join a crew by link",
+      "body": [
+        "Crew leaders can make an invite link and QR code in the Crew tab. Anyone signed in who opens it joins your crew, up to four players. A link lasts 24 hours and a new one replaces the old.",
+        "If you are not signed in yet, you sign in first and then land in the crew."
+      ]
+    },
+    {
+      "number": 201,
+      "version": "0.42.62",
+      "date": "2026-11-23",
+      "publishedAt": "2026-11-23T03:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "One invite link, one QR",
+      "body": [
+        "Arena rooms now show a QR code next to the room link. Scan it or open the link and you land on the join screen with the code filled in.",
+        "Friend and room links use one shared format that Queens N Kings understands too. Links for modes only Queens N Kings has (matches, halls, watching) carry you across to that game. Older links keep working."
+      ]
+    },
+    {
+      "number": 200,
+      "version": "0.42.61",
+      "date": "2026-11-23",
+      "publishedAt": "2026-11-23T01:45:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "New icon art, nothing borrowed",
+      "body": [
+        "Every icon in the game is now original art drawn for 616: elements, fighting styles, relics, rarity marks, hats, celebrations, arrows, the minimap legend and the HUD. Emoji and stock symbols are gone from menus, popups and alerts.",
+        "Icons answer your touch: they lift when you hover or focus, snap down when you press, and dim when a control is locked. Reduced motion and power saver turn the movement off."
+      ]
+    },
+    {
+      "number": 199,
+      "version": "0.42.60",
+      "date": "2026-10-30",
+      "publishedAt": "2026-10-30T12:15:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Cleaner breaks and keyboard exits",
+      "body": [
+        "Broken pieces keep their fractures and leave ground shadows on the ground. Fresh hits add a short recoil, and crowded damage scenes reuse their hottest artwork snapshots instead of churning the entire cache.",
+        "Escape returns from run settings and soundtrack search without resuming the run. Chat keeps keyboard focus inside its window and returns focus to the dock when closed."
+      ]
+    },
+    {
+      "number": 198,
+      "version": "0.42.59",
+      "date": "2026-10-30",
+      "publishedAt": "2026-10-30T10:55:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Objects come apart, menus stay in reach",
+      "body": [
+        "Map props now split into pieces of their own artwork, with growing impact fractures, board and panel separation, tumbling shards and a settling rubble phase, using the ice and glass fracture system.",
+        "Dialogs, run settings, soundtrack controls and nested menus share a viewport layer above navigation. Typing in settings no longer triggers run shortcuts, and changing GUI layouts clears stale drawers.",
+        "Both chat and crew access now live in the navigation dock; duplicate hideout chat buttons have been removed."
+      ]
+    },
+    {
+      "number": 197,
+      "version": "0.42.58",
+      "date": "2026-10-30",
+      "publishedAt": "2026-10-30T05:45:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Scenery with substance",
+      "body": [
+        "Scenery across maps now carries plank grain, fasteners, masonry seams, glass reflections and living veins, with detail scaled to graphics quality.",
+        "Damage grows branching fractures; broken props throw material-shaped fragments with lift, spin and restrained dust. Prop details fade with the body, and reduced-motion effects stay still."
+      ]
+    },
+    {
+      "number": 196,
+      "version": "0.42.57",
+      "date": "2026-10-27",
+      "publishedAt": "2026-10-27T16:15:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Forgettable Data and the shared Lok music library",
+      "body": [
+        "Forgettable Data adds twelve recordings as a separate Survivor616 soundtrack. Exact duplicate uploads appear once.",
+        "The music library now browses by game, then soundtracks, albums, EPs and playlists. Lok Ecosystem owns the catalog shared with GSix and its Tamagotchi companion.",
+        "Data Spark stays first, existing unlock progress and personal files stay intact, and new releases arrive through a small cached catalog without changing the music currently playing."
+      ]
+    },
+    {
+      "number": 195,
+      "version": "0.42.56",
+      "date": "2026-10-27",
+      "publishedAt": "2026-10-27T12:20:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Arcade gameplay preview",
+      "body": [
+        "The GSix arcade can show the real attract simulation in a menu-free, silent card without mounting account or progression screens."
+      ]
+    },
+    {
+      "number": 194,
+      "version": "0.42.55",
+      "date": "2026-10-26",
+      "publishedAt": "2026-10-26T03:50:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Mute and sound meter from the GSix arcade",
+      "body": [
+        "When you play Survivor 616 inside the GSix arcade, the game bar can now mute and unmute the game, and a small meter next to it bounces with the sound so you can see at a glance whether the game is making noise.",
+        "Pick sound or muted before the game loads, and the choice is remembered on your device. Nothing changes when you play Survivor 616 on its own page."
+      ]
+    },
+    {
+      "number": 193,
+      "version": "0.42.54",
+      "date": "2026-10-25",
+      "publishedAt": "2026-10-25T21:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Wall-climb loading game and a lighter crew connection",
+      "body": [
+        "Loading screens now have a game: two skyscrapers, a night sky with the moon and stars, and you leap from wall to wall while sliding down to see how high you can climb before the game loads. It uses your own operator and your LokPet, dodges signs and vents, and keeps your best height. Settings has a switch to use the street walk instead.",
+        "Crew connections are lighter. The crew channel only opens when a crewmate is actually online or you have the Crew overlay, a run or a listening session open, and it closes after a minute in a hidden tab. Sends are rate-limited, crew runs send fewer updates and go quiet when nothing changes, and chat has a per-minute limit.",
+        "You can now mute a crewmate in the Crew overlay. Their chat lines stop showing for you."
+      ]
+    },
+    {
+      "number": 192,
+      "version": "0.42.53",
+      "date": "2026-10-25",
+      "publishedAt": "2026-10-25T20:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Crew runs, crew chat and playlists that follow you",
+      "body": [
+        "Crew runs let your crew drop in and out of a run together. Start one from the Crew overlay, pick an operator and an area, and your crewmates see a prompt that their crew is in a run. They can drop in at any time and drop out again; the run keeps going. Up to four players, each on their own device, with touch controls on phones.",
+        "While a run connects you get a loading screen you can play with: walk your operator along a quiet street, hop on bounce pads, scare the pigeons and pick up chips.",
+        "Crew chat and emotes are in the Crew overlay and as small pop-ups during runs. The pause menu now has a Crew button too. Settings has a Crew chat switch.",
+        "Custom playlists now follow you across devices when you are signed in. Only names, order and songs that ship with the game are saved; songs from your own files stay on the device that has them. Settings has a switch.",
+        "Crew runs are for fun: joined players are helpers that move and strike nearby enemies, and if the host falls the run ends for everyone."
+      ]
+    },
+    {
+      "number": 191,
+      "version": "0.42.52",
+      "date": "2026-10-25",
+      "publishedAt": "2026-10-25T18:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Spoke Queen and Jackhammer Jean grow with their weapons",
+      "body": [
+        "Spoke Queen and Jackhammer Jean no longer just hit harder as their signature weapons level up. At levels 2, 4, 6 and 8 each weapon gains a new behavior, and a pop-up tells you when it arrives.",
+        "The wheels can surge in a faster, wider orbit, burst when they hit, and finish as a full Mass Ride. The quake can echo, aftershock, slam a ring on every third swing and leave potholes behind.",
+        "The Character Select screen lists each weapon path, so you can see what the next level will do."
+      ]
+    },
+    {
+      "number": 190,
+      "version": "0.42.51",
+      "date": "2026-10-25",
+      "publishedAt": "2026-10-25T16:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Crew: friends, a crew of four, and listening together",
+      "body": [
+        "A new Crew button sits at the top right of every menu and opens an overlay above the whole game. Sign in with Discord, GitHub, Google or Apple and your name and picture come with you. Share your short friend code, show a QR code a friend can scan with their phone camera, or paste a code to add someone.",
+        "Start a crew of up to four players, invite friends, and see who is online and what they are doing. Players you have crewed up with show under Recent, so you can add them later. Crew invites and friend requests arrive live.",
+        "In the Jukebox Room, the headphones button invites your crew to listen together: everyone hears the same soundtrack song at the same place, and a follower can pause or leave whenever they like. Only the song and its place are shared, never the audio.",
+        "Settings, under Power, storage and data, has a Friends and crew switch that closes the live connection, and the overlay has Show me as online. Friends need one setup step on the shared Lok database before they switch on; until then the overlay says they are almost ready."
+      ]
+    },
+    {
+      "number": 189,
+      "version": "0.42.50",
+      "date": "2026-10-25",
+      "publishedAt": "2026-10-25T14:40:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Sound settings and your playlists on the shelves",
+      "body": [
+        "Music settings has a new Sound section: bass, mid and treble sliders, one-tap presets (Bass boost, Warm, Bright, Vocal, Small speaker, Late night), Even volume to level out loud and quiet parts, and Mono for one-earbud listening. It only shapes your player, so the discs and the beat pulse look the same, and nothing is created until you move a slider.",
+        "The Jukebox Room has a sliders button that cycles through the presets without leaving the room.",
+        "Playlists you build in the Music library now show up as shelves in the Jukebox Room, after your Favorites and Recently played. Songs that have a disc appear on the shelf; the rest stay in the library."
+      ]
+    },
+    {
+      "number": 188,
+      "version": "0.42.49",
+      "date": "2026-10-25",
+      "publishedAt": "2026-10-25T14:10:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Two new operators and four new run modifiers",
+      "body": [
+        "Spoke Queen is fast and circles herself with three spinning bicycle wheels that clip anything close. Her ultimate, Critical Mass, is the whole ride arriving at once: faster legs, harder wheels and a shove that clears the lane.",
+        "Jackhammer Jean is slow, heavy and loud. Her quakes roll out through the pavement and open potholes under the crowd, and Road Closed is a wide slam while she stands her ground. Both are in the roster now.",
+        "Four new run modifiers on the Roster page. Glass Cannon hits 60% harder with half the max HP. Paper Horde sends about 60% more enemies with roughly half the HP each. Jackpot Streets gives half again as much XP against tougher enemies. Frenzy attacks 30% faster, and enemies run 15% faster."
+      ]
+    },
+    {
+      "number": 187,
+      "version": "0.42.48",
+      "date": "2026-10-25",
+      "publishedAt": "2026-10-25T13:15:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Inventory, and a fix for songs that loop",
+      "body": [
+        "There is a new Items page in the bottom bar. Packs you find on runs or buy in the card shop now land there sealed and stack up, so you can save as many as you like and open them whenever you want, one at a time or ten at once. Your stash, crafting materials, key equipment and forged relics are all on the same page, and anything new since your last visit gets a +N chip.",
+        "Opening a sealed pack used to charge you again and never use the pack up. Opening is now free, and the pack is gone once it is opened. Packs found on a run show on the results page, and the shop shows how many sealed ones you already have. If you would rather packs open the moment you get them, flip the switch on the Items page.",
+        "Pausing a song and coming back, especially after switching apps, could replay the same few seconds over and over. The soundtrack now stops cleanly when your phone interrupts the sound, then clears the stuck bit and picks up where you left off. The pack opening screen also sits above everything now, so its Close button is always tappable."
+      ]
+    },
+    {
+      "number": 186,
+      "version": "0.42.47",
+      "date": "2026-10-25",
+      "publishedAt": "2026-10-25T03:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Favorites and your listening",
+      "body": [
+        "Heart any song in the Jukebox Room or on a pulled-out disc. Hearted songs gather on a Favorites shelf at the front of the room, and your latest songs sit on a Recently played shelf right behind it.",
+        "The pulled-out disc now shows how many times you have played that song and for how long. Counts and listening time stay on this device only and are never sent anywhere.",
+        "Settings, Music has new switches for the Favorites shelf, the Recently played shelf and remembering what you listen to, plus a Clear history button. Turning history off stops counting right away, and your hearts stay."
+      ]
+    },
+    {
+      "number": 185,
+      "version": "0.42.46",
+      "date": "2026-10-24",
+      "publishedAt": "2026-10-24T19:50:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Send to LOK Services",
+      "body": [
+        "If the game ever crashes, you can now press Send to LOK Services right on the crash screen, on the prompt after the game closed on you, or in Settings, Power, storage and data. It sends the same short, scrubbed details as Copy, once, and tells you whether it got through.",
+        "It works even if automatic crash sending is off or your browser asks not to be tracked, because you pressed it. No account, no device id and no page content go with it."
+      ]
+    },
+    {
+      "number": 184,
+      "version": "0.42.45",
+      "date": "2026-10-24",
+      "publishedAt": "2026-10-24T19:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Challenge codes",
+      "body": [
+        "After a run, tap Copy challenge code and send it to a friend by text, chat or on paper. On the Where tonight screen, a Challenge code box takes a code and starts that same block on that same night: same map, same waves, same loot rolls. Compare how far each of you got.",
+        "A code is just the map and the night, with a check character to catch typos. It is not stored or uploaded anywhere, and it only works for blocks you have unlocked."
+      ]
+    },
+    {
+      "number": 183,
+      "version": "0.42.44",
+      "date": "2026-10-24",
+      "publishedAt": "2026-10-24T18:50:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Daily message",
+      "body": [
+        "The hideout strip can now carry a short line from the 616 about what is new, once per note. It comes from one small public file on the game's own site: nothing about you is sent, it is read at most once a day, and it never loads while the battery saver or Data Saver is on or you are offline.",
+        "Settings, Power, storage and data has a Daily message switch to turn it off. The note there about what the game sends now lists it."
+      ]
+    },
+    {
+      "number": 182,
+      "version": "0.42.43",
+      "date": "2026-10-24",
+      "publishedAt": "2026-10-24T18:10:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Two tabs, one save",
+      "body": [
+        "If the game is open in two tabs, one tab can no longer quietly wipe what the other earned. When the older tab is about to save over newer progress, it pauses and asks whether to load the newest save or keep its own.",
+        "Settings, Power, storage and data has a switch, Protect my save across tabs. It is on by default."
+      ]
+    },
+    {
+      "number": 181,
+      "version": "0.42.42",
+      "date": "2026-10-24",
+      "publishedAt": "2026-10-24T16:40:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Tidier bar on a sideways phone",
+      "body": [
+        "The Live Game Bar takes less room when your phone is held sideways: the upgrade cards lay out in a single row with the icon beside the name, and the power-up button is a little smaller, so more of the fight stays visible."
+      ]
+    },
+    {
+      "number": 180,
+      "version": "0.42.41",
+      "date": "2026-10-24",
+      "publishedAt": "2026-10-24T16:10:00Z",
+      "kind": "hotfix",
+      "categoryLabel": "Hotfix",
+      "categoryColor": "#fbbf24",
+      "categoryLore": "A fast repair before the night runs on.",
+      "title": "Card shop crash fix",
+      "body": [
+        "The Card Shop binder page could make some phones run out of memory and reload, because it drew more than 70 animated card portraits at once. Portraits now draw and animate only while they are on screen (or just about to be) and hand their memory back when you scroll past, so at most about ten are alive at a time.",
+        "The same saving applies to every menu that shows character portraits, and portraits hold still while the battery saver is on."
+      ]
+    },
+    {
+      "number": 179,
+      "version": "0.42.40",
+      "date": "2026-10-24",
+      "publishedAt": "2026-10-24T15:40:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Faster first load",
+      "body": [
+        "The game opens faster. The first download is about 40 percent smaller because rarely opened screens, like Settings, the shops, the Archive, the Bestiary and the map builder, now load only when you open them.",
+        "While you sit on the hub, the game quietly loads the screens you are most likely to open next, so they still open instantly. It skips this while the battery saver or your browser Data Saver is on."
+      ]
+    },
+    {
+      "number": 178,
+      "version": "0.42.39",
+      "date": "2026-10-24",
+      "publishedAt": "2026-10-24T15:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Power, storage and data",
+      "body": [
+        "New Settings section, Power, storage and data. A battery saver (Off, Auto or On) trims the biggest power costs: run frame rate, the music-reactive glow and disc effects, the Jukebox Room screen lock and the drifting background animations. Auto switches on at 20 percent battery when not charging, or when your browser Data Saver is on. The fight and your rewards never change.",
+        "You can pick the saver frame rate (30, 45 or 60), turn the lock-screen music controls off, and stop the play-time tally. Crash reports moved here too.",
+        "A storage meter shows how big your save and your own music files are and how much space this game uses in total, with a Protect my save button that asks the browser to keep your data when the device runs low on space. A plain note lists the only three things the game ever sends: crash reports, the play-time tally and music links you paste yourself."
+      ]
+    },
+    {
+      "number": 177,
+      "version": "0.42.38",
+      "date": "2026-10-24",
+      "publishedAt": "2026-10-24T14:40:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Better listening and viewing",
+      "body": [
+        "Your soundtrack now shows up on the lock screen, in earbud controls and on car displays: title, album and the 616 icon, with play, pause, next, previous and a scrubbable playhead.",
+        "The Jukebox Room keeps your screen awake while music plays, so you can watch a whole song with the discs and the glow. Settings, Jukebox and soundtracks has a switch if you would rather let the screen sleep. A pulled-out song does the same.",
+        "New in the Jukebox Room: shuffle and repeat buttons, and a sleep timer that pauses the music after 15, 30, 60 or 90 minutes. On a keyboard, Space plays and pauses, N and P skip, S shuffles, R cycles repeat and F pulls the song out.",
+        "Behind the scenes: crash reports now name the screen the game was really on when it closed (they used to say a question mark), and every update is now typechecked, built and tested automatically before it can land."
+      ]
+    },
+    {
+      "number": 176,
+      "version": "0.42.37",
+      "date": "2026-10-24",
+      "publishedAt": "2026-10-24T12:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Jukebox shelves, spin and pull-out",
+      "body": [
+        "The Jukebox Room and the arrival-screen discs now keep one shelf per album. Swipe up or down (or use the arrows and dots on the side) and the next shelf slides in, so New Fits and every album after it are one swipe away instead of all squeezed on one row. The room opens on the shelf that is playing and remembers the one you left.",
+        "Spin any disc by hand without changing the song: switch on Spin in the Jukebox Room, then drag around the disc and let go. It coasts to a stop like a record.",
+        "Pull a song out: drag the centered disc up (or press the pull-out button) and the disc lifts out to a full screen of just that song, spinning with the music. Spin it, scrub it, repeat it, then swipe down to put it back.",
+        "Settings, Jukebox and soundtracks has two new switches: Stacked shelves, and Spin and pull out. Turn either off to get the old single tap-only row back. New Fits songs now get their own discs."
+      ]
+    },
+    {
+      "number": 175,
+      "version": "0.42.36",
+      "date": "2026-10-23",
+      "publishedAt": "2026-10-23T11:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Locked-down build",
+      "body": [
+        "Behind-the-scenes hardening. Nothing about how the game plays changed.",
+        "The secret phrases that unlock Dev Mode and the cheat bar are no longer stored as readable words in the game files. They are checked by a one-way scramble instead, so searching the shipped files turns up nothing.",
+        "The build now publishes no source maps and strips every comment, and a new check fails the build if either ever comes back."
+      ]
+    },
+    {
+      "number": 174,
+      "version": "0.42.35",
+      "date": "2026-10-23",
+      "publishedAt": "2026-10-23T02:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Live Game Bar",
+      "body": [
+        "New in-run interface, now the default: the Live Game Bar. One compact strip along the bottom of the screen holds everything you reach for, so it stays off the action.",
+        "An XP bar runs across the top of it, dim while you build up. Below it, the three options your next level-up will offer are shown ahead of time. They are the real ones: the options you see are exactly what you get when the level lands, and they only change when your build does.",
+        "When the XP bar fills, it lights up gold with a shine moving across and the three skills glow and become tappable. Tap one to take it, with a burst. Reroll and skip sit right beside the bar. It works the same whether your level-ups pause the run or keep going.",
+        "On the right: your power-up, dash and crew call-in buttons, with Draw, Freeze and the pantry heal as small buttons just above when they apply.",
+        "Prefer the old look? Settings has New UI and Classic corners. Classic keeps the separate corner buttons and the level-up panels exactly as they were."
+      ]
+    },
+    {
+      "number": 173,
+      "version": "0.42.34",
+      "date": "2026-10-23",
+      "publishedAt": "2026-10-23T01:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "LOK Chat Everywhere and New Fits",
+      "body": [
+        "Fixed the Card Shop closing the page on iPhone. The new page slide was animating the whole very long page at once; it now only animates one screen of it.",
+        "The bottom bar and Head out button no longer cover the end of every page. Each page now leaves room for them.",
+        "The bottom bar now has LokShop and LOK Chat. LOK Chat opens from any page, shows a badge for new chats and mail, and opens straight to your Mail when something is waiting. The floating Mailbox button is gone: Mail is the first row inside LOK Chat.",
+        "New things to type in LOK Chat, in any view: /roll 2d6, /flip, /8ball, /pick, /rps, /rate, /fortune, /vibe, /616, /me, /shrug, /time, /confetti, /disco, /mail and /clear. Type /help for the list. The bot replies on this device only and nothing is saved.",
+        "New Fits: a featured expansion playlist from guest artists, open from the start. DJ Misfit leads it with His Beat. Find it in the Music screen. More songs will be added over time.",
+        "The walking crew on the photosensitivity screen are brighter again, with a gentle swell instead of fading almost out."
+      ]
+    },
+    {
+      "number": 172,
+      "version": "0.42.33",
+      "date": "2026-10-23",
+      "publishedAt": "2026-10-23T01:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Slide and Swipe",
+      "body": [
+        "Moving between pages now slides. Go to a page further along the bottom bar and it glides in from the right; go back and it glides in from the left. Other screens ease up into place.",
+        "You can swipe with a finger to move between the bottom-bar pages: Hideout, Map, Roster, Card Shop and Settings. Swipe left for the next page, right for the previous one.",
+        "Swipes are ignored where a sideways drag already does something, such as scrolling rows of tabs, sliders, text boxes, pop-ups and the arrival screen, and plain up and down scrolling never turns a page. Reduced-motion devices skip the slide."
+      ]
+    },
+    {
+      "number": 171,
+      "version": "0.42.32",
+      "date": "2026-10-23",
+      "publishedAt": "2026-10-23T00:50:00Z",
+      "kind": "hotfix",
+      "categoryLabel": "Hotfix",
+      "categoryColor": "#fbbf24",
+      "categoryLore": "A fast repair before the night runs on.",
+      "title": "Discs Outside the Hideout",
+      "body": [
+        "Fixed the floating discs sometimes not showing up on the Outside the hideout screen. If the disc shelf fails to load or draw, you now get a clear card with a refresh button (and the game tries one refresh by itself) instead of a silent empty screen.",
+        "If you turned the discs off, a small note on that screen now says so and turns them back on with a tap. An empty shelf says why too.",
+        "A bad visit no longer parks the discs for good: the pause wears off after a day, and a paused shelf can no longer count its own pause as another bad visit."
+      ]
+    },
+    {
+      "number": 170,
+      "version": "0.42.31",
+      "date": "2026-10-23",
+      "publishedAt": "2026-10-23T00:40:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Glass and Ice",
+      "body": [
+        "New ice blocks. Shove one and it slides a long way across the floor, leaving a slick icy trail behind it. Anyone who walks onto the trail, you included, keeps their momentum and slides on past where they meant to stop or turn, and other props coast farther on it too. When an ice block finally breaks it bursts into frost and a slippery puddle.",
+        "New glass panes. They hold until you crack them, then shatter.",
+        "Cracks are much more detailed. Every hit grows a web of deep fractures, branches and hairlines out from exactly where it landed, drawn in layers so they look cut into the surface, with a white flash and a little shake on each hit. Glass gets a spider-web of rings, ice splits along long clean fault lines and frosts over.",
+        "Breaking plays out in frames: a white flash with every crack lit, then the block splits into dozens of shards that fly out from the point of impact, spin, bounce up and settle on the floor before fading, with a shock ring, glints, glass dust or frost mist, and new glass and ice shatter sounds.",
+        "Fulton Back Alley now has two panes of glass and two ice blocks to play with."
+      ]
+    },
+    {
+      "number": 169,
+      "version": "0.42.30",
+      "date": "2026-10-23",
+      "publishedAt": "2026-10-23T00:20:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Cheat Bar and Bouncy Menus",
+      "body": [
+        "Fixed the \"Block cleared\" screen freezing at the end of a match: the hand-off to the results could be postponed forever while the app was busy, and any hiccup while saving the result could strand you there. It now always hands over, and a Back to hideout button appears if it ever does not.",
+        "Notifications now drop in at the top of the screen, under the notch, with a springy bounce and a draining timer. Only three show at once, each one keeps its own timer, and anything that expires or is tapped away is filed in the Mailbox.",
+        "Menus got a quick refresh: a soft glow behind each page title, rounded glassy panels, cards that pop in one after another and bounce when you press them, and a livelier Sound Booth with a colour strip per pack and dancing bars while a pack previews.",
+        "A hidden Cheat bar now exists for testers. Dev Mode stays locked until the secret phrase is typed into LOK Chat. After that the Cheat bar (in LOK Chat and Settings) can grant any resource, open or relock every unlock, and play a few Easter eggs, which anyone can also trigger by typing confetti, disco, 616 or konami in LOK Chat."
+      ]
+    },
+    {
+      "number": 168,
+      "version": "0.42.29",
+      "date": "2026-10-23",
+      "publishedAt": "2026-10-23T00:08:30Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Learn the Ropes",
+      "body": [
+        "New players now get a guided first match right after their first fight with their starter LokPet: Monroe Strip, at high graphics quality, with coach cards for moving, your auto-firing weapon, XP gems, your LokPet, dashing, leveling up and surviving the block. Each card waits for you to actually do the thing, and you can skip the tutorial at any point.",
+        "Lok now drops by on dark stretches of a run, every so often and never more than three times a match, to suggest a light: Low-Light Optics from the Vendor, or a glowing weapon like the Phosphor Evoker Staff if you already own them.",
+        "In packed crowds, only a third of the enemies flash white when hit, so a big swarm no longer washes out into white blobs.",
+        "Holding a finger on the game no longer pops up the iPhone Copy and Translate bubble.",
+        "Fixed the Share button count and the tutorial step counter showing raw placeholders."
+      ]
+    },
+    {
+      "number": 167,
+      "version": "0.42.28",
+      "date": "2026-10-23",
+      "publishedAt": "2026-10-23T00:07:30Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Share Any Moment",
+      "body": [
+        "The match-over screen now leads with a big Head to hideout button, with Run it back and Share beside it.",
+        "Share opens a new panel. The Card tab shows your run card and sends it through your device share sheet or saves it. It can also send your result and the game link to X, Facebook, Reddit, WhatsApp, Telegram, Bluesky, email or text, or copy it.",
+        "The new Clips tab lets you pick any part of the match you just played: the last half minute is kept in short pieces on your device, alongside your highlight moments. Pick one or several, then share or save them. Nothing is uploaded unless you share it."
+      ]
+    },
+    {
+      "number": 166,
+      "version": "0.42.27",
+      "date": "2026-10-23",
+      "publishedAt": "2026-10-23T00:06:30Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Stay Where You Were",
+      "body": [
+        "When an update lands while the game is open, it refreshes itself to pick up the new version. That refresh used to drop you on the title screen, even in the middle of starting a match. It now returns you to the same screen, and straight back into the match you were starting."
+      ]
+    },
+    {
+      "number": 165,
+      "version": "0.42.26",
+      "date": "2026-10-23",
+      "publishedAt": "2026-10-23T00:05:30Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Bigger Reactions",
+      "body": [
+        "Disc pulse now has Low, Medium and High. Low is the gentle pulse from before. Medium adds a ring of spectrum bars around the disc that rise and fall with the bass, mids and treble. High is big and bold: taller bars, a wider halo and rings, and a colour wash that swells with the bass across the whole scene. High is the new default.",
+        "Moving from disc to disc now fires a change burst, a bright ring that sweeps out as the colour switches.",
+        "While a song plays and you browse to a different disc, the halo, beat pulse, shimmer, spectrum and wash keep reacting (a little softer) instead of going quiet.",
+        "New switches in Disc effects: Treble shimmer, Change burst, Spectrum and Colour wash."
+      ]
+    },
+    {
+      "number": 164,
+      "version": "0.42.25",
+      "date": "2026-10-23",
+      "publishedAt": "2026-10-23T00:04:30Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Disc Effects, Your Way",
+      "body": [
+        "Disc pulse now has six switches in Jukebox & soundtracks settings: bass halo, rings, arcs, beat pulse, tempo spin and disc size. Beat pulse is locked to the song itself, bursting out on every beat and harder on the bar line. Tempo spin turns the arcs at the song's BPM. Disc size makes the disc itself breathe with the music (off by default).",
+        "Changing song now fades the effect out, changes its colour while hidden, and fades it back in. Rings stay inside the gap to the neighbouring discs instead of showing behind them.",
+        "The heavy effect layers start a moment after a song begins and no longer use animated glows, to go easier on phones while a disc is starting.",
+        "The theme slider in the Look Lab now slides through the interface themes you own.",
+        "Head out on the nav bar now also runs the same travel checks as starting from the map list."
+      ]
+    },
+    {
+      "number": 163,
+      "version": "0.42.24",
+      "date": "2026-10-23",
+      "publishedAt": "2026-10-23T00:03:30Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Head Out Bar",
+      "body": [
+        "The Head out button is now joined to the top of the bottom nav bar, so they always sit together, on every page including the hideout. A faint Quick tag sits above it with the name of the map you picked.",
+        "On Where tonight? tap a map to pick it (a second tap plays it). Head out then goes straight to that map from anywhere; with no map picked it opens the map list.",
+        "The separate sticky Head out button and its setting are gone, since the bar replaces them."
+      ]
+    },
+    {
+      "number": 162,
+      "version": "0.42.23",
+      "date": "2026-10-23",
+      "publishedAt": "2026-10-23T00:02:30Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Title Screen Tidy",
+      "body": [
+        "The Roll the look button on the title screen now matches the Live feed button: same size and shape, with its name shown, and level with it along the bottom."
+      ]
+    },
+    {
+      "number": 161,
+      "version": "0.42.22",
+      "date": "2026-10-23",
+      "publishedAt": "2026-10-23T00:01:30Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Reactive Backgrounds & Random Play",
+      "body": [
+        "New Reactive background setting (Off, Soft or Full): the Jukebox Room and the arrival screen now glow and breathe with the music. Soft is gentler and lighter on phones.",
+        "The Jukebox & soundtracks settings now also hold Autoplay, Random order (shuffle, remembered between visits) and Repeat, so you can set up the music without opening the player."
+      ]
+    },
+    {
+      "number": 160,
+      "version": "0.42.21",
+      "date": "2026-10-23",
+      "publishedAt": "2026-10-23T00:00:30Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Pulsing Discs",
+      "body": [
+        "The playing disc now has a neon pulse around it that moves with the music: a halo that follows the bass and kicks on each hit, three rings that drift in and out of step with each other, and slow turning arcs. It loops without a seam, takes on the colour of each disc, and eases between songs.",
+        "Settings has a new Jukebox & soundtracks section with all the music options together: volume, react to the music, the floating discs, disc pulse (Off, Soft or Full), theater mix, and shortcuts to the Jukebox Room and the music library.",
+        "The Jukebox Room has Music library and Music settings buttons in its top left. A tab left open across an update now recovers with one reload more reliably."
+      ]
+    },
+    {
+      "number": 159,
+      "version": "0.42.20",
+      "date": "2026-10-22",
+      "publishedAt": "2026-10-22T23:59:59Z",
+      "kind": "hotfix",
+      "categoryLabel": "Hotfix",
+      "categoryColor": "#fbbf24",
+      "categoryLore": "A fast repair before the night runs on.",
+      "title": "No More Resets",
+      "body": [
+        "Bringing the discs back no longer restarts the game. If the discs cannot load after an update, they just stay away and the rest of the screen keeps working. The disc code is also loaded ahead of time so the tap is instant."
+      ]
+    },
+    {
+      "number": 158,
+      "version": "0.42.19",
+      "date": "2026-10-22",
+      "publishedAt": "2026-10-22T23:59:58Z",
+      "kind": "hotfix",
+      "categoryLabel": "Hotfix",
+      "categoryColor": "#fbbf24",
+      "categoryLore": "A fast repair before the night runs on.",
+      "title": "Quick Look Switch",
+      "body": [
+        "The quick look switch is back in the bottom left of the title screen: tap the dice to roll to the next look. The extra palette button beside Looks & LokPets was removed."
+      ]
+    },
+    {
+      "number": 157,
+      "version": "0.42.18",
+      "date": "2026-10-22",
+      "publishedAt": "2026-10-22T23:59:55Z",
+      "kind": "hotfix",
+      "categoryLabel": "Hotfix",
+      "categoryColor": "#fbbf24",
+      "categoryLore": "A fast repair before the night runs on.",
+      "title": "Looks Button Returns",
+      "body": [
+        "The Looks & LokPets button is back in the top right of every screen after the title, including the hideout, along with a new palette button beside it that switches to your next UI theme in one tap. On phones both are compact icons."
+      ]
+    },
+    {
+      "number": 156,
+      "version": "0.42.17",
+      "date": "2026-10-22",
+      "publishedAt": "2026-10-22T23:59:50Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Slimmer Hideout",
+      "body": [
+        "The hideout buttons are back above the walk scene as one slim swipeable row on phones, and the scene options are a single row too, so the screen takes far less vertical space.",
+        "If the game closes while the floating discs are showing, the discs now offer a \"Discs paused\" card you can tap to bring them back in the lightest mode. Playing a disc also quiets the rain sound, so only one thing is playing audio at a time."
+      ]
+    },
+    {
+      "number": 155,
+      "version": "0.42.16",
+      "date": "2026-10-22",
+      "publishedAt": "2026-10-22T23:59:30Z",
+      "kind": "hotfix",
+      "categoryLabel": "Hotfix",
+      "categoryColor": "#fbbf24",
+      "categoryLore": "A fast repair before the night runs on.",
+      "title": "Back Home",
+      "body": [
+        "Going back from the hideout (your phone back swipe or the browser Back button) now returns you to the title screen instead of getting stuck behind the one-time notice and starter screens."
+      ]
+    },
+    {
+      "number": 154,
+      "version": "0.42.15",
+      "date": "2026-10-22",
+      "publishedAt": "2026-10-22T23:59:00Z",
+      "kind": "hotfix",
+      "categoryLabel": "Hotfix",
+      "categoryColor": "#fbbf24",
+      "categoryLore": "A fast repair before the night runs on.",
+      "title": "Warning First",
+      "body": [
+        "The photosensitivity notice now comes straight after the title screen, before the Outside the hideout scene. It only shows once per visit."
+      ]
+    },
+    {
+      "number": 153,
+      "version": "0.42.14",
+      "date": "2026-10-22",
+      "publishedAt": "2026-10-22T23:58:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Smooth Way In",
+      "body": [
+        "The Outside the hideout scene now always plays after the title screen. The photosensitivity notice moved to right after Step inside, so it is the last thing before the hideout, and your operator and LokPets show faintly behind it, fading through the three theater levels until you touch the screen.",
+        "The hideout button bar (Back, Mission briefing, Looks, Lok chat, music) now sits right under the HIDEOUT headline."
+      ]
+    },
+    {
+      "number": 152,
+      "version": "0.42.13",
+      "date": "2026-10-22",
+      "publishedAt": "2026-10-22T23:50:00Z",
+      "kind": "hotfix",
+      "categoryLabel": "Hotfix",
+      "categoryColor": "#fbbf24",
+      "categoryLore": "A fast repair before the night runs on.",
+      "title": "Roomier Hideout",
+      "body": [
+        "The hideout walk scene now fills the full width of a phone screen and scales its height with the screen instead of looking squished. The control buttons at the top are tighter and scroll with the page on phones, so they stop covering the screen."
+      ]
+    },
+    {
+      "number": 151,
+      "version": "0.42.12",
+      "date": "2026-10-22",
+      "publishedAt": "2026-10-22T23:00:00Z",
+      "kind": "hotfix",
+      "categoryLabel": "Hotfix",
+      "categoryColor": "#fbbf24",
+      "categoryLore": "A fast repair before the night runs on.",
+      "title": "Crash Catcher",
+      "body": [
+        "If the game closes unexpectedly, the next time you open it Lok shows a small card with an error code and a Copy report button. The report also notes which disc you last tapped, so crashes around the Jukebox are easier to track down."
+      ]
+    },
+    {
+      "number": 150,
+      "version": "0.42.11",
+      "date": "2026-10-22",
+      "publishedAt": "2026-10-22T21:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Blueprint Discs",
+      "body": [
+        "Discs you have not unlocked yet now look like see-through blueprints. Tap one and Lok tells you how many run objectives it takes to open it, and how many you have left."
+      ]
+    },
+    {
+      "number": 149,
+      "version": "0.42.10",
+      "date": "2026-10-22",
+      "publishedAt": "2026-10-22T19:00:00Z",
+      "kind": "hotfix",
+      "categoryLabel": "Hotfix",
+      "categoryColor": "#fbbf24",
+      "categoryLore": "A fast repair before the night runs on.",
+      "title": "Lighter Discs",
+      "body": [
+        "The floating discs now use a lighter look on phones and keep fewer discs loaded at once, so scrolling and playing them no longer runs a phone out of memory. If the page ever closes unexpectedly while the discs are showing, the game switches them to the lightest mode, and turns them off if it happens twice in a row. You can still turn them back on in Settings."
+      ]
+    },
+    {
+      "number": 148,
+      "version": "0.42.9",
+      "date": "2026-10-22",
+      "publishedAt": "2026-10-22T17:00:00Z",
+      "kind": "hotfix",
+      "categoryLabel": "Hotfix",
+      "categoryColor": "#fbbf24",
+      "categoryLore": "A fast repair before the night runs on.",
+      "title": "Phone Fixes",
+      "body": [
+        "The Jukebox Room is lighter on phones: the color grade no longer redraws the whole screen, and swiping the discs only browses until you tap the middle one to play it.",
+        "Menus now scale smoothly with your screen width, so text and buttons are no longer oversized on phones. The Text size setting still works on top of that, and the notification button is a small icon on phones.",
+        "The photosensitivity warning is now a short title and one sentence with a gentle animation. Tap More info for the full guidance."
       ]
     },
     {
       "number": 147,
       "version": "0.42.8",
-      "date": "2026-11-28",
-      "publishedAt": "2026-11-28T20:00:00Z",
+      "date": "2026-10-22",
+      "publishedAt": "2026-10-22T16:00:00Z",
       "kind": "update",
       "categoryLabel": "Major Update",
       "categoryColor": "#22d3ee",
       "categoryLore": "The city finds a brighter rhythm.",
-      "title": "The Hideout Talks Back",
+      "title": "Crash Reports And A Calmer Warning",
       "body": [
-        "The crew now talk to each other. Every day a few little scenes between your rescued crew land in #hideout, from Vee and Mama Jo fighting over the good pan to Nyx and Cinder arguing about the ladder, and what they say follows the weather, the hour and how your last run went.",
-        "You can join in: say something in #hideout and one to three of the crew answer. Crew also have good and rough days that colour how they greet you, remember things like a run you cleared or a new face joining, and the lines they say as you walk up in the hideout now change with the weather and time of day. Every part can be switched off in Settings under LOK Chat."
+        "If the game crashes, the error page now shows a short error code and a Copy error report button. The report is also sent to the shared Lok project so it can be fixed: only the error text, game version, screen name and browser type, never an account or device id. Browsers set to Do Not Track never send, and Settings has a switch to turn sending off.",
+        "The seizure and photosensitivity warning has a cleaner, simpler layout with a slow, gentle glow. It still never flashes, and reduced motion turns the glow off."
       ]
     },
     {
       "number": 146,
       "version": "0.42.7",
-      "date": "2026-11-28",
-      "publishedAt": "2026-11-28T18:00:00Z",
-      "kind": "update",
-      "categoryLabel": "Major Update",
-      "categoryColor": "#22d3ee",
-      "categoryLore": "The city finds a brighter rhythm.",
-      "title": "Everyone Has More To Say",
+      "date": "2026-10-22",
+      "publishedAt": "2026-10-22T15:00:00Z",
+      "kind": "hotfix",
+      "categoryLabel": "Hotfix",
+      "categoryColor": "#fbbf24",
+      "categoryLore": "A fast repair before the night runs on.",
+      "title": "Smoother Updates",
       "body": [
-        "Every crew member now has their own things to talk about, with stories that open up as you get closer: Bulbosa on the crossing and the foam, Ruth on the stall, Frankie on the rails, Constance on the files, Theo on locks, Otis on the arcade, Sarge on the station, Patch on the three rooms, Mara on the pressure runs, and Latch on the long night. The rest of the crew gained a second topic.",
-        "A new LOK Chat section in Settings lets you switch each part of chat and crew chatter on or off on its own: the messenger, deeper conversations, questions back, two-part replies, messages from the crew, memories, and hideout chatter."
+        "If the game was open while a new version arrived, some screens could show a \"Something went wrong\" page. The game now reloads itself once to pick up the new version, and the floating discs can no longer take the arrival screen down if they fail to load."
       ]
     },
     {
       "number": 145,
       "version": "0.42.6",
-      "date": "2026-10-20",
-      "publishedAt": "2026-10-20T23:50:00Z",
+      "date": "2026-10-22",
+      "publishedAt": "2026-10-22T14:00:00Z",
       "kind": "update",
       "categoryLabel": "Major Update",
       "categoryColor": "#22d3ee",
       "categoryLore": "The city finds a brighter rhythm.",
-      "title": "LOK Chat Remembers The Thread",
+      "title": "Discs In The Rain",
       "body": [
-        "The crew now follow a conversation. Say \"why\" or \"tell me more\" and they go deeper, answer \"yes\" or \"no\" when they ask you something, and keep talking when you share how you feel instead of changing the subject.",
-        "Every crew member has more to say about their own world, and the closer you get the more they open up. Longer replies sometimes arrive as two messages, and the quick replies change to fit what you are talking about."
+        "The floating Lokifed discs now show on the Outside the hideout screen by default. Tap the middle disc to play it. If you want the plain rain scene back, turn it off in Settings."
       ]
     },
     {
       "number": 144,
       "version": "0.42.5",
-      "date": "2026-10-20",
-      "publishedAt": "2026-10-20T23:30:00Z",
+      "date": "2026-10-22",
+      "publishedAt": "2026-10-22T12:00:00Z",
       "kind": "update",
       "categoryLabel": "Major Update",
       "categoryColor": "#22d3ee",
       "categoryLore": "The city finds a brighter rhythm.",
-      "title": "Tell LokServer What Happened",
+      "title": "The Jukebox Room",
       "body": [
-        "When the game catches a crash, you can now type what you were doing before you send the report, and tick a box to send future crash reports automatically. Both are optional, and nothing is sent unless you press Send or turn automatic sending on.",
-        "After a report goes to LOK, LokServer says thank you."
+        "Beat Neon Arcade and pick up the Arcade Box that waits on the floor there, and a new place opens: the Jukebox Room. It is a dark, full-screen room where the Lokifed soundtrack plays as slow-turning discs, and the colors of the room follow the music.",
+        "Stay still and the room settles in. The controls fade out, and with Theater Mix on the sound opens up with more low end. Touch the screen and everything comes back. You can turn Theater Mix off in the room.",
+        "Settings also has an opt-in row to float the same discs outside the hideout on the arrival screen."
       ]
     },
     {
       "number": 143,
       "version": "0.42.4",
-      "date": "2026-10-20",
-      "publishedAt": "2026-10-20T23:00:00Z",
+      "date": "2026-10-21",
+      "publishedAt": "2026-10-21T12:00:00Z",
       "kind": "update",
       "categoryLabel": "Major Update",
       "categoryColor": "#22d3ee",
       "categoryLore": "The city finds a brighter rhythm.",
-      "title": "LokServer Catches Crashes",
+      "title": "Guests Count Too",
       "body": [
-        "If something breaks, LokServer the owl now catches it and tells you what went wrong in plain words instead of a blank screen. You can copy or download the report, or choose to send it to LOK. Nothing is sent unless you press Send.",
-        "You can turn this off, or see your crash log, in Settings under LOK Error Report."
+        "Time played without signing in now adds to the GSix guest total on gsix.online. Only the app name and the number of seconds are sent: nothing is saved on your device, nothing identifies you, and it is kept apart from the main total.",
+        "If your browser sends Global Privacy Control or Do Not Track, nothing is sent at all. Signing in still saves your time to your own account as before."
       ]
     },
     {

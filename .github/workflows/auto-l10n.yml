@@ -77,8 +77,23 @@ jobs:
           ENGINE: ${{ inputs.engine }}
         run: node packages/auto-l10n/bin/auto-translate.js sync --config artifacts/survivor-616/l10n.config.json ${ENGINE:+--engine "$ENGINE"}
 
+      # A long first run can finish after main has moved on, which made a plain push fail and lose the work.
+      # Commit, then rebase onto the latest main and push, retrying a few times. Only locale files change here,
+      # so the rebase never conflicts with anyone's code.
       - name: Commit translated files
-        uses: stefanzweifel/git-auto-commit-action@v5
-        with:
-          commit_message: 'chore(l10n): auto-translate new strings'
-          file_pattern: 'artifacts/survivor-616/src/locales/*.json artifacts/survivor-616/src/locales/.l10n-lock.json'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add artifacts/survivor-616/src/locales/*.json artifacts/survivor-616/src/locales/.l10n-lock.json
+          if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
+          git commit -m "chore(l10n): auto-translate new strings"
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            echo "push attempt $attempt failed, retrying"; sleep $((attempt * 5))
+          done
+          exit 1
+
+      # After the commit so good translations are never lost. A failure here means a machine translation
+      # dropped a variable, leaked a token, changed a brand name or used a banned word: fix it in the locale file.
+      - name: Quality gate for translations
+        run: node packages/auto-l10n/bin/auto-translate.js lint --config artifacts/survivor-616/l10n.config.json
