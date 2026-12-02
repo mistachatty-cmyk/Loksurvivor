@@ -2404,6 +2404,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Echo Wave: for 15 seconds every hit you land comes back once, a second later, at half strength.',
     ],
   },
+  { version: '0.43.41', date: '2026-12-02', publishedAt: '2026-12-02T15:00:00Z', kind: 'hotfix', title: 'Easier taps on the title, warning and first-arrival screens', body: ['Every button on the title screen, the photosensitivity warning and the first-arrival intro is now at least 44 pixels tall, so thumbs hit them the first time.', 'Small print on those screens is now at least 12 pixels so it reads on a phone, and the first-arrival header no longer sits under the full screen button.'] },
 ];
 
 export const CURRENT_VERSION = CHANGELOG[CHANGELOG.length - 1]!.version;

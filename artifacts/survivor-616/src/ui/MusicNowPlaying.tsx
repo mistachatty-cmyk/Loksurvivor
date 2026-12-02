@@ -43,7 +43,7 @@ export function MusicNowPlaying({ placement = 'default', onOpenMusic }: { placem
       <button
         type="button"
         onClick={playRandomUnlocked}
-        className={`${compactDock} grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/25 bg-black/75 text-white/75 backdrop-blur-sm transition hover:border-primary hover:text-primary`}
+        className={`${compactDock} grid h-[44px] w-[44px] shrink-0 place-items-center rounded-full border border-white/25 bg-black/75 text-white/75 backdrop-blur-sm transition hover:border-primary hover:text-primary`}
         aria-label={worldLine ? `${worldLine}. Play a random unlocked soundtrack track` : 'Play a random unlocked soundtrack track'}
         title={worldLine ?? undefined}
         data-testid="button-global-random-music"
@@ -58,7 +58,7 @@ export function MusicNowPlaying({ placement = 'default', onOpenMusic }: { placem
       <button
         type="button"
         onClick={() => setExpanded(true)}
-        className={`${compactDock} grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/25 bg-black/75 text-white/75 backdrop-blur-sm transition hover:border-primary hover:text-primary`}
+        className={`${compactDock} grid h-[44px] w-[44px] shrink-0 place-items-center rounded-full border border-white/25 bg-black/75 text-white/75 backdrop-blur-sm transition hover:border-primary hover:text-primary`}
         aria-label={`Now playing: ${player.currentTrack.title}. Open music controls.`}
         title={player.currentTrack.title}
         data-testid="music-now-playing-global"

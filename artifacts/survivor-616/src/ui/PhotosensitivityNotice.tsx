@@ -164,7 +164,7 @@ export function PhotosensitivityNotice({ onContinue, backdrop }: { onContinue: (
             type="button"
             autoFocus
             onClick={proceed}
-            className="group mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 border border-amber-300/60 bg-amber-300/10 px-5 py-3 text-sm font-black uppercase tracking-wider text-amber-50 shadow-[0_0_22px_rgba(251,191,36,0.12)] transition-colors hover:bg-amber-300/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
+            className="group mt-6 inline-flex min-h-[44px] w-full items-center justify-center gap-2 border border-amber-300/60 bg-amber-300/10 px-5 py-3 text-sm font-black uppercase tracking-wider text-amber-50 shadow-[0_0_22px_rgba(251,191,36,0.12)] transition-colors hover:bg-amber-300/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
             data-testid="button-photosensitivity-continue"
           >
             {t('photosensitivity.continue')}
@@ -175,7 +175,7 @@ export function PhotosensitivityNotice({ onContinue, backdrop }: { onContinue: (
             type="button"
             onClick={() => setMore((v) => !v)}
             aria-expanded={more}
-            className="mx-auto mt-3 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-cyan-100/70 hover:text-cyan-50"
+            className="mx-auto mt-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 text-[12px] font-bold uppercase tracking-widest text-cyan-100/70 hover:text-cyan-50"
             data-testid="button-photosensitivity-more"
           >
             {more ? t('photosensitivity.less') : t('photosensitivity.more')}
@@ -189,25 +189,25 @@ export function PhotosensitivityNotice({ onContinue, backdrop }: { onContinue: (
               animate={reduce ? undefined : { opacity: 1, y: 0 }}
               transition={{ duration: 0.3 }}
             >
-              <p className="text-xs leading-relaxed text-white/70">{t('photosensitivity.body')}</p>
+              <p className="text-[12px] leading-relaxed text-white/70">{t('photosensitivity.body')}</p>
               <ul className="space-y-2">
                 {triggers.map(({ Icon, text, color }, index) => (
                   <li key={index} className="flex items-start gap-2.5">
                     <Icon className={`mt-0.5 shrink-0 ${color}`} size={14} aria-hidden="true" />
-                    <span className="text-xs leading-snug text-white/70">{text}</span>
+                    <span className="text-[12px] leading-snug text-white/70">{text}</span>
                   </li>
                 ))}
               </ul>
               <div className="border-l-2 border-rose-400/70 bg-rose-400/[0.07] px-3 py-2">
-                <h2 className="text-xs font-black uppercase tracking-wide text-rose-100">{t('photosensitivity.stopTitle')}</h2>
-                <p className="mt-1 text-xs leading-relaxed text-white/70">{t('photosensitivity.stop')}</p>
+                <h2 className="text-[12px] font-black uppercase tracking-wide text-rose-100">{t('photosensitivity.stopTitle')}</h2>
+                <p className="mt-1 text-[12px] leading-relaxed text-white/70">{t('photosensitivity.stop')}</p>
               </div>
-              <p className="text-xs leading-relaxed text-white/50">{t('photosensitivity.safer')}</p>
-              <p className="text-xs leading-relaxed text-cyan-100/70">{t('photosensitivity.tip')}</p>
+              <p className="text-[12px] leading-relaxed text-white/50">{t('photosensitivity.safer')}</p>
+              <p className="text-[12px] leading-relaxed text-cyan-100/70">{t('photosensitivity.tip')}</p>
             </motion.div>
           ) : null}
 
-          <label className="mt-4 inline-flex cursor-pointer items-center gap-2 text-xs text-white/50">
+          <label className="mt-4 inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-[12px] text-white/50">
             <input
               type="checkbox"
               checked={dontShow}
