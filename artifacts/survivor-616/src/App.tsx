@@ -8,7 +8,8 @@ import { AttractMode } from '@/ui/AttractMode';
 import { CheatFxLayer } from '@/ui/CheatFxLayer';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-import { ErrorBoundary } from '@/components/error-boundary';
+import { AppCrashBoundary } from '@/components/lok-crash-boundary';
+import { setCrashScreen as setReportScreen } from '@/lib/lokErrorReport';
 import { Toaster } from '@/components/ui/toaster';
 import { MusicProvider } from '@/game/audio/musicPlayer';
 import { useSfxPlayer } from '@/game/audio/useSfxPlayer';
@@ -93,6 +94,8 @@ import { markOnboardingDone } from '@/lib/onboardingStore';
 import { createLokPetArchiveFixtureResult } from '@/test/lokpetArchiveFixture';
 import { RELIC_BY_DISCOVERY_ID } from '@/game/data/relics';
 import { customMapToArea } from '@/game/data/customMaps';
+import { mayhemArea, isMayhemAreaId, MAYHEM_AREA_ID, MAYHEM_DAILY_PLAYS } from '@/game/data/coinMayhem';
+import { bountyHuntArea, bountyIdFromHuntArea, huntAreaId, isHuntAreaId, mayhemPlaysToday } from '@/game/data/bounties';
 import { inviteDestination, parseInvite } from '../../../lib/lok-universe/src/invite';
 const ArchivePanel = lazy(() => import('@/ui/ArchivePanel').then((m) => ({ default: m.ArchivePanel })));
 const DirectorTerminalPanel = lazy(() => import('@/ui/DirectorTerminalPanel').then((m) => ({ default: m.DirectorTerminalPanel })));
@@ -308,7 +311,7 @@ function Game() {
   useEffect(() => { void restoreStudioAppearances().catch(() => {}); }, []);
   const { meta, markOnboarded, selectedCharacter, completeRun, completeSectorMission, enterHideout, unlockedAreas, unlockedRooms } = useMeta();
   const [screen, setScreen] = useState<Screen>(() => initialScreen());
-  useEffect(() => setCrashScreen(screen.name), [screen.name]);
+  useEffect(() => { setReportScreen(screen.name); return setCrashScreen(screen.name); }, [screen.name]);
   // On the hub, quietly load the screens most likely to be opened next (skipped while saving power).
   const onHub = screen.name === 'hub';
   useEffect(() => {
@@ -357,6 +360,14 @@ function Game() {
     if (previous) setScreen(previous);
     else goHub();
   }, [goHub]);
+
+  /** A hunt map for a bounty that is still open (the same rule for the run and its summary/retry). */
+  const huntAreaFor = useCallback((areaId: string) => {
+    if (isMayhemAreaId(areaId)) return mayhemPlaysToday(meta.bountyState, Date.now()) < MAYHEM_DAILY_PLAYS ? mayhemArea() : undefined;
+    if (!isHuntAreaId(areaId)) return undefined;
+    const b = meta.bountyState.list.find((x) => x.id === bountyIdFromHuntArea(areaId) && x.status === 'active' && Date.now() <= x.expiresAt);
+    return (b && bountyHuntArea(b)) ?? undefined;
+  }, [meta.bountyState]);
 
   const prepareRun = useCallback((run: Omit<Extract<Screen, { name: 'run' }>, 'name'>) => {
     // Looks & LokPets is a persistent preference surface, not a mandatory
@@ -599,6 +610,8 @@ function Game() {
   }, [goHub]);
   useEffect(() => {
     screenRef.current = screen;
+    setReportScreen(screen.name);
+    setCrashScreen(screen.name);
     if (lastPushedScreen.current === screen.name) return;
     const isFirst = lastPushedScreen.current === null;
     lastPushedScreen.current = screen.name;
@@ -928,7 +941,8 @@ function Game() {
     case 'run':
       {
         const customMap = meta.customMaps.find((map) => map.id === screen.areaId);
-        if (screen.areaId.startsWith('custom-') && !customMap) {
+        const huntArea = huntAreaFor(screen.areaId);
+        if ((screen.areaId.startsWith('custom-') && !customMap) || ((isHuntAreaId(screen.areaId) || isMayhemAreaId(screen.areaId)) && !huntArea)) {
           return <AreaSelect onBack={goHub} onLaunch={(areaId, challengeIds) => prepareRun({ areaId, challengeIds })} />;
         }
         return (
@@ -936,7 +950,7 @@ function Game() {
             <RunScreen
               key={`${screen.areaId}-${selectedCharacter.id}-${screen.episodeId ?? 'standard'}-${(screen.challengeIds ?? []).join('-')}-${screen.seed ?? 'own'}`}
               areaId={screen.areaId}
-              areaOverride={customMap ? customMapToArea(customMap) : undefined}
+              areaOverride={huntArea ?? (customMap ? customMapToArea(customMap) : undefined)}
               missionId={screen.missionId}
               characterId={selectedCharacter.id}
               challengeIds={screen.challengeIds}
@@ -962,7 +976,7 @@ function Game() {
 
     case 'summary': {
       // If the run unlocked the next district, retry should still work.
-      const canRetry = unlockedAreas.some((a) => a.id === screen.result.areaId) ||
+      const canRetry = unlockedAreas.some((a) => a.id === screen.result.areaId) || huntAreaFor(screen.result.areaId) !== undefined ||
         meta.customMaps.some((map) => map.id === screen.result.areaId);
       // Offer the next map beside Run it back (toggle: Settings > Gameplay > Next map offer).
       const nextMap =
@@ -973,7 +987,7 @@ function Game() {
         <RunSummary
           result={screen.result}
           nextMap={nextMap ? { name: nextMap.name, onPlay: () => prepareRun({ areaId: nextMap.id }) } : undefined}
-          areaOverride={meta.customMaps.find((map) => map.id === screen.result.areaId) ? customMapToArea(meta.customMaps.find((map) => map.id === screen.result.areaId)!) : undefined}
+          areaOverride={(isMayhemAreaId(screen.result.areaId) ? mayhemArea() : undefined) ?? huntAreaFor(screen.result.areaId) ?? (meta.customMaps.find((map) => map.id === screen.result.areaId) ? customMapToArea(meta.customMaps.find((map) => map.id === screen.result.areaId)!) : undefined)}
           onReturnToHub={goHub}
           onOpenArchive={(variantId) => setScreen({ name: 'archive', variantId })}
           onOpenAccount={() => setScreen({ name: 'account' })}
@@ -1014,7 +1028,10 @@ function Game() {
       <LokWelcomeMount screenName={screen.name} onOpenAccount={() => setScreen({ name: 'account' })} />
       <CalibratePrompt screenName={screen.name} />
       <CrewRunController screenName={screen.name} onLaunch={(launch) => setScreen({ name: 'crew-run', ...launch })} />
-      <LokChatHost />
+      <LokChatHost
+        onStartHunt={(bountyId) => { sfx.play('uiNav'); prepareRun({ areaId: huntAreaId(bountyId) }); }}
+        onStartMayhem={() => { sfx.play('uiNav'); prepareRun({ areaId: MAYHEM_AREA_ID }); }}
+      />
       {!(screen.name === 'hub' && chromeLayout === 'new') && screen.name !== 'jukebox' && screen.name !== 'photosensitivity-notice' && screen.name !== 'weapon-training-arena' && screen.name !== 'lok-party' && <MusicNowPlaying placement={['intro', 'hub', 'run', 'arena', 'crew-run'].includes(screen.name) ? 'default' : 'menu'} onOpenMusic={['music', 'run', 'arena', 'crew-run'].includes(screen.name) ? undefined : () => goToScreen('music')} />}
       <GoToPalette
         unlockedFeatures={unlockedFeatures}
@@ -1153,11 +1170,11 @@ function ThemedGame() {
 function App() {
   if (new URLSearchParams(location.search).get("embed") === "card") return <div className="fixed inset-0 overflow-hidden bg-black"><AttractMode card /></div>;
   return (
-    <ErrorBoundary>
+    <AppCrashBoundary>
       <Providers>
         <ThemedGame />
       </Providers>
-    </ErrorBoundary>
+    </AppCrashBoundary>
   );
 }
 

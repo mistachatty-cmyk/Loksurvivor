@@ -9,13 +9,17 @@
     "build:overlay": "vite build --config vite.overlay.config.ts",
     "serve": "vite preview --config vite.config.ts --host 0.0.0.0 --port 3000",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "errors:docs": "pnpm --filter @lok/error-report exec tsx scripts/errors-docs.ts --dir ../../docs/errors --out ../../docs/ERRORS.md",
     "test": "node --import tsx --test --test-concurrency=4",
     "check:feel": "tsx scripts/check-feel.ts",
     "e2e": "playwright test"
   },
   "devDependencies": {
+    "@jridgewell/trace-mapping": "^0.3.25",
     "@hookform/resolvers": "^3.10.0",
     "@lok/auto-l10n": "workspace:*",
+    "@lok/chat": "workspace:*",
+    "@lok/error-report": "workspace:*",
     "@lok/jukebox": "workspace:*",
     "@lok/sound": "workspace:*",
     "@lok/recap": "workspace:*",

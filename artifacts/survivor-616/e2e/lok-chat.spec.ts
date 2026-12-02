@@ -25,12 +25,12 @@ test.describe('LOK Chat', () => {
     await page.getByTestId('lok-chat-input').fill('how are you?');
     await page.getByTestId('lok-chat-send').click();
     await expect(page.getByTestId('lok-chat-message-mine')).toHaveCount(1);
-    await expect(page.getByTestId('lok-chat-message-theirs')).toHaveCount(1, { timeout: 6000 });
+    await expect.poll(() => page.getByTestId('lok-chat-message-theirs').count(), { timeout: 8000 }).toBeGreaterThanOrEqual(1);
 
     // A suggestion sends its own text and is answered too.
     await page.getByTestId('lok-chat-quick-work').click();
     await expect(page.getByTestId('lok-chat-message-mine')).toHaveCount(2);
-    await expect(page.getByTestId('lok-chat-message-theirs')).toHaveCount(2, { timeout: 6000 });
+    await expect.poll(() => page.getByTestId('lok-chat-message-theirs').count(), { timeout: 8000 }).toBeGreaterThanOrEqual(2);
     await expect(page.getByTestId('lok-chat-thread')).toContainText(/corner store owner/i);
 
     // Their relationship with other crew shows up when you ask.
@@ -50,7 +50,7 @@ test.describe('LOK Chat', () => {
     await page.getByTestId('lok-chat-row-deacon').click();
     await page.getByTestId('lok-chat-input').fill('hello');
     await page.keyboard.press('Enter');
-    await expect(page.getByTestId('lok-chat-message-theirs')).toHaveCount(1, { timeout: 6000 });
+    await expect.poll(() => page.getByTestId('lok-chat-message-theirs').count(), { timeout: 8000 }).toBeGreaterThanOrEqual(1);
     await page.keyboard.press('Escape');
     // The store is saved shortly after a change and on page hide.
     await page.waitForTimeout(700);
@@ -59,7 +59,7 @@ test.describe('LOK Chat', () => {
     await page.getByTestId('dock-chat').click();
     await page.getByTestId('lok-chat-row-deacon').click();
     await expect(page.getByTestId('lok-chat-message-mine')).toHaveCount(1);
-    await expect(page.getByTestId('lok-chat-message-theirs')).toHaveCount(1);
+    await expect.poll(() => page.getByTestId('lok-chat-message-theirs').count(), { timeout: 8000 }).toBeGreaterThanOrEqual(1);
 
     // Clear wipes the conversation (after a confirmation).
     page.once('dialog', (dialog) => dialog.accept());
@@ -76,5 +76,120 @@ test.describe('LOK Chat', () => {
     await expect(page.getByTestId('lok-chat-row-mamajo')).toBeVisible();
     await page.getByTestId('lok-chat-row-mamajo').click();
     await expect(page.getByTestId('lok-chat-input')).toBeVisible();
+  });
+
+  test('it follows on: a feeling gets an answer, "why" goes deeper, and a question back takes a yes', async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await page.goto('/?screen=hub');
+    await page.getByTestId('button-lok-chat').click();
+    await page.getByTestId('lok-chat-row-mamajo').click();
+
+    const send = async (text: string, expectTheirs: number) => {
+      await page.getByTestId('lok-chat-input').fill(text);
+      await page.keyboard.press('Enter');
+      await expect.poll(() => page.getByTestId('lok-chat-message-theirs').count(), { timeout: 8000 }).toBeGreaterThanOrEqual(expectTheirs);
+    };
+    await send('i am so tired', 1);
+    await expect(page.getByTestId('lok-chat-thread')).not.toContainText(/not sure what you mean|you lost me/i);
+    await send('tell me about the kitchen', 2);
+    await expect(page.getByTestId('lok-chat-thread')).toContainText(/salt and patience|cast iron/i);
+    await send('why', 3);
+    // A stranger gets the held-back layer politely, and a new thing to ask about.
+    await expect(page.getByTestId('lok-chat-thread')).toContainText(/another chapter|know each other|keep stopping by|ask me again/i);
+  });
+
+  test('every part can be switched off in Settings: the messenger disappears, and deeper conversations stop', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('survivor616.lokChat.features', JSON.stringify({ chat: false })));
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await page.goto('/?screen=hub');
+    await expect(page.getByTestId('button-lok-chat')).toHaveCount(0);
+  });
+
+  test('with deeper conversations off the crew answer with the classic rules', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('survivor616.lokChat.features', JSON.stringify({ depth: false, questionsBack: false })));
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await page.goto('/?screen=hub');
+    await page.getByTestId('button-lok-chat').click();
+    await page.getByTestId('lok-chat-row-mamajo').click();
+    await page.getByTestId('lok-chat-input').fill('tell me about the kitchen');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => page.getByTestId('lok-chat-message-theirs').count(), { timeout: 8000 }).toBeGreaterThanOrEqual(1);
+    await expect(page.getByTestId('lok-chat-thread')).not.toContainText(/want me to go on|keep going|want the rest|did you eat today|sleeping okay/i);
+  });
+
+  test('Settings lists the switches and a toggle takes effect at once', async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 1000 });
+    await page.goto('/?screen=settings');
+    const section = page.getByTestId('settings-lok-chat');
+    await expect(section).toBeVisible();
+    await page.getByTestId('button-lok-chat-chat-off').click();
+    await page.goto('/?screen=hub');
+    await expect(page.getByTestId('button-lok-chat')).toHaveCount(0);
+  });
+
+  test('the crew talk to each other in #hideout, and you can join in', async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await page.goto('/?screen=hub');
+    await page.getByTestId('button-lok-chat').click();
+    await page.getByTestId('lok-chat-row-channel').click();
+    // Today's scenes were written when the hideout opened.
+    await expect.poll(() => page.getByTestId('lok-chat-channel-entry').count(), { timeout: 8000 }).toBeGreaterThanOrEqual(2);
+    const before = await page.getByTestId('lok-chat-channel-entry').count();
+    await page.getByTestId('lok-chat-channel-input').fill('hello everyone');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('lok-chat-channel-mine')).toHaveCount(1);
+    await expect.poll(() => page.getByTestId('lok-chat-channel-entry').count(), { timeout: 10000 }).toBeGreaterThan(before);
+  });
+
+  test('with crew scenes and group chat off, #hideout stays quiet and has no input', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('survivor616.lokChat.features', JSON.stringify({ scenes: false, group: false, strip: false })));
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await page.goto('/?screen=hub');
+    await page.getByTestId('button-lok-chat').click();
+    await page.getByTestId('lok-chat-row-channel').click();
+    await expect(page.getByTestId('lok-chat-channel-input')).toHaveCount(0);
+    await expect(page.getByTestId('lok-chat-channel-entry')).toHaveCount(0);
+  });
+
+  test('typos and other wordings are understood, and "not tired" is not read as tired', async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await page.goto('/?screen=hub');
+    await page.getByTestId('button-lok-chat').click();
+    await page.getByTestId('lok-chat-row-mamajo').click();
+    const send = async (text: string, expectTheirs: number) => {
+      await page.getByTestId('lok-chat-input').fill(text);
+      await page.keyboard.press('Enter');
+      await expect.poll(() => page.getByTestId('lok-chat-message-theirs').count(), { timeout: 8000 }).toBeGreaterThanOrEqual(expectTheirs);
+    };
+    await send('i am so tierd', 1);
+    await expect(page.getByTestId('lok-chat-thread')).toContainText(/rest|sit|tired|drink|ten minutes|body/i);
+    await expect(page.getByTestId('lok-chat-thread')).not.toContainText(/not sure what you mean|you lost me/i);
+    await send('whats the wether like', 2);
+    await expect(page.getByTestId('lok-chat-thread')).toContainText(/out there|out right now|weather|rain|clear|fog|snow|hot|sky/i);
+  });
+
+  test('the crew answer questions about the game world, and the switch turns it off', async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await page.goto('/?screen=hub');
+    await page.getByTestId('button-lok-chat').click();
+    await page.getByTestId('lok-chat-row-vee').click();
+    await page.getByTestId('lok-chat-input').fill('what is the monroe strip like');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('lok-chat-thread')).toContainText(/storefronts|streetlight/i, { timeout: 8000 });
+    await page.getByTestId('lok-chat-input').fill('how do i use the digifrog lance');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('lok-chat-thread')).toContainText(/target|moving|close in/i, { timeout: 8000 });
+  });
+
+  test('with "Knows the world" off the crew do not answer from game facts', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('survivor616.lokChat.features', JSON.stringify({ knowledge: false })));
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await page.goto('/?screen=hub');
+    await page.getByTestId('button-lok-chat').click();
+    await page.getByTestId('lok-chat-row-vee').click();
+    await page.getByTestId('lok-chat-input').fill('what is the monroe strip like');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => page.getByTestId('lok-chat-message-theirs').count(), { timeout: 8000 }).toBeGreaterThanOrEqual(1);
+    await expect(page.getByTestId('lok-chat-thread')).not.toContainText(/storefronts|streetlight/i);
   });
 });

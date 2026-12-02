@@ -2319,6 +2319,91 @@ export const CHANGELOG: ChangelogEntry[] = [
   { version: '0.43.31', date: '2026-11-30', publishedAt: '2026-11-30T05:00:00Z', kind: 'update', title: 'Save songs, console profiles and Lok Calibrate', body: ['Songs the artist allows can now be saved to your device straight from the music player.', 'Xbox and PlayStation browsers are recognised, with button names and rumble tuned to each console.', 'Lok Calibrate: the game can tune itself to your device so it runs smooth on phones, PCs and TVs.', 'This update also puts back everything from 0.43.18 to 0.43.30 (world sound, haptics, bass shake, the music backdrop, Next map, the theme shelf, seasons and the shared Lok hall), which a release on November 29 had left out.'] },
   { version: '0.43.32', date: '2026-11-30', publishedAt: '2026-11-30T09:00:00Z', kind: 'update', title: 'Lok Party: two new boards, a Photo Booth and a Daily Party', body: ['Lok Party has two new boards. Pawnford Castle Circuit is a chessboard castle with a drawbridge, warp gates and a bank. The Thaw Floodwall is a river town where the tide opens and closes the routes. Both have Chance Time reels, tolls and their own rules, and you pick the board in the lobby.', 'The new Lok Photo Booth lets you pose every limb of any character, pull faces like putty, scribble, add stickers and speech bubbles, and snap funny pictures on eight backdrops. Pictures stay on your device in a small album.', 'The Daily Party is one short party everyone plays on the same board and dice each day, with a day streak. The Board Passport gives every board three stamps to collect: played, won and mastered.'] },
   { version: '0.43.33', date: '2026-11-30', publishedAt: '2026-11-30T12:00:00Z', kind: 'hotfix', title: 'Lok Party: directional dash, a way out, and music', body: ['Dashing with the keyboard or a controller now goes where you are steering. Before, Roof Rumble ignored your direction and lunged the way you were facing, often left. With nothing held, a dash now keeps your heading or goes for the nearest rival, in Roof Rumble, Gem Vacuum and the Lok Drop.', 'The Lok Drop and Ring Run Rush now have a Leave button, and practice minigames can pause and leave like any other match. Escape, or B on a controller, steps back out of every Lok Party menu.', 'The music player is now in the Lok Party menus and on the pause screen. The pause button no longer hides under the full screen button, and the pause menu buttons are the right size.'] },
+  {
+    version: '0.43.34',
+    date: '2026-12-02',
+    publishedAt: '2026-12-02T02:00:00Z',
+    kind: 'update',
+    title: 'The Crew Know The World',
+    body: [
+      'Ask the crew about the game and they now actually answer. "How do I beat the Cabinet Rot?", "Where is the Back Alley?", "What does the DigiFrog Lance do?", "Which is better, Firewall Verse or the DigiFrog Lance?" All get real answers in each person\'s own voice, covering every enemy, faction, weapon, place, crew member and chronicle.',
+      'Each person knows different things. Someone who is not the right person for a question will tell you who to ask, and say "tell me more" to hear the next part. Closer friends share their secrets. You can turn this off under Settings, LOK Chat, Knows the world.',
+    ],
+  },
+  {
+    version: '0.43.35',
+    date: '2026-12-02',
+    publishedAt: '2026-12-02T04:00:00Z',
+    kind: 'update',
+    title: 'Bounties',
+    body: [
+      'After a run, someone in LOK Chat may offer you a bounty: defeat a set number of the enemy that beat you, or clear the district you lost. Tap Accept or Not now right in the chat. Finish it and you earn cred and sometimes a loot token. Up to three can be open at once, they fade after a few days, and the daily payout has a cap so nobody has to grind.',
+      'After a loss, two quick buttons appear in the chat: "Why did I die?" and "Where do I find them?", answered by the crew from what they know.',
+      'Meet the Digi Bounty Chief, the first leader of a new digital group that hunts bad digitals and protects the good ones. They show up in your chat after your first run. This is just the start of the group; more are coming.',
+      'You can turn all of this off under Settings, LOK Chat, Bounties and offers.',
+    ],
+  },
+  {
+    version: '0.43.36',
+    date: '2026-12-02',
+    publishedAt: '2026-12-02T06:00:00Z',
+    kind: 'update',
+    title: 'Hunt Maps',
+    body: [
+      'Once you accept a revenge bounty, the chat gives you a Start hunt button. It drops you into a short map that only has the enemy you are after, so you can finish the job fast. Kills there count toward the bounty like anywhere else.',
+      'Hunts do not unlock districts or change your clears. They are just a quick way to settle a score.',
+    ],
+  },
+  {
+    version: '0.43.37',
+    date: '2026-12-02',
+    publishedAt: '2026-12-02T08:00:00Z',
+    kind: 'update',
+    title: 'Coin Mayhem',
+    body: [
+      'After a cleared run, the Digi Bounty Chief may invite you to Coin Mayhem: a short bonus run where every defeat bursts into a shower of coins that fly everywhere. Grab them and you still level up.',
+      'It is a party, not a grind: the cred it pays is capped per run, and you can play it twice a day. Tap Play Coin Mayhem in the chat message. It does not count as a district clear.',
+      'You can turn offers off under Settings, LOK Chat, Bounties and offers.',
+    ],
+  },
+  {
+    version: '0.43.38',
+    date: '2026-12-02',
+    publishedAt: '2026-12-02T10:00:00Z',
+    kind: 'update',
+    title: 'Lok Bots',
+    body: [
+      'Rare Lok Bots now run across the screen. You cannot shoot the Coin Pinata Bot: tap it. Every tap bursts out more coins than the last, and if you get it enough times it explodes into a rain of bouncing coins and gems.',
+      'Watch out for the others. Fuse Bots and Zap Bots drop timed blasts, Sour Coin Bots leave poison coins that hurt if you grab them, and Brew and Splash Bots throw potions that speed up, enlarge, strengthen or hide enemies.',
+      'About one run in two or three has one. The Coin Pinata pays a modest amount of cred, so it is a fun moment and not a grind. The looks are placeholders for now.',
+    ],
+  },
+  {
+    version: '0.43.39',
+    date: '2026-12-02',
+    publishedAt: '2026-12-02T12:00:00Z',
+    kind: 'update',
+    title: 'Twists',
+    body: [
+      'Four new rare moments mix up your runs. Wanted: if you have a revenge bounty open, its enemy can show up mid-run as a marked, tougher elite, and taking it down bursts into coins on the spot.',
+      'Gamble Gate: stand in the gate for a moment to go double or nothing. Enemies get tougher for 20 seconds, but they drop twice the coins. Skip it and nothing happens.',
+      'Rhythm Relay: a pulsing ring appears. Tap it on the beat eight times for a short damage and speed boost. Missing costs nothing.',
+      'Heist Bot: a fast Lok Bot with a bag of coins. Tap it a few times to knock the bag loose before it gets away.',
+    ],
+  },
+  {
+    version: '0.43.40',
+    date: '2026-12-02',
+    publishedAt: '2026-12-02T14:00:00Z',
+    kind: 'update',
+    title: 'More Twists',
+    body: [
+      'Cursed Chest: a purple chest shows its curse before you commit. Stand in it for a second to take the deal: a loot box and a shower of coins, but for 45 seconds you move slower, gems are worth half, or you take more damage.',
+      'Trade Wagon: a friendly wagon parks for a short while. Stand close and tap a button to spend cred on a heal, a free level-up or bonus experience.',
+      'Gravity Flip: for a few seconds enemies are pulled in toward one spot, so crowds clump up for your area attacks.',
+      'Echo Wave: for 15 seconds every hit you land comes back once, a second later, at half strength.',
+    ],
+  },
 ];
 
 export const CURRENT_VERSION = CHANGELOG[CHANGELOG.length - 1]!.version;

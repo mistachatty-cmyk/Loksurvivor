@@ -6,6 +6,7 @@
  * never editing the simulation loop.
  */
 
+import type { BountyState } from '@/game/data/bounties';
 import type { BeatReaction } from '@/game/data/reactivity';
 import type { MusicSpawnEvent } from '@/game/data/musicEvents';
 import type { RunHighlight } from '@/game/data/runHighlights';
@@ -1427,6 +1428,8 @@ export interface AreaDef {
    * independent of kills or breakables. See oddity-arenas.md.
    */
   randomDrops?: { intervalMs: number };
+  /** Coin Mayhem: defeats burst into coins (which still level you up) and cred is capped. See coinMayhem.ts. */
+  coinMayhem?: true;
 }
 
 export type EndlessThemeId =
@@ -2804,6 +2807,8 @@ export interface MetaState {
   dailyContractProgressById: Record<string, number>;
   /** Contracts already paid out for today's Broadcast board. */
   completedDailyContractIds: string[];
+  /** Bounties offered after runs by the crew and the Digi Bounty Chief (see data/bounties.ts). */
+  bountyState: BountyState;
   /** Local-date key of the last day a login-streak bonus was claimed. */
   lastLoginStreakDayKey: string;
   /** Consecutive days claimed, including today once claimed. Resets to 1 on a missed day. */
@@ -2912,6 +2917,10 @@ export interface RunResult {
   cleared: boolean;
   /** Present for a failed run; distinguishes lethal environmental deaths. */
   deathCause?: 'lethal-pothole' | 'ordinary-hazard';
+  /** The enemy type that landed the hit that ended a failed run, when one did (not for hazards or the clock). */
+  killedByEnemyId?: string;
+  /** Taps landed on Lok Bots this run. */
+  lokBotsTapped?: number;
   /** Sector Command: which mission this run was, if any. */
   missionId?: string;
   /**

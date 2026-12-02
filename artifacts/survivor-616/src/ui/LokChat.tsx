@@ -11,6 +11,8 @@ import { ViewportOverlay } from './ViewportOverlay';
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Hash, Mail, Send, X } from 'lucide-react';
+import type { LokChatOffers } from '@lok/chat/react';
+import { lokChatFeatureOn } from '@/lib/lokChatSetting';
 
 import { prefersReducedMotion } from '@/anim/motion';
 import { useT } from '@/lib/i18n';
@@ -95,6 +97,8 @@ export interface LokChatOverlayProps {
   buildContext: ContextBuilder;
   /** Display name of the room an ally is in. */
   roomNameOf: (ally: AllyDef) => string;
+  /** Offers attached to messages (bounties): what to show and what choosing does. */
+  offers?: LokChatOffers;
   /** Open this conversation first. */
   initialId?: string | null;
   /** Open straight to a view (the mailbox) instead of a conversation. */
@@ -102,7 +106,7 @@ export interface LokChatOverlayProps {
   onClose: () => void;
 }
 
-export function LokChatOverlay({ allies, buildContext, roomNameOf, initialId, initialView, onClose }: LokChatOverlayProps) {
+export function LokChatOverlay({ allies, buildContext, roomNameOf, offers, initialId, initialView, onClose }: LokChatOverlayProps) {
   const t = useT();
   const { meta } = useMeta();
   const unreadMail = meta.trainingMailbox.filter((entry) => !entry.read).length;
@@ -413,6 +417,24 @@ export function LokChatOverlay({ allies, buildContext, roomNameOf, initialId, in
                           style={mine ? undefined : { borderColor: `${ally.palette.accent}88` }}
                         >
                           <p>{m.text}</p>
+                          {!mine && m.offer && offers && lokChatFeatureOn('offers') ? (() => {
+                            const open = offers.describe(m.offer);
+                            return open ? (
+                              <div className="mt-2 flex flex-wrap gap-1.5" data-testid="lok-chat-offer">
+                                {open.choices.map((choice) => (
+                                  <button
+                                    key={choice.id}
+                                    type="button"
+                                    onClick={() => offers.choose(m.offer!, choice.id)}
+                                    className="border border-cyan-300/60 bg-cyan-400/15 px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-cyan-50 hover:bg-cyan-400/30"
+                                    data-testid={`lok-chat-offer-${choice.id}`}
+                                  >
+                                    {choice.label}
+                                  </button>
+                                ))}
+                              </div>
+                            ) : null;
+                          })() : null}
                           <p className="mt-1 font-mono text-[8px] uppercase tracking-wider text-white/35">{clock(m.at)}</p>
                         </div>
                       </div>
@@ -444,11 +466,11 @@ export function LokChatOverlay({ allies, buildContext, roomNameOf, initialId, in
                       <button
                         key={q.id}
                         type="button"
-                        onClick={() => send(t(q.labelKey as never, q.labelParams), q)}
+                        onClick={() => send(q.text ?? t(q.labelKey as never, q.labelParams), q)}
                         className="border border-white/20 bg-white/5 px-2.5 py-1.5 text-[11px] font-bold text-white/85 hover:border-cyan-200/70 hover:text-white"
                         data-testid={`lok-chat-quick-${q.id}`}
                       >
-                        {t(q.labelKey as never, q.labelParams)}
+                        {q.label ?? t(q.labelKey as never, q.labelParams)}
                       </button>
                     ))}
                   </div>

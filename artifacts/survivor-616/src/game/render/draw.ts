@@ -6,6 +6,10 @@
  * reads as pixel art without needing image atlases.
  */
 
+import { LOK_BOTS_BY_ID } from '@/game/data/lokBots';
+import { CURSES } from '@/game/data/twists';
+import { wagonButtons } from '@/game/engine/world';
+import { TWIST_BEAT_MS, TWIST_RELAY_HITS_NEEDED, TWIST_RELAY_WINDOW_MS } from '@/game/data/twists';
 import { BURST_TOKENS_BY_KIND, RING_STYLES, RING_TRACK_GATE_RADIUS } from '@/game/data/ringRuns';
 import { STREET_EVENTS_BY_ID } from '@/game/data/streetLife/events';
 import { BLOCK_FX_LINGER_MS, blockMaterialOf, drawBlockMaterial } from './blockBreak';
@@ -3363,6 +3367,14 @@ export function drawPickupClassic(ctx: CanvasRenderingContext2D, pickup: Pickup,
       ctx.rotate(-0.12); ctx.shadowColor = '#f0abfc'; ctx.shadowBlur = 20 * pulse; ctx.fillStyle = '#4a044e'; ctx.fillRect(x - 8, y - 11, 16, 22); ctx.strokeStyle = '#f0abfc'; ctx.lineWidth = 2; ctx.strokeRect(x - 8, y - 11, 16, 22); ctx.fillStyle = '#fdf4ff'; ctx.font = 'bold 7px monospace'; ctx.textAlign = 'center'; ctx.fillText('LP', x, y + 2);
       break;
     }
+    case 'poison-coin': {
+      const pulse = 0.6 + Math.sin((now - pickup.bornAt) / 140) * 0.4;
+      ctx.fillStyle = '#65a30d'; ctx.shadowColor = '#bef264'; ctx.shadowBlur = 10 * pulse;
+      ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#1a2e05'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#1a2e05'; ctx.fillRect(x - 3, y - 2, 2, 2); ctx.fillRect(x + 1, y - 2, 2, 2); ctx.fillRect(x - 2, y + 2, 4, 1);
+      break;
+    }
     case 'coin': {
       ctx.fillStyle = '#e8d48a'; ctx.shadowColor = '#fde68a'; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#7c5f18'; ctx.stroke();
       break;
@@ -3855,7 +3867,30 @@ function drawPickups(ctx: CanvasRenderingContext2D, w: World) {
   drawRunEventMarker(ctx, w);
   for (const pickup of w.pickups) {
     ctx.save();
-    if (w.dropStyle !== 'classic' && w.graphicsQuality !== 'performance') {
+    if (pickup.bounce) {
+      // Lok Bot coins: a ground shadow, a streak behind a fast one, and the arc height.
+      const z = pickup.z ?? 0;
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath(); ctx.ellipse(pickup.x, pickup.y + 3, 5, 2.4, 0, 0, Math.PI * 2); ctx.fill();
+      const speed = Math.hypot(pickup.vx, pickup.vy + (pickup.vz ?? 0) * 0.3);
+      if (speed > 120) {
+        ctx.strokeStyle = pickup.kind === 'xp' ? 'rgba(110,231,255,0.55)' : 'rgba(253,224,71,0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(pickup.x, pickup.y - z);
+        ctx.lineTo(pickup.x - pickup.vx * 0.045, pickup.y - z - pickup.vy * 0.045 + (pickup.vz ?? 0) * 0.03);
+        ctx.stroke();
+      }
+      ctx.translate(0, -z);
+    }
+    if (pickup.kind === 'poison-coin') {
+      // The hint: a slow warning ring around a coin that is not quite right.
+      const age = w.now - pickup.bornAt;
+      ctx.strokeStyle = `rgba(190,242,100,${0.35 + 0.35 * Math.sin(age / 170)})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(pickup.x, pickup.y, 12 + 2 * Math.sin(age / 170), 0, Math.PI * 2); ctx.stroke();
+      drawPickupClassic(ctx, pickup, w.now);
+    } else if (w.dropStyle !== 'classic' && w.graphicsQuality !== 'performance') {
       drawStyledPickup(ctx, pickup, w.now, w.dropStyle, w.graphicsQuality !== 'high', w.pickups.length > 120);
     } else {
       drawPickupClassic(ctx, pickup, w.now);
@@ -5671,6 +5706,117 @@ function drawAmbient(ctx: CanvasRenderingContext2D, w: World) {
       SPRITE_SCALE * 0.78,
       { outline: false },
     );
+    ctx.restore();
+  }
+}
+
+/** Twists: the Gamble Gate, the Rhythm Relay ring, the Wanted marker and the active boosts. */
+function drawTwists(ctx: CanvasRenderingContext2D, w: World) {
+  const t = w.twists;
+  if (t.gate) {
+    const left = Math.max(0, t.gate.expiresAt - w.now) / 18000;
+    ctx.save();
+    ctx.strokeStyle = `rgba(251,191,36,${0.5 + 0.4 * Math.sin(w.now / 160) ** 2})`;
+    ctx.fillStyle = 'rgba(251,191,36,0.1)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(t.gate.x, t.gate.y, 64, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(t.gate.x, t.gate.y, 64, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (t.gate.insideMs / 1000)); ctx.stroke();
+    ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('2x OR NOTHING', t.gate.x, t.gate.y + 4);
+    ctx.globalAlpha = 0.5; ctx.fillRect(t.gate.x - 30, t.gate.y + 12, 60 * left, 2);
+    ctx.restore();
+  }
+  if (t.relay) {
+    const phase = ((w.now - t.relay.bornAt) % TWIST_BEAT_MS) / TWIST_BEAT_MS;
+    const near = Math.min(phase, 1 - phase) * TWIST_BEAT_MS <= TWIST_RELAY_WINDOW_MS;
+    const flash = Math.max(0, 1 - (w.now - t.relay.flashAt) / 220);
+    ctx.save();
+    ctx.strokeStyle = near ? '#67e8f9' : 'rgba(103,232,249,0.4)';
+    ctx.lineWidth = near ? 4 : 2;
+    ctx.beginPath(); ctx.arc(t.relay.x, t.relay.y, 26 + 30 * (1 - phase), 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = flash > 0 ? (t.relay.flashGood ? `rgba(103,232,249,${0.3 + flash * 0.5})` : `rgba(148,163,184,${0.2 + flash * 0.3})`) : 'rgba(103,232,249,0.12)';
+    ctx.strokeStyle = '#67e8f9'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(t.relay.x, t.relay.y, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e0f2fe'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(`${t.relay.hits}/${TWIST_RELAY_HITS_NEEDED}`, t.relay.x, t.relay.y + 4);
+    ctx.restore();
+  }
+  if (t.chest) {
+    ctx.save();
+    ctx.strokeStyle = `rgba(168,85,247,${0.5 + 0.4 * Math.sin(w.now / 150) ** 2})`; ctx.fillStyle = 'rgba(168,85,247,0.12)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(t.chest.x, t.chest.y, 56, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#7c3aed'; ctx.fillRect(t.chest.x - 14, t.chest.y - 10, 28, 20);
+    ctx.fillStyle = '#facc15'; ctx.fillRect(t.chest.x - 3, t.chest.y - 3, 6, 8);
+    ctx.fillStyle = '#e9d5ff'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(`CURSED: ${CURSES[t.chest.curse].name}`, t.chest.x, t.chest.y - 66);
+    ctx.fillText(CURSES[t.chest.curse].text, t.chest.x, t.chest.y - 53);
+    ctx.restore();
+  }
+  if (t.wagon) {
+    ctx.save();
+    ctx.fillStyle = '#334155'; ctx.fillRect(t.wagon.x - 26, t.wagon.y - 18, 52, 30);
+    ctx.fillStyle = '#fde047'; ctx.fillRect(t.wagon.x - 26, t.wagon.y - 22, 52, 6);
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(t.wagon.x - 16, t.wagon.y + 14, 6, 0, Math.PI * 2); ctx.arc(t.wagon.x + 16, t.wagon.y + 14, 6, 0, Math.PI * 2); ctx.fill();
+    for (const b of wagonButtons(t.wagon)) {
+      const afford = w.cred >= b.cost;
+      ctx.fillStyle = afford ? 'rgba(250,204,21,0.9)' : 'rgba(71,85,105,0.85)';
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.fillStyle = afford ? '#1c1917' : '#cbd5e1'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(b.label, b.x + b.w / 2, b.y + 17);
+    }
+    ctx.restore();
+  }
+  if (t.gravity) {
+    const pulse = ((w.now / 600) % 1);
+    ctx.save();
+    ctx.strokeStyle = `rgba(129,140,248,${0.5 * (1 - pulse)})`; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(t.gravity.x, t.gravity.y, 300 * (1 - pulse) + 20, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  const wanted = t.wantedEnemy;
+  if (wanted && !wanted.dying) {
+    ctx.save();
+    ctx.strokeStyle = `rgba(248,113,113,${0.5 + 0.4 * Math.sin(w.now / 140) ** 2})`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(wanted.x, wanted.y, wanted.radius + 10, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#f87171'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+    ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 3;
+    ctx.strokeText('WANTED', wanted.x, wanted.y - wanted.radius - 18); ctx.fillText('WANTED', wanted.x, wanted.y - wanted.radius - 18);
+    ctx.restore();
+  }
+}
+
+/** Lok Bots and their timed drops. Placeholder rig, recolored per variant. */
+function drawLokBots(ctx: CanvasRenderingContext2D, w: World) {
+  for (const h of w.lokBotHazards) {
+    const left = Math.max(0, h.fuseAt - w.now);
+    const total = Math.max(1, h.fuseAt - h.bornAt);
+    const color = h.kind === 'shock' ? '56,189,248' : '249,115,22';
+    ctx.save();
+    ctx.strokeStyle = `rgba(${color},${0.35 + 0.5 * (1 - left / total)})`;
+    ctx.fillStyle = `rgba(${color},${0.08 + 0.2 * (1 - left / total)})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(h.x, h.y, h.radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = `rgb(${color})`;
+    ctx.beginPath(); ctx.arc(h.x, h.y, 5 + 2 * Math.sin(w.now / 70), 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  for (const bot of w.lokBots) {
+    const def = LOK_BOTS_BY_ID[bot.defId];
+    if (!def) continue;
+    const pulse = Math.max(0, 1 - (w.now - bot.tapPulseAt) / 200);
+    ctx.save();
+    drawShadow(ctx, bot.x, bot.y + 2, 12);
+    drawRig(ctx, def.rig, def.palette, 'walk', w.now - bot.bornAt, bot.x, bot.y - Math.abs(Math.sin((w.now - bot.bornAt) / 90)) * 5, bot.facing, SPRITE_SCALE * (1.1 + pulse * 0.25), { outline: true });
+    if (def.behavior === 'pinata') {
+      ctx.fillStyle = '#fde047'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+      ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 3;
+      const label = `TAP ${bot.taps}/${bot.need}`;
+      ctx.strokeText(label, bot.x, bot.y - 44); ctx.fillText(label, bot.x, bot.y - 44);
+      ctx.strokeStyle = `rgba(253,224,71,${0.35 + 0.4 * Math.sin(w.now / 120) ** 2})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(bot.x, bot.y - 10, 30 + pulse * 8, 0, Math.PI * 2); ctx.stroke();
+    }
     ctx.restore();
   }
 }
@@ -7768,6 +7914,8 @@ export function renderWorld(ctx: CanvasRenderingContext2D, w: World, view: Viewp
   if (!overlay) {
     drawPotholes(ctx, w);
     drawAmbient(ctx, w);
+    drawLokBots(ctx, w);
+    drawTwists(ctx, w);
     drawObstacles(ctx, w, viewBounds);
     drawAwarenessArrow(ctx, w);
     drawRoamingDetectors(ctx, w);

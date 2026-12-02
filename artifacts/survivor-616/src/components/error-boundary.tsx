@@ -40,7 +40,7 @@ function toError(value: unknown): Error {
   }
 }
 
-function DefaultFallback({ error, resetError }: ErrorFallbackProps) {
+export function DefaultFallback({ error, resetError }: ErrorFallbackProps) {
   const report = lokCrash.last();
   const [copied, setCopied] = useState(false);
   const copy = () => {

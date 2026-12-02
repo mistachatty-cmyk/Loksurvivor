@@ -221,6 +221,7 @@ const ARCH: Record<PickupKind, { a: string; c: string }> = {
   'silicon-alloy': { a: 'ingot', c: '#38bdf8' },
   'prism-quartz': { a: 'quartz', c: '#f43f5e' },
   'water-flask': { a: 'flask', c: '#38bdf8' },
+  'poison-coin': { a: 'coin', c: '#84cc16' },
 };
 const XP_COLORS = ['#4fb3c9', '#6ee7ff', '#ffb347', '#e879f9'];
 const XP_KEYS = ['xp-1', 'xp-2', 'xp-3', 'xp-4'];

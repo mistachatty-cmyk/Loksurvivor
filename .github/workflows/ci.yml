@@ -49,6 +49,14 @@ jobs:
       - name: Tests
         run: pnpm test
 
+      - name: Package tests (error report, chat, ecosystem)
+        working-directory: .
+        run: |
+          pnpm --filter @lok/error-report test
+          pnpm --filter @lok/chat test
+          pnpm --filter @lok/ecosystem test
+          pnpm --filter @lok/ecosystem lok:check
+
       - name: Translation quality gate
         working-directory: .
         run: node packages/auto-l10n/bin/auto-translate.js lint --config artifacts/survivor-616/l10n.config.json

@@ -258,6 +258,23 @@ export const CREW_VOICES: Record<string, CrewVoice> = {
     wry: ['I run toward the loud thing because someone has to read the gauge.', 'Slow is smooth, smooth is fast, and I am neither. I am just lucky.'],
     own: ['the long corridor', 'a spare valve', 'the green gauge', 'quick boots'],
   }),
+  'digi-bounty-chief': v({
+    openers: ['Ping received.', 'Chief here.', 'Hunters are listening.', 'You made the board.', 'Good timing.'],
+    topics: [
+      'The bad digitals never stop. Neither do we, and neither should the ones we protect.',
+      'There are chiefs like me all across the digital world. Each one keeps a patch of it safe.',
+      'We hunt what hurts the good digitals and the small creatures. Everything else, we leave alone.',
+      'A bounty is just a promise with a number on it. Keep it and the guild remembers.',
+      'The villages sleep easier when the board is clear. I like clear boards.',
+      '<crew> says I stare at the board too much. The board stares back, so it is fair.',
+    ],
+    closers: ['Board is open.', '<advice>', 'The guild remembers.', 'Hunt well.'],
+    wry: [
+      'I hunt bad digitals for a living. The paperwork is the only thing that bites back.',
+      'Some days the board is empty and I worry. Some days it is full and I worry differently.',
+    ],
+    own: ['the bounty board', 'a fresh contract', 'the hunters\' ledger', 'a quiet patch of network'],
+  }),
   'latch-brooks': v({
     openers: ['Door\'s open.', 'Mind the latch.', 'In or out?', 'Hold it.', 'Steady.'],
     topics: ['Every emergency door has a mood. I know them all.', 'I keep the latches oiled so nobody has to push twice.', '<sound> is just a door telling me it is tired.', 'A good door is the difference between a close call and a story.'],

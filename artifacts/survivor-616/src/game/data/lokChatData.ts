@@ -12,24 +12,9 @@
  * food, hazard, place, sound, thing, own (a per-voice fill-in).
  */
 
-import type { Tone } from '@/game/engine/crewTalk';
+import type { ChatIntent, TemplatedIntent, Tone } from '@lok/chat';
 
-export type ChatIntent =
-  | 'greet'
-  | 'howAreYou'
-  | 'work'
-  | 'room'
-  | 'crew'
-  | 'run'
-  | 'pet'
-  | 'weather'
-  | 'advice'
-  | 'joke'
-  | 'story'
-  | 'confide'
-  | 'thanks'
-  | 'bye'
-  | 'unknown';
+export type { ChatIntent, TemplatedIntent } from '@lok/chat';
 
 /** Rules are tried in this order; the first whose pattern matches wins. */
 export const INTENT_RULES: ReadonlyArray<readonly [ChatIntent, RegExp]> = [
@@ -41,7 +26,7 @@ export const INTENT_RULES: ReadonlyArray<readonly [ChatIntent, RegExp]> = [
   ['pet', /\b(pet|lokpet|puppy|doggo|kitty|critter|companion|buddy)\b/],
   ['weather', /\b(weather|rain|raining|snow|snowing|fog|foggy|hot|heat|cold|storm|outside|sky)\b/],
   ['advice', /\b(advice|tip|tips|help me|what should i|should i|any ideas|how do i|how to|suggest)\b/],
-  ['howAreYou', /\b(how are you|how'?s it going|hows it going|you ok|you okay|you good|how you doing|how are things|feeling)\b/],
+  ['howAreYou', /\b(how are you|how'?s it going|hows it going|you ok|you okay|you good|how you doing|how are things|feeling|how was your day|how is your day|how'?s your day|hows your day|how have you been|how are you doing|what have you been up to|you alright)\b/],
   ['work', /\b(what do you do|your job|your role|what'?s your job|what is your job|do for work|who are you|about yourself|what are you)\b/],
   ['room', /\b(where are you|where am i|this room|the room|what'?s here|whats here|around here|this place)\b/],
   ['greet', /\b(hi|hey|hello|yo|sup|howdy|hiya|good morning|good evening|good afternoon|morning|evening)\b/],
@@ -58,7 +43,6 @@ export const TIME_WORDS: Record<'morning' | 'afternoon' | 'evening' | 'night', s
 
 /** Intent templates, shared by everyone; a voice's own openers/closers/topics add the personal flavor. */
 /** Intents answered from these shared templates (the rest have their own sources). */
-export type TemplatedIntent = Exclude<ChatIntent, 'crew' | 'joke' | 'story' | 'confide'>;
 
 export const INTENT_TEMPLATES: Record<TemplatedIntent, Record<Tone, string[]>> = {
   greet: {
@@ -178,6 +162,7 @@ export const CREW_CONFIDES: Record<string, string[]> = {
   sarge: ['I never got the call to stand down. At some point I stopped waiting for it and started standing for people instead.', 'A station is just a building. It becomes a station when someone is willing to be on shift.'],
   'patch-mercer': ['A watch battery and stripped wiring is not engineering. It is stubbornness with a screwdriver.', 'I count the rooms every hour. Three. Always three. The day I count two, that is the day I stop sleeping.'],
   'mara-vance': ['I move air between rooms because nobody should be left alone with a small room. It is a small kindness with a large cost.', 'People think running is the job. The job is arriving, and staying until they are all right.'],
+  'digi-bounty-chief': ['I took the badge because someone has to stand between the small ones and the things that eat them. It is not glory. It is the shift nobody else wants.', 'I keep a list of every digital I could not save. I read it before I post a new bounty. It keeps the number honest.'],
   'latch-brooks': ['I held the wheel because someone had to, and then I could not let go. Funny how your hands decide for you.', 'The door held. That is the only story I want to tell about that night.'],
 };
 

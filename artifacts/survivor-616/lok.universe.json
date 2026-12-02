@@ -19,6 +19,8 @@
   },
   "supporterBar": { "mount": ["shell", "shop"], "theme": "hologram" },
   "walletStrip": { "mount": ["shop"] },
+  "lokErrorReport": { "enabled": true, "source": "616_survivor" },
+  "lokChat": { "enabled": true, "source": "616_survivor", "features": {} },
   "welcomeCard": { "mount": ["shell"] },
   "sdkVersion": "1.2.0"
 }

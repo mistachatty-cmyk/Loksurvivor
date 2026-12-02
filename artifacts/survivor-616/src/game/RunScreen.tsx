@@ -32,6 +32,7 @@ import { grpdEndgameWeaponEarned } from '@/game/data/grpdArmory';
 import { callInRoster } from '@/game/data/crewCallIns';
 import { activePad, isConsoleBrowser, setPadGameplay } from '@/lib/consolePad';
 import { actionForKey, dashDirection, getControls, padMove } from '@/game/input/controls';
+import { registerCrashContext, reporter } from '@/lib/lokErrorReport';
 import { getDisabledRunEvents } from '@/game/state/runEventSetting';
 import { endgameReached, mapsCleared } from '@/game/data/endgameUnlocks';
 import { isFeatureEnabled } from '@/game/state/operatorForgeStore';
@@ -82,6 +83,7 @@ import {
   updateCommandSelection,
   updateArtisteDraw,
   primePhysicsObject,
+  tapWorldMoment,
   rollUpgradeChoices,
   previewUpgradeChoices,
   setStormCloudMode,
@@ -186,7 +188,7 @@ interface StickState {
   dy: number;
 }
 
-type PointerMode = 'none' | 'stick' | 'object' | 'cloud' | 'freezeSelect' | 'commandSelect' | 'draw';
+type PointerMode = 'none' | 'stick' | 'object' | 'bot' | 'cloud' | 'freezeSelect' | 'commandSelect' | 'draw';
 
 interface TapRecord {
   time: number;
@@ -557,6 +559,7 @@ export function RunScreen({
         grpdActiveWeaponIds: meta.grpdActiveWeaponIds.filter((id) => meta.grpdUnlockedWeaponIds.includes(id) || grpdEndgameWeaponEarned(id, meta.totalKills, endgameReached(meta))),
         endgameEvolutionsEnabled: isFeatureEnabled('weaponEvolutions'),
         callInAllyIds: callInRoster(meta.rescuedAllyIds),
+        wantedEnemyIds: meta.bountyState.list.filter((b) => b.kind === 'revenge' && b.status === 'active' && !!b.targetEnemyId && Date.now() <= b.expiresAt).map((b) => b.targetEnemyId!),
         runEvents: { mapsCleared: mapsCleared(meta).have, disabledIds: getDisabledRunEvents() },
         quirkSurgeMode: quirkSurgeMode(meta.clearedAreaIds.length, endgameReached(meta), isFeatureEnabled('quirkSurge')),
         enemyQuirks: { enabled: isFeatureEnabled('enemyQuirks'), ...earnedQuirkRunSetup(meta.quirkKills, meta.devModeAllUnlocks) },
@@ -769,6 +772,17 @@ export function RunScreen({
       }
     }
 
+    // Lok Bots are played by tapping them; a tap that lands on one is used up (it does not steer or shoot).
+    if (canvas && world && (world.lokBots.length > 0 || world.twists.relay || world.twists.wagon)) {
+      const rect = canvas.getBoundingClientRect();
+      const width = Math.max(1, rect.width);
+      const zoom = width / targetViewForWidth(width);
+      if (tapWorldMoment(world, (event.clientX - rect.left - width / 2) / zoom + world.camera.x, (event.clientY - rect.top - rect.height / 2) / zoom + world.camera.y)) {
+        pointerModeRef.current = 'bot';
+        return;
+      }
+    }
+
     if (physicsObjectClicksEnabled && canvas && world) {
       const rect = canvas.getBoundingClientRect();
       const width = Math.max(1, rect.width);
@@ -941,6 +955,11 @@ export function RunScreen({
       if (world?.stormCloud) world.stormCloud.dragging = false;
       return;
     }
+    if (pointerModeRef.current === 'bot') {
+      // Bot taps never count toward the double-tap dash.
+      pointerModeRef.current = 'none';
+      return;
+    }
     if (pointerModeRef.current === 'object') {
       pointerModeRef.current = 'none';
       if (event.type !== 'pointercancel') {
@@ -1035,7 +1054,7 @@ export function RunScreen({
 
     clipRecorderRef.current.start(world.now);
 
-    const frame = (time: number) => {
+    const frameBody = (time: number) => {
       raf = requestAnimationFrame(frame);
       const dt = Math.min((time - last) / 1000, 0.1);
       last = time;
@@ -1401,8 +1420,28 @@ export function RunScreen({
       }
     };
 
+    // The loop runs outside React's error boundaries, so a throw here would otherwise repeat every
+    // frame and never reach the player. File it with LokErrorReport and pause the run so it cannot loop.
+    const frame = (time: number) => {
+      try {
+        frameBody(time);
+      } catch (error) {
+        reporter.report({ error, kind: 'error', extra: { where: 'run-loop' } });
+        if (phaseRef.current === 'playing') setPhaseBoth('paused');
+      }
+    };
+
+    // Tell crash reports what this run was doing; read only when something crashes.
+    const unregisterCrashContext = registerCrashContext(() => ({
+      area: world.area.id,
+      character: world.character.id,
+      elapsedSec: Math.round(world.time),
+      level: world.level,
+      enemies: world.enemies.length,
+    }));
+
     raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    return () => { cancelAnimationFrame(raf); unregisterCrashContext(); };
   }, [setPhaseBoth]);
 
   // Dev builds expose the live world so visual checks can stage scenes (stripped from production builds).

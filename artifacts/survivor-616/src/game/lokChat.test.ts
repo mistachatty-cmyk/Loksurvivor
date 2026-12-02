@@ -315,3 +315,340 @@ describe('LOK Chat actions', () => {
     assert.equal(getLokChat().channel.at(-1)?.roomName, 'The Roof');
   });
 });
+
+/* ------------------------------------------------------------------ */
+/* Conversation depth                                                  */
+/* ------------------------------------------------------------------ */
+
+import { ALLY_TOPICS, FEELING_LINES, HOOKS, QUESTIONS, SHARED_TOPICS, SMALLTALK_LINES, TOPIC_DEFLECTIONS } from '@/game/data/lokChatTopics';
+import { emptyConv, splitReply, type ConvState } from '@/game/engine/lokChat';
+
+/** One player message in a running conversation: the reply, and the thread's conversation after it. */
+function talk(allyId: string, message: string, conv: ConvState, extra: Partial<ChatContext> = {}, seed = 5) {
+  const ctx = ctxFor(allyId, { ...extra, conv });
+  const detected = detectIntent(message, ctx.others);
+  const reply = replyToIntent(detected, ctx, createRng(seed));
+  return reply;
+}
+
+describe('LOK Chat conversations', () => {
+  it('does not give up on things it has no keyword for: feelings, small talk and statements all get an answer', () => {
+    for (const message of ['i am so tired', 'lol', 'hmm', 'ok', 'my day was weird', 'ugh i am furious', 'i feel lonely', 'what is the meaning of it all?']) {
+      const reply = talk('vee', message, emptyConv());
+      assert.ok(reply.text.length > 6, message);
+      assert.ok(!/not sure what you mean|i have no idea what that was|you lost me/i.test(reply.text), `${message}: ${reply.text}`);
+    }
+    const tired = talk('vee', 'i am so tired', emptyConv());
+    assert.equal(tired.intent, 'feeling');
+    assert.ok(FEELING_LINES.tired.some((line) => tired.text.startsWith(line.slice(0, 20))), tired.text);
+  });
+
+  it('follows a topic down its layers as you keep going, and holds back what closeness has not unlocked', () => {
+    let conv = emptyConv();
+    const first = talk('nyx', 'tell me about your paint', conv, { affinity: 0 });
+    assert.equal(first.intent, 'topic');
+    conv = first.conv;
+    assert.equal(conv.topic?.key, 'walls');
+    assert.equal(conv.depths.walls, 1);
+    // A stranger is told the surface; the next layer is for friends.
+    const second = talk('nyx', 'why', conv, { affinity: 0 });
+    assert.equal(second.intent, 'followUp');
+    assert.ok(TOPIC_DEFLECTIONS.some((line) => second.text.startsWith(line.slice(0, 18))), second.text);
+    assert.equal(second.conv.depths.walls, 1, 'a held-back layer is not spent');
+    // As a friend the same words go deeper.
+    const friend = talk('nyx', 'why', conv, { affinity: AFFINITY_THRESHOLDS.friend });
+    assert.equal(friend.conv.depths.walls, 2);
+    assert.ok(ALLY_TOPICS.nyx![0]!.layers[1]!.some((line) => friend.text.includes(line.slice(0, 25))), friend.text);
+  });
+
+  it('keeps a pending question and understands a yes, a no and a shrug', () => {
+    for (const [message, expected] of [['yes', 'yes'], ['nope', 'no'], ['maybe', 'unsure']] as const) {
+      let conv: ConvState = { ...emptyConv(), pending: 'q:ate' };
+      const q = QUESTIONS.find((x) => x.id === 'ate')!;
+      const reply = talk('mamajo', message, conv);
+      assert.equal(reply.intent, 'followUp');
+      assert.equal(reply.conv.pending === 'q:ate', false, 'the question is answered once');
+      assert.ok(q[expected].some((line) => reply.text.includes(line.slice(0, 18))), `${message}: ${reply.text}`);
+      conv = reply.conv;
+    }
+  });
+
+  it('keeps going when you say yes to "want me to go on?"', () => {
+    const start = talk('denny', 'tell me about the river', emptyConv(), { affinity: 50 }, 1);
+    let conv = start.conv;
+    if (conv.pending !== 'more') conv = { ...conv, pending: 'more' };
+    const next = talk('denny', 'yes', conv, { affinity: 50 });
+    assert.equal(next.conv.depths.river, 2);
+    assert.equal(next.conv.pending === 'more', false, 'the offer was taken up');
+  });
+
+  it('remembers who you were talking about for "what about her?"', () => {
+    const asked = talk('vee', 'what do you think of mama jo', emptyConv());
+    assert.equal(asked.conv.lastSubjectId, 'mamajo');
+    const again = talk('vee', 'and what about her', asked.conv);
+    assert.equal(again.subjectId, 'mamajo');
+  });
+
+  it('offers a topic when it is unsure, and takes it up on a yes', () => {
+    let offered: ConvState | undefined;
+    for (let seed = 1; seed < 40 && !offered; seed += 1) {
+      const r = talk('cinder', 'my day was weird', emptyConv(), {}, seed);
+      if (r.conv.pending.startsWith('offer:')) offered = r.conv;
+    }
+    assert.ok(offered, 'a fallback offers something to talk about');
+    const taken = talk('cinder', 'sure', offered!);
+    assert.equal(taken.intent === 'topic' || taken.intent === 'followUp', true);
+    assert.ok(Object.keys(taken.conv.depths).length > 0);
+  });
+
+  it('is never fooled into echoing what the player typed', () => {
+    for (const message of ['zebrafish quokka marmalade', 'i am so tired zebrafish', 'why marmalade', 'tell me about the quokka paint']) {
+      for (const ally of ['vee', 'nyx', 'archivist']) {
+        assert.ok(!/zebrafish|quokka|marmalade/i.test(talk(ally, message, emptyConv()).text), message);
+      }
+    }
+  });
+
+  it('scripted chats never fall back to "I do not follow" and never repeat a line', () => {
+    for (const ally of ALLIES) {
+      for (const tone of ['family', 'wry'] as const) {
+        let conv = emptyConv();
+        const seen = new Set<string>();
+        const recent: string[] = [];
+        let seed = 100;
+        for (const message of ['hi', 'tell me about the city', 'why', 'lol', 'i am tired', 'yes', 'what about food', 'tell me more', 'hmm', 'ok', 'tell me about friends', 'bye']) {
+          const ctx = ctxFor(ally.id, { tone, conv, affinity: 60 });
+          const reply = replyToIntent(detectIntent(message, ctx.others), ctx, createRng(seed += 7), recent);
+          assert.ok(!/not sure what you mean|have no idea what that was|you lost me|come again\?/i.test(reply.text), `${ally.id}/${tone}/${message}: ${reply.text}`);
+          assert.ok(!seen.has(reply.text), `${ally.id}/${tone} repeated: ${reply.text}`);
+          seen.add(reply.text);
+          recent.push(reply.text);
+          conv = reply.conv;
+        }
+      }
+    }
+  });
+
+  it('every ally has something deeper to talk about, and the authored text is clean', () => {
+    const strings: string[] = [];
+    for (const topic of [...SHARED_TOPICS, ...Object.values(ALLY_TOPICS).flat()]) for (const layer of topic.layers) strings.push(...layer);
+    for (const list of Object.values(FEELING_LINES)) strings.push(...list);
+    for (const list of Object.values(SMALLTALK_LINES)) strings.push(...list);
+    for (const q of QUESTIONS) strings.push(q.ask, ...q.yes, ...q.no, ...q.unsure, ...q.other);
+    strings.push(...HOOKS, ...TOPIC_DEFLECTIONS);
+    for (const s of strings) assert.ok(!BANNED.test(s), `banned word in authored text: ${s}`);
+    for (const ally of ALLIES) {
+      const ctx = ctxFor(ally.id, { affinity: 60 });
+      const reply = replyToIntent(detectIntent('tell me about your life before all this', ctx.others), ctx, createRng(3));
+      assert.equal(reply.intent, 'topic');
+      assert.ok(!/[<>{}|]/.test(reply.text), reply.text);
+    }
+  });
+
+  it('rendered chat replies stay clean over many seeds and conversation states', () => {
+    for (const ally of ALLIES) {
+      for (let seed = 0; seed < 40; seed += 1) {
+        const pendings = ['', 'more', 'offer:city', 'q:scariest', 'q:ate'];
+        const conv: ConvState = { ...emptyConv(), pending: pendings[seed % pendings.length]!, topic: { key: 'city', depth: seed % 3 }, depths: { city: seed % 3 }, lastTopicLabel: 'the city', lastSubjectId: 'vee' };
+        for (const message of ['hello there', 'i am scared', 'yes', 'no', 'tell me more', 'why', 'what do you think about vee', 'zzz', 'how do i get better at gear']) {
+          const ctx = ctxFor(ally.id, { conv, tone: seed % 2 ? 'wry' : 'family', affinity: [0, 15, 60][seed % 3]! });
+          const text = replyToIntent(detectIntent(message, ctx.others), ctx, createRng(seed * 31 + 7)).text;
+          assert.ok(text.length > 2 && text.length < 480, `${ally.id}/${message}: ${text}`);
+          assert.ok(!/[<>{}|]/.test(text) && !BANNED.test(text), `${ally.id}/${message}: ${text}`);
+        }
+      }
+    }
+  });
+
+  it('sometimes splits a long reply into two bubbles, and keeps short ones whole', () => {
+    const long = 'That is a good question and it deserves a proper answer, so I will give you one. I think about it more than I let on, honestly, and more than I should.';
+    const pieces = new Set<number>();
+    for (let seed = 0; seed < 20; seed += 1) pieces.add(splitReply(long, createRng(seed)).length);
+    assert.deepEqual([...pieces].sort(), [1, 2]);
+    for (const part of splitReply(long, () => 0.9)) assert.ok(part.length > 20);
+    assert.deepEqual(splitReply('Short one.', createRng(1)), ['Short one.']);
+  });
+});
+
+describe('LOK Chat conversation state', () => {
+  it('saves and restores the conversation, and shrugs off junk', () => {
+    const conv: ConvState = { topic: { key: 'walls', depth: 2 }, pending: 'more', depths: { walls: 2 }, asked: ['ate'], lastSubjectId: 'vee', lastTopicLabel: 'the walls', card: null };
+    const saved = appendMessage(emptyState(), 'nyx', { id: '1', from: 'me', text: 'hi', at: 1 });
+    const withConv = { ...saved, threads: { nyx: { ...threadOf(saved, 'nyx'), conv } } };
+    assert.deepEqual(threadOf(normalizeLokChat(JSON.parse(JSON.stringify(withConv))), 'nyx').conv, conv);
+    assert.deepEqual(threadOf(normalizeLokChat({ threads: { nyx: { messages: [], conv: 'nope' } } }), 'nyx').conv, emptyConv());
+    const odd = threadOf(normalizeLokChat({ threads: { nyx: { messages: [], conv: { topic: { key: 5 }, depths: { a: 'x', b: 99 }, asked: [1, 'ok'] } } } }), 'nyx').conv;
+    assert.equal(odd.topic, null);
+    assert.equal(odd.depths.b, 5);
+    assert.deepEqual(odd.asked, ['ok']);
+  });
+
+  it('saves the conversation after a send, so the next message can follow on', async () => {
+    resetLokChatForTests();
+    const rng = createRng(11);
+    sendToAlly({ allyId: 'nyx', text: 'tell me about your paint', buildContext: (id, affinity) => ctxFor(id, { affinity }), now: 1000, rng, instant: true });
+    assert.equal(threadOf(getLokChat(), 'nyx').conv.topic?.key, 'walls');
+    await new Promise((r) => setTimeout(r, 900));
+  });
+});
+
+describe('LOK Chat cast and toggles in 616 Survivor', () => {
+  it('the 616 cast passes the shared validator', async () => {
+    const { validateCast } = await import('@lok/chat');
+    const { SURVIVOR_CAST } = await import('@/game/chat/cast');
+    assert.deepEqual(validateCast(SURVIVOR_CAST, { minTopicsPerPerson: 8 }), []);
+  });
+
+  it('every ally has at least two personal topics of three layers each', async () => {
+    const { SURVIVOR_CAST } = await import('@/game/chat/cast');
+    for (const ally of ALLIES) {
+      const own = SURVIVOR_CAST.topicsByPerson[ally.id] ?? [];
+      assert.ok(own.length >= 2, `${ally.id} has ${own.length} personal topics`);
+      for (const topic of own) assert.equal(topic.layers.length, 3, `${ally.id}/${topic.key}`);
+      assert.equal(new Set(own.map((t) => t.key)).size, own.length, `${ally.id} has duplicate topic keys`);
+    }
+  });
+});
+
+describe('LOK Chat quality gates (transcript harness)', () => {
+  it('every ally, in both tones and at every closeness, holds a conversation without giving up or repeating', async () => {
+    const { runTranscript } = await import('@lok/chat');
+    const { chatEngine } = await import('@/game/chat/runtime');
+    let fallbackTotal = 0;
+    let runs = 0;
+    for (const person of people) {
+      const others = people.filter((p) => p.id !== person.id);
+      for (const tone of ['family', 'wry'] as const) {
+        for (const affinity of [0, 15, 60]) {
+          for (const seed of [1, 2, 3]) {
+            const stats = runTranscript(chatEngine, person, others, { tone, affinity, seed });
+            fallbackTotal += stats.fallbackRate;
+            runs += 1;
+            assert.ok(stats.fallbackRate <= 0.2, `${person.id}/${tone}/${affinity}/${seed}: fallback ${stats.fallbackRate.toFixed(2)}\n${stats.lines.join('\n')}`);
+            assert.ok(stats.repeatRate <= 0.07, `${person.id}/${tone}/${affinity}/${seed}: repeats ${stats.repeats}`);
+            assert.ok(stats.longest < 480, `${person.id}: a reply was ${stats.longest} characters`);
+            assert.ok(stats.lines.every((line) => !BANNED.test(line) && !/[<>{}|]/.test(line.split('\n')[1] ?? '')), `${person.id}: unclean line`);
+          }
+        }
+      }
+    }
+    assert.ok(fallbackTotal / runs < 0.08, `average fallback rate ${(fallbackTotal / runs).toFixed(3)}`);
+  });
+
+  it('closer friends actually hear more: the deeper layers are reachable and add up across the cast', async () => {
+    const { runTranscript } = await import('@lok/chat');
+    const { chatEngine } = await import('@/game/chat/runtime');
+    const script = Array.from({ length: 6 }, () => ['tell me about the city', 'why', 'tell me more']).flat();
+    for (const person of people) {
+      const others = people.filter((p) => p.id !== person.id);
+      const stranger = runTranscript(chatEngine, person, others, { tone: 'family', affinity: 0, seed: 7, script });
+      const close = runTranscript(chatEngine, person, others, { tone: 'family', affinity: 60, seed: 7, script });
+      assert.equal(stranger.depths.city, 1, `${person.id} gave a stranger more than the first layer`);
+      assert.equal(close.depths.city, 3, `${person.id} did not open up to a close friend`);
+    }
+  });
+});
+
+describe('LOK Chat crew scenes, moods and memory in 616 Survivor', () => {
+  it('every scene renders clean, for every pair, weather and time, across many days', async () => {
+    const { pickScenes } = await import('@lok/chat');
+    const { SURVIVOR_CAST } = await import('@/game/chat/cast');
+    const crew = people.map((p) => ({ ...p, room: 'The Cellar' }));
+    const seen = new Set<string>();
+    for (let day = 0; day < 60; day += 1) {
+      for (const weather of WEATHERS) {
+        const scenes = pickScenes(SURVIVOR_CAST, { day, people: crew, weather, hour: (day * 5) % 24, tone: day % 2 ? 'wry' : 'family', lastRun: day % 3 === 0 ? undefined : { cleared: day % 2 === 0, areaName: 'Monroe Strip' }, used: [], count: 3 });
+        assert.ok(scenes.length >= 1, `no scene on day ${day} in ${weather}`);
+        for (const scene of scenes) {
+          seen.add(scene.id);
+          assert.ok(scene.lines.length >= 2);
+          for (const line of scene.lines) {
+            assert.ok(line.text.length > 3 && !/[<>{}|]/.test(line.text) && !BANNED.test(line.text), `${scene.id}: ${line.text}`);
+            assert.ok(people.some((p) => p.id === line.from), `${scene.id}: unknown speaker ${line.from}`);
+          }
+        }
+      }
+    }
+    assert.ok(seen.size >= 30, `only ${seen.size} different scenes ever played`);
+  });
+
+  it('a pair scene only plays when both are rescued, and the speaker order is kept', async () => {
+    const { pickScenes } = await import('@lok/chat');
+    const { SURVIVOR_CAST } = await import('@/game/chat/cast');
+    const only = ['vee', 'nyx', 'cinder'].map((id) => ({ ...people.find((p) => p.id === id)!, room: 'x' }));
+    for (let day = 0; day < 40; day += 1) {
+      for (const scene of pickScenes(SURVIVOR_CAST, { day, people: only, weather: 'clear', hour: 9, tone: 'family', used: [], count: 4 })) {
+        assert.ok(!scene.id.startsWith('pair:good-pan'), 'Mama Jo is not here');
+        for (const line of scene.lines) assert.ok(['vee', 'nyx', 'cinder'].includes(line.from), `${scene.id}: ${line.from}`);
+        if (scene.id === 'pair:ladder') assert.equal(scene.lines[0]!.from, 'nyx');
+      }
+    }
+  });
+});
+
+describe('Crew chatter on the hideout strip', () => {
+  it('sometimes talks about the weather and the hour, cleanly, and not at all without an hour', async () => {
+    const { crewSpeak } = await import('@/game/engine/crewSpeak');
+    const { STRIP_BY_TIME, STRIP_BY_WEATHER } = await import('@/game/data/crewStripLines');
+    for (const s of [...Object.values(STRIP_BY_WEATHER).flat(), ...Object.values(STRIP_BY_TIME).flat()]) assert.ok(!BANNED.test(s), s);
+    const known = new Set([...Object.values(STRIP_BY_WEATHER).flat(), ...Object.values(STRIP_BY_TIME).flat()].map((s) => s.replace(/<\w+>/g, '')));
+    let ambient = 0;
+    for (let seed = 1; seed <= 200; seed += 1) {
+      const line = crewSpeak({ allyId: 'vee', roomName: 'The Cellar', weather: 'rain', crewNames: ['Nyx'], tone: 'family', rng: createRng(seed), hour: 9 });
+      assert.ok(line.length > 5 && !/[<>{}|]/.test(line) && !BANNED.test(line), line);
+      if ([...known].some((k) => k.length > 12 && line.includes(k.slice(0, 12)))) ambient += 1;
+    }
+    assert.ok(ambient > 20 && ambient < 140, `ambient lines ${ambient}/200`);
+    for (let seed = 1; seed <= 30; seed += 1) {
+      const line = crewSpeak({ allyId: 'vee', roomName: 'The Cellar', weather: 'rain', crewNames: [], tone: 'family', rng: createRng(seed) });
+      assert.ok(line.length > 5);
+    }
+  });
+});
+
+describe('LOK Chat forgiving understanding in 616 Survivor', () => {
+  it('reads typos, other wordings and negations the way a person would', async () => {
+    const { chatEngine } = await import('@/game/chat/runtime');
+    const intentOf = (text: string) => chatEngine.detectIntent(text, people.filter((p) => p.id !== 'vee')).intent;
+    const ctx = ctxFor('vee', { affinity: 20 });
+    const kind = (text: string) => chatEngine.replyToIntent(chatEngine.detectIntent(text, ctx.others), ctx, createRng(5)).intent;
+    assert.equal(intentOf('whats the wether like'), 'weather');
+    assert.equal(intentOf('thnaks'), 'thanks', 'a swap in a four-plus letter keyword');
+    assert.equal(kind('i am so tierd'), 'feeling');
+    assert.equal(kind('im completely exhausted'), 'feeling', 'a synonym');
+    assert.equal(kind('im wiped out'), 'feeling');
+    assert.notEqual(kind('im not tired at all'), 'feeling');
+    assert.equal(kind('do you like musci'), 'topic');
+    assert.equal(kind('wanna hear a joek'), 'joke');
+    assert.equal(kind('tell me about the citty'.replace('citty', 'metropolis')), 'topic');
+    const two = chatEngine.detectIntent('thanks, how are you', ctx.others);
+    assert.deepEqual([two.intent, two.also], ['thanks', 'howAreYou']);
+    assert.equal(chatEngine.detectIntent('hey, tell me about the sea', ctx.others).also, undefined, 'only cheap intents are answered twice');
+  });
+
+  it('a noisy conversation still holds together for every ally', async () => {
+    const { runTranscript, NOISY_SCRIPT } = await import('@lok/chat');
+    const { chatEngine } = await import('@/game/chat/runtime');
+    let total = 0;
+    let runs = 0;
+    for (const person of people) {
+      const others = people.filter((p) => p.id !== person.id);
+      for (const tone of ['family', 'wry'] as const) {
+        const stats = runTranscript(chatEngine, person, others, { tone, affinity: 20, seed: 4, script: NOISY_SCRIPT });
+        total += stats.fallbackRate;
+        runs += 1;
+        assert.ok(stats.fallbackRate <= 0.25, `${person.id}/${tone}: ${stats.fallbackRate}\n${stats.lines.join('\n')}`);
+        assert.ok(stats.lines.every((line) => !/tierd|wether|exhuasted|lonley|joek|fodo|musci|byee|thnaks/.test(line.split('\n')[1] ?? '')), `${person.id} echoed a typo`);
+      }
+    }
+    assert.ok(total / runs < 0.12, `average fallback on noisy input ${(total / runs).toFixed(3)}`);
+  });
+
+  it('the same noisy messages fail without understanding, so the switch means something', async () => {
+    const { createChatEngine } = await import('@lok/chat');
+    const { SURVIVOR_CAST } = await import('@/game/chat/cast');
+    const off = createChatEngine(SURVIVOR_CAST, { features: () => ({ understanding: false }) });
+    const ctx = ctxFor('vee', { affinity: 20 });
+    assert.notEqual(off.replyToIntent(off.detectIntent('i am so tierd', ctx.others), ctx, createRng(5)).intent, 'feeling');
+  });
+});

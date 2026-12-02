@@ -6,6 +6,7 @@
  * mirrored into localStorage so a refresh does not wipe the hideout.
  */
 
+import { addBounty, advanceBounties, isHuntAreaId, emptyBountyState, markCelebrated, normalizeBountyState, respondToBounty, type Bounty } from '@/game/data/bounties';
 import { SEASON_MODES } from '@/game/data/seasonalPalette';
 import { saveGuard } from '@/lib/saveGuard';
 import { ENEMY_QUIRKS, ENEMY_QUIRKS_BY_ID } from '@/game/data/enemyQuirks';
@@ -535,6 +536,7 @@ export function createInitialMeta(): MetaState {
     dailyContractDayKey: contractDayKey(),
     dailyContractProgressById: {},
     completedDailyContractIds: [],
+    bountyState: emptyBountyState(),
     // Empty, not today's key, so a brand-new player's first hub visit still claims day 1.
     lastLoginStreakDayKey: '',
     loginStreakCount: 0,
@@ -1673,6 +1675,7 @@ export function normalizeMeta(parsed: Partial<MetaState>): MetaState {
     dailyContractDayKey,
     dailyContractProgressById,
     completedDailyContractIds: [...new Set(completedDailyContractIds)],
+    bountyState: normalizeBountyState(parsed.bountyState),
     lastLoginStreakDayKey,
     loginStreakCount,
     claimedAchievementIds: idList(
@@ -2363,6 +2366,9 @@ type Action =
   | { type: 'duplicateCustomMap'; id: string }
   | { type: 'deleteCustomMap'; id: string }
   | { type: 'claimAchievement'; id: string }
+  | { type: 'addBounty'; bounty: Bounty }
+  | { type: 'respondBounty'; id: string; accept: boolean; now: number }
+  | { type: 'celebrateBounties'; ids: string[] }
   | { type: 'importVisitingLokCard'; card: VisitingLokCard }
   | { type: 'unlockThreatMatrixWithKeys' }
   | { type: 'toggleEnemyDisabled'; enemyId: string }
@@ -4297,6 +4303,13 @@ function coreReducer(state: StoreState, action: Action): StoreState {
       };
     }
 
+    case 'addBounty':
+      return { ...state, meta: { ...state.meta, bountyState: addBounty(state.meta.bountyState, action.bounty) } };
+    case 'respondBounty':
+      return { ...state, meta: { ...state.meta, bountyState: respondToBounty(state.meta.bountyState, action.id, action.accept, action.now) } };
+    case 'celebrateBounties':
+      return { ...state, meta: { ...state.meta, bountyState: markCelebrated(state.meta.bountyState, action.ids) } };
+
     case 'claimAchievement': {
       const def = ACHIEVEMENTS_BY_ID[action.id];
       if (!def || !def.reward) return state;
@@ -4483,7 +4496,9 @@ function coreReducer(state: StoreState, action: Action): StoreState {
         result,
       );
 
-      const clearedAreaIds = result.cleared
+      const bountyAdvance = advanceBounties(prev.bountyState ?? emptyBountyState(), result, Date.now());
+
+      const clearedAreaIds = result.cleared && !isHuntAreaId(result.areaId) && result.areaId !== 'mayhem-coin'
         ? addUnique(prev.clearedAreaIds, result.areaId)
         : prev.clearedAreaIds;
       const lokPetCatalog = recordLokPetCatalog(prev.lokPetCatalog, result.lokPets);
@@ -4549,8 +4564,8 @@ function coreReducer(state: StoreState, action: Action): StoreState {
         bestSurvivalSec: Math.max(prev.bestSurvivalSec, Math.round(result.survivedSec)),
         totalLevelUps: prev.totalLevelUps + Math.max(0, result.level - 1),
         soundtrackObjectiveCompletions: prev.soundtrackObjectiveCompletions + result.completedObjectives.length,
-        cred: prev.cred + result.cred + dailyContracts.rewardCred,
-        lootTokens: prev.lootTokens + result.lootTokensGained + dailyContracts.rewardTokens,
+        cred: prev.cred + result.cred + dailyContracts.rewardCred + bountyAdvance.rewardCred,
+        lootTokens: prev.lootTokens + result.lootTokensGained + dailyContracts.rewardTokens + bountyAdvance.rewardTokens,
         cardCredits: prev.cardCredits + cardCreditsForRun(runCharacter, result.lootBoxesOpened),
         cardCollection: prev.autoOpenPacksEnabled
           ? (result.cardPacksFound ?? []).reduce((collection, packId, index) => mergeCardPulls(collection, rollCardPack(packId, createRng(((prev.totalRuns + 1) * 616 + result.kills * 17 + index * 97) >>> 0), CARD_MANIFESTS.map((card) => card.id))), prev.cardCollection)
@@ -4596,6 +4611,7 @@ function coreReducer(state: StoreState, action: Action): StoreState {
               { ...(prev.relicMaterials ?? {}) },
             )
           : prev.relicMaterials,
+        bountyState: bountyAdvance.state,
         dailyContractDayKey: dailyContracts.dayKey,
         dailyContractProgressById: dailyContracts.progressById,
         completedDailyContractIds: dailyContracts.completedIds,
@@ -4953,6 +4969,9 @@ export interface MetaContextValue {
   duplicateCustomMap: (id: string) => void;
   deleteCustomMap: (id: string) => void;
   claimAchievement: (id: string) => void;
+  addBounty: (bounty: Bounty) => void;
+  respondBounty: (id: string, accept: boolean) => void;
+  celebrateBounties: (ids: string[]) => void;
   importVisitingLokCard: (card: VisitingLokCard) => void;
   unlockThreatMatrixWithKeys: () => void;
   toggleEnemyDisabled: (enemyId: string) => void;
@@ -5311,6 +5330,9 @@ export function MetaProvider({ children }: { children: ReactNode }) {
   const duplicateCustomMap = useCallback((id: string) => dispatch({ type: 'duplicateCustomMap', id }), []);
   const deleteCustomMap = useCallback((id: string) => dispatch({ type: 'deleteCustomMap', id }), []);
   const claimAchievement = useCallback((id: string) => dispatch({ type: 'claimAchievement', id }), []);
+  const addBountyAction = useCallback((bounty: Bounty) => dispatch({ type: 'addBounty', bounty }), []);
+  const respondBounty = useCallback((id: string, accept: boolean) => dispatch({ type: 'respondBounty', id, accept, now: Date.now() }), []);
+  const celebrateBounties = useCallback((ids: string[]) => dispatch({ type: 'celebrateBounties', ids }), []);
   const importVisitingLokCard = useCallback((card: VisitingLokCard) => dispatch({ type: 'importVisitingLokCard', card }), []);
   const unlockThreatMatrixWithKeys = useCallback(() => dispatch({ type: 'unlockThreatMatrixWithKeys' }), []);
   const toggleEnemyDisabled = useCallback((enemyId: string) => dispatch({ type: 'toggleEnemyDisabled', enemyId }), []);
@@ -5545,6 +5567,9 @@ export function MetaProvider({ children }: { children: ReactNode }) {
       duplicateCustomMap,
       deleteCustomMap,
       claimAchievement,
+      addBounty: addBountyAction,
+      respondBounty,
+      celebrateBounties,
       importVisitingLokCard,
       unlockThreatMatrixWithKeys,
       toggleEnemyDisabled,
@@ -5738,6 +5763,9 @@ export function MetaProvider({ children }: { children: ReactNode }) {
     duplicateCustomMap,
     deleteCustomMap,
     claimAchievement,
+    addBountyAction,
+    respondBounty,
+    celebrateBounties,
     importVisitingLokCard,
     unlockThreatMatrixWithKeys,
     toggleEnemyDisabled,

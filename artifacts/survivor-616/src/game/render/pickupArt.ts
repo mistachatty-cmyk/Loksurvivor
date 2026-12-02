@@ -29,6 +29,7 @@ export const PICKUP_COLOR: Record<PickupKind, string> = {
   'water-flask': '#38bdf8',
   'rootglass-cell': '#5eead4',
   'magnet-coil': '#fb7185',
+  'poison-coin': '#84cc16',
 };
 
 interface Tier {
