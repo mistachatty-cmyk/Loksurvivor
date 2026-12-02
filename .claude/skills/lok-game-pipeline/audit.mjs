@@ -16,7 +16,7 @@ const rows = [
   ['Pixel ratio capped', 'want', hits(/Math\.min\([^;\n]*devicePixelRatio|devicePixelRatio[^;\n]*Math\.min/)],
   ['Pixel ratio used', 'info', hits(/devicePixelRatio/)],
   ['Image smoothing off (pixel art)', 'info', hits(/imageSmoothingEnabled\s*=\s*false|image-rendering:\s*pixelated/)],
-  ['Fixed timestep', 'want', hits(/FIXED_STEP|fixedStep|FIXED_DT|accumulator/i)],
+  ['Fixed timestep', 'want', hits(/FIXED_STEP|fixedStep|FIXED_DT|accumulator|accum\w*\s*>=\s*(DT|STEP)/i)],
   ['Audio clock used', 'info', hits(/\.currentTime/)],
   ['Math.random in engine or sim (seed it)', 'avoid', hits(/Math\.random\(/, sim)],
   ['DOM use in engine or sim', 'avoid', hits(/\b(document|window)\./, sim)],
