@@ -20,6 +20,7 @@ import {
   featureOn,
   mergeFeatures,
   normalizeLokChat,
+  quickReplies,
   threadOf,
   validateCast,
   type ChatContext,
@@ -253,5 +254,30 @@ describe('scenes, moods and memory', () => {
     assert.ok(store.get().channel.length >= before + 2, 'someone answered');
     assert.ok(store.get().channel.slice(-who.length).every((e) => who.includes(e.from)));
     for (const e of store.get().channel) assert.ok(!/[<>{}|]/.test(e.text));
+  });
+});
+
+describe('offers and app chips', () => {
+  it('a message keeps its offer id through a save, trimmed and ignoring junk', () => {
+    const st = emptyState();
+    const saved = JSON.parse(JSON.stringify({ ...st, threads: { mara: { messages: [{ id: 'a', from: 'mara', text: 'hi', at: 1, offer: 'x'.repeat(300) }, { id: 'b', from: 'mara', text: 'yo', at: 2, offer: 5 }] } } }));
+    const out = normalizeLokChat(saved);
+    const msgs = threadOf(out, 'mara').messages;
+    assert.equal(msgs[0]!.offer?.length, 120);
+    assert.equal(msgs[1]!.offer, undefined);
+  });
+
+  it('app chips come first, are capped at three, and carry the text they send', () => {
+    const extra = [1, 2, 3, 4].map((n) => ({ id: `c${n}`, label: `Chip ${n}`, text: `say ${n}` }));
+    const chips = quickReplies(ctx('mara', { extra }), {}, 3);
+    assert.deepEqual(chips.slice(0, 3).map((c) => c.label), ['Chip 1', 'Chip 2', 'Chip 3']);
+    assert.equal(chips[0]!.text, 'say 1');
+    assert.ok(!chips.some((c) => c.label === 'Chip 4'));
+  });
+
+  it('offers is a feature switch like the others', () => {
+    assert.ok(CHAT_FEATURES.includes('offers'));
+    assert.equal(featureOn(mergeFeatures({ offers: false }), 'offers'), false);
+    assert.equal(featureOn(mergeFeatures({}), 'offers'), true);
   });
 });
