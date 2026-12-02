@@ -360,3 +360,6 @@ Every update bumps the version in `artifacts/survivor-616/src/game/data/changelo
   (`0.10.9` -> `0.11.0`). Rules for the first number are still to be decided.
 - The existing changelog already runs through v0.10.0 — continue from the latest
   entry rather than restarting at 0.0.0. Never reuse a version (`changelog.test.ts`).
+
+## Game skills (every AI)
+Always apply the `game-craft-director` and `web-game-architect` skills for all visual, shader, UI, procedural asset and engine work. Start with `lok-game-pipeline`, which says what else to load. They live in `.claude/skills/`; tools without skill loading should read those SKILL.md files directly. Repo rules and deployment approval still win.

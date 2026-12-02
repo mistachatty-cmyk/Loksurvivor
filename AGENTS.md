@@ -47,3 +47,6 @@ Nothing that looks like it was grabbed off a phone or an icon pack: no emoji, no
 - Canvas: `drawGlyph(ctx, key, x, y, size)` from `ui/lokGlyphCanvas.ts` (same paths).
 - Plain text alerts and popups use words only.
 - Run `node scripts/check-no-emoji.mjs` before every commit; it fails on emoji and stock symbol glyphs.
+
+## Game skills (every AI)
+Always apply the `game-craft-director` and `web-game-architect` skills for all visual, shader, UI, procedural asset and engine work. Start with `lok-game-pipeline`, which says what else to load. They live in `.claude/skills/`; tools without skill loading should read those SKILL.md files directly. Repo rules and deployment approval still win.
