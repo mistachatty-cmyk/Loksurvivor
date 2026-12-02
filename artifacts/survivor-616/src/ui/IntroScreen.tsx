@@ -123,7 +123,7 @@ export function IntroScreen({ onBegin, onSignIn }: IntroScreenProps) {
         onClick={cycleUiLook}
         aria-label="Roll the look"
         title="Roll the look"
-        className="fixed bottom-4 left-4 z-30 flex items-center gap-1.5 rounded-full border border-white/15 bg-black/40 px-3 py-1.5 text-[10px] uppercase tracking-widest text-white/60 transition-colors hover:border-white/30 hover:text-white/90 active:scale-95"
+        className="fixed bottom-4 left-4 z-30 flex min-h-[44px] items-center gap-1.5 rounded-full border border-white/15 bg-black/40 px-4 py-1.5 text-[12px] uppercase tracking-widest text-white/60 transition-colors hover:border-white/30 hover:text-white/90 active:scale-95"
         data-testid="button-intro-roll-look"
       >
         <Dices className="h-3 w-3" aria-hidden="true" />
@@ -143,7 +143,7 @@ export function IntroScreen({ onBegin, onSignIn }: IntroScreenProps) {
           animate={{ opacity: 1 }}
           transition={{ duration: 1, delay: 0.4 }}
           onClick={onSignIn}
-          className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20 rounded-full border border-white/15 bg-black/30 px-4 py-2 text-[11px] font-bold uppercase tracking-widest text-white/60 hover:text-white/90 hover:border-white/30 transition-colors"
+          className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20 flex min-h-[44px] items-center rounded-full border border-white/15 bg-black/30 px-4 py-2 text-[12px] font-bold uppercase tracking-widest text-white/60 hover:text-white/90 hover:border-white/30 transition-colors"
           data-testid="button-intro-sign-in"
         >
           Sign in
@@ -169,7 +169,7 @@ export function IntroScreen({ onBegin, onSignIn }: IntroScreenProps) {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.8 }}
-                className="intro-location text-primary text-xs uppercase tracking-[0.4em] font-bold"
+                className="intro-location text-primary text-[12px] uppercase tracking-[0.4em] font-bold"
                 data-testid="text-intro-location-tag"
               >
                 {showAltLocationTag ? LOCATION_TAG_ALT : LOCATION_TAG_MAIN}
@@ -208,7 +208,7 @@ export function IntroScreen({ onBegin, onSignIn }: IntroScreenProps) {
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             onClick={() => setShowLoreModal(true)}
-            className="mt-3.5 flex w-full max-w-sm sm:max-w-md items-center justify-center gap-2 rounded-sm border border-red-500/80 bg-red-950/70 px-4 py-2 font-mono text-[10px] sm:text-xs font-bold uppercase tracking-wider text-red-300 shadow-[0_0_15px_rgba(239,68,68,0.25)] transition-all hover:border-red-400 hover:bg-red-900/80 hover:text-red-100"
+            className="mt-3.5 flex w-full max-w-sm sm:max-w-md items-center justify-center gap-2 rounded-sm border border-red-500/80 bg-red-950/70 px-4 py-2 font-mono text-[12px] font-bold uppercase tracking-wider text-red-300 shadow-[0_0_15px_rgba(239,68,68,0.25)] transition-all hover:border-red-400 hover:bg-red-900/80 hover:text-red-100"
             data-testid="button-mission-briefing"
           >
             <ShieldAlert className="h-3.5 w-3.5 text-red-400 shrink-0" />
@@ -220,7 +220,7 @@ export function IntroScreen({ onBegin, onSignIn }: IntroScreenProps) {
           <button
             type="button"
             onClick={() => setShowUpdatesModal(true)}
-            className="mt-2.5 font-mono text-[10px] font-bold uppercase tracking-widest text-cyan-400 transition-colors hover:text-cyan-300 hover:underline"
+            className="mt-1 inline-flex min-h-[44px] items-center px-2 font-mono text-[12px] font-bold uppercase tracking-widest text-cyan-400 transition-colors hover:text-cyan-300 hover:underline"
             data-testid="button-intro-updates"
           >
             UPDATES & PATCH NOTES (V{CURRENT_VERSION})
@@ -230,7 +230,7 @@ export function IntroScreen({ onBegin, onSignIn }: IntroScreenProps) {
             href="https://gsix.online"
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-2 self-center text-center font-mono text-[8px] uppercase tracking-[0.1em] text-white/20 transition-colors hover:text-white/50"
+            className="mt-1 inline-flex min-h-[44px] items-center self-center px-2 text-center font-mono text-[12px] uppercase tracking-[0.1em] text-white/40 transition-colors hover:text-white/70"
             data-testid="link-intro-credit"
           >
             POWERED BY LOKSERVICES · DESIGNED BY GSIXDESIGNS
@@ -285,13 +285,13 @@ export function IntroScreen({ onBegin, onSignIn }: IntroScreenProps) {
               <div className="flex items-center gap-2">
                 <Megaphone className="h-6 w-6 shrink-0 text-cyan-300" />
                 <div>
-                  <p className="font-mono text-[10px] font-black uppercase tracking-[0.25em] text-cyan-300">
+                  <p className="font-mono text-[12px] font-black uppercase tracking-[0.25em] text-cyan-300">
                     A Message From {credit}
                   </p>
                   <h2 className="text-2xl font-black uppercase text-white">{t('intro.updates.heading')}</h2>
                 </div>
               </div>
-              <p className="mt-1.5 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+              <p className="mt-1.5 font-mono text-[12px] uppercase tracking-widest text-muted-foreground">
                 Current Version v{CURRENT_VERSION} · Total Updates: {CHANGELOG.length}
               </p>
 

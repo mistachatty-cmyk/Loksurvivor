@@ -355,7 +355,7 @@ function AttractPresentation({ className, card = false, enabled, setAttractMode 
         aria-pressed={playing}
         aria-label={pausedByDevice ? 'Turn on live feed paused by device setting' : enabled ? 'Turn off background gameplay' : 'Turn on background gameplay'}
         data-testid="button-attract-mode-toggle"
-        className="absolute bottom-4 right-4 z-20 flex items-center gap-1.5 rounded-full border border-white/15 bg-black/40 px-3 py-1.5 text-[10px] uppercase tracking-widest text-white/60 hover:text-white/90 hover:border-white/30 transition-colors"
+        className="absolute bottom-4 right-4 z-20 flex min-h-[44px] items-center gap-1.5 rounded-full border border-white/15 bg-black/40 px-4 py-1.5 text-[12px] uppercase tracking-widest text-white/60 hover:text-white/90 hover:border-white/30 transition-colors"
       >
         {playing ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
         {pausedByDevice ? 'Feed paused' : enabled ? 'Live feed' : 'Feed off'}

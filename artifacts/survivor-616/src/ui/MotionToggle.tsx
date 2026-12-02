@@ -21,7 +21,7 @@ export function MotionNotice() {
     <button
       type="button"
       onClick={() => applyAndReload('full')}
-      className="mt-3 inline-flex max-w-full items-center justify-center gap-2 rounded-full border border-amber-300/50 bg-amber-300/10 px-3 py-1.5 text-center font-mono text-[10px] font-bold uppercase tracking-wider text-amber-100 shadow-[0_0_18px_rgba(251,191,36,0.26)] transition-colors hover:border-amber-200/80 hover:bg-amber-300/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
+      className="mt-3 inline-flex max-w-full items-center justify-center gap-2 rounded-full border border-amber-300/50 bg-amber-300/10 px-3 py-1.5 text-center font-mono text-[12px] font-bold uppercase tracking-wider text-amber-100 shadow-[0_0_18px_rgba(251,191,36,0.26)] transition-colors hover:border-amber-200/80 hover:bg-amber-300/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
       data-testid="button-motion-notice"
     >
       <span className="size-1.5 shrink-0 rounded-full bg-amber-200 shadow-[0_0_8px_rgba(251,191,36,0.9)]" aria-hidden="true" />

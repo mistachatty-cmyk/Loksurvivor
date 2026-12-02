@@ -75,15 +75,15 @@ export function CalibratePrompt({ screenName }: { screenName: string }) {
   if (QUIET_SCREENS.includes(screenName)) return null;
   const card = 'fixed bottom-3 left-3 z-[70] w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl border-[3px] p-3 text-sm shadow-xl';
   const style = { background: '#FAF6EE', borderColor: '#3b2a20', color: '#3b2a20', boxShadow: '0 4px 0 #3b2a20' } as const;
-  const btn = 'rounded-lg border-[3px] px-3 py-2 text-xs font-black';
+  const btn = 'rounded-lg border-[3px] min-h-[44px] px-3 py-2 text-[12px] font-black';
 
   if (done) {
     const s = done.settings;
     return (
       <div className={card} style={style} role="status" data-testid="calibrate-done">
         <div className="font-black">{t('calibrate.doneTitle', { device: describeProfile(done) })}</div>
-        <div className="mt-1 text-xs">{t('calibrate.doneLine', { dpr: s.dprCap, fps: s.fps, effects: t(`calibrate.tier.${done.tier}` as MessageKey) })}</div>
-        <ul className="mt-1 list-disc pl-4 text-[11px] opacity-80">
+        <div className="mt-1 text-[12px]">{t('calibrate.doneLine', { dpr: s.dprCap, fps: s.fps, effects: t(`calibrate.tier.${done.tier}` as MessageKey) })}</div>
+        <ul className="mt-1 list-disc pl-4 text-[12px] opacity-80">
           {done.notes.slice(0, 3).map((n) => (
             <li key={n}>{t(`calibrate.note.${n}` as MessageKey)}</li>
           ))}
@@ -103,9 +103,9 @@ export function CalibratePrompt({ screenName }: { screenName: string }) {
   if (mode !== 'ask' || later || !found) return null;
   return (
     <div className={card} style={style} role="dialog" aria-label={t('calibrate.title')} data-testid="calibrate-prompt">
-      <div className="text-[10px] font-black uppercase tracking-widest opacity-70">{t('calibrate.title')}</div>
+      <div className="text-[12px] font-black uppercase tracking-widest opacity-70">{t('calibrate.title')}</div>
       <div className="mt-1 font-black">{t('calibrate.found', { device: describeProfile(found) })}</div>
-      <p className="mt-1 text-xs">{t('calibrate.pitch')}</p>
+      <p className="mt-1 text-[12px]">{t('calibrate.pitch')}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         <button type="button" tabIndex={-1} disabled={busy} onPointerDown={() => void turnOn()} className={btn} style={{ borderColor: '#3b2a20', background: '#7cff6b' }} data-testid="button-calibrate-on">
           {busy ? t('calibrate.working') : t('calibrate.turnOn')}
@@ -113,7 +113,7 @@ export function CalibratePrompt({ screenName }: { screenName: string }) {
         <button type="button" tabIndex={-1} onPointerDown={notNow} className={btn} style={{ borderColor: '#3b2a20', background: '#efe5d0' }}>
           {t('calibrate.notNow')}
         </button>
-        <button type="button" tabIndex={-1} onPointerDown={never} className="px-1 text-[11px] font-bold underline opacity-70">
+        <button type="button" tabIndex={-1} onPointerDown={never} className="min-h-[44px] px-2 text-[12px] font-bold underline opacity-70">
           {t('calibrate.never')}
         </button>
       </div>

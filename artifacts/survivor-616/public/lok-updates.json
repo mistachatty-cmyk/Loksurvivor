@@ -7,6 +7,21 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
+      "number": 272,
+      "version": "0.43.34",
+      "date": "2026-12-01",
+      "publishedAt": "2026-12-01T20:00:00Z",
+      "kind": "hotfix",
+      "categoryLabel": "Hotfix",
+      "categoryColor": "#fbbf24",
+      "categoryLore": "A fast repair before the night runs on.",
+      "title": "Easier taps on the title screen",
+      "body": [
+        "Every button on the title screen is now at least 44 pixels tall, so thumbs hit them the first time: Roll the look, the background game switch, Updates and Patch Notes, the credit line, the music button and the Lok Calibrate prompt.",
+        "Small print on the title screen is now at least 12 pixels, so it reads on a phone."
+      ]
+    },
+    {
       "number": 271,
       "version": "0.43.33",
       "date": "2026-11-30",
