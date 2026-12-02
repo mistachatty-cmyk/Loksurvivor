@@ -125,13 +125,13 @@ export function StarterLokPetEncounter({ onEnterHideout, onStartTutorial }: { on
       <div className="pointer-events-none absolute inset-0 opacity-[.07] [background-image:repeating-linear-gradient(0deg,transparent_0,transparent_3px,#fff_4px)]" aria-hidden="true" />
 
       <div className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-4xl flex-col px-4 pb-24 pt-5 sm:px-8 sm:py-8">
-        <header className="flex items-start justify-between gap-4 border-b border-white/15 pb-4">
+        <header className="flex items-start justify-between gap-4 pr-12 border-b border-white/15 pb-4">
           <div>
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[.32em] text-orange-300">First arrival · en route to the hideout</p>
+            <p className="font-mono text-[12px] font-bold uppercase tracking-[.32em] text-orange-300">First arrival · en route to the hideout</p>
             <h1 className="mt-2 text-2xl font-black uppercase tracking-tight sm:text-4xl">The Block Has Teeth</h1>
             <p className="mt-2 max-w-xl text-base leading-relaxed text-white/65">{phaseCopy}</p>
           </div>
-          <p className="max-w-32 pt-1 text-right font-mono text-[10px] font-black uppercase tracking-[.16em] text-cyan-100/75">{starterCharacter.name}</p>
+          <p className="max-w-32 pt-1 text-right font-mono text-[12px] font-black uppercase tracking-[.16em] text-cyan-100/75">{starterCharacter.name}</p>
         </header>
 
         <section className={`relative my-5 overflow-hidden border-y border-white/15 bg-black/30 p-5 shadow-[inset_0_0_60px_rgba(0,0,0,.65)] sm:min-h-[420px] sm:p-8 ${phase === 'victory' ? 'max-sm:min-h-0' : 'min-h-[360px]'}`}>
@@ -155,7 +155,7 @@ export function StarterLokPetEncounter({ onEnterHideout, onStartTutorial }: { on
                     data-testid="button-investigate-bush"
                   >
                     <Sparkles className="mx-auto h-6 w-6 text-cyan-100" />
-                    <span className="mt-2 block font-mono text-[9px] font-black uppercase tracking-[.18em] text-cyan-50">Digital rustle</span>
+                    <span className="mt-2 block font-mono text-[12px] font-black uppercase tracking-[.18em] text-cyan-50">Digital rustle</span>
                   </motion.button>
                 )}
                 {phase === 'ambush' && (
@@ -185,7 +185,7 @@ export function StarterLokPetEncounter({ onEnterHideout, onStartTutorial }: { on
               <p className="mt-6 truncate text-sm font-black uppercase tracking-wide text-white">
                 {starterCharacter.name}{chosenVariant ? ` + ${chosenVariant.name}` : ''}
               </p>
-              <p className="mt-1 truncate font-mono text-[10px] uppercase tracking-[.18em] text-cyan-100/65">
+              <p className="mt-1 truncate font-mono text-[12px] uppercase tracking-[.18em] text-cyan-100/65">
                 {chosenVariant ? 'Companion · fighting together' : 'Fists up · moving to the beat'}
               </p>
             </div>
@@ -193,7 +193,7 @@ export function StarterLokPetEncounter({ onEnterHideout, onStartTutorial }: { on
             <div className={`min-w-0 pb-2 text-center ${phase === 'victory' ? 'max-sm:hidden' : ''}`}>
               <EnemyModel enemy={enemy} hp={enemyHp} />
               <p className="mt-6 truncate text-sm font-black uppercase tracking-wide text-red-100">Block Scavenger</p>
-              <p className="mt-1 truncate font-mono text-[10px] uppercase tracking-[.18em] text-red-200/60">{enemy.name} · street threat</p>
+              <p className="mt-1 truncate font-mono text-[12px] uppercase tracking-[.18em] text-red-200/60">{enemy.name} · street threat</p>
               <div className="mx-auto mt-2 h-2 max-w-36 overflow-hidden border border-white/5 bg-white/10"><motion.div className="h-full bg-red-400 shadow-[0_0_10px_rgba(248,113,113,.55)]" animate={{ width: `${enemyHp}%` }} /></div>
             </div>
           </div>
@@ -205,13 +205,13 @@ export function StarterLokPetEncounter({ onEnterHideout, onStartTutorial }: { on
           </button>
         )}
 
-        {phase === 'rustle' && <p className="text-center font-mono text-xs uppercase tracking-[.25em] text-cyan-100">Tap the movement in the brush</p>}
-        {phase === 'ambush' && <p className="text-center font-mono text-xs uppercase tracking-[.25em] text-cyan-100">Hold on -- something just joined the fight</p>}
+        {phase === 'rustle' && <p className="text-center font-mono text-[12px] uppercase tracking-[.25em] text-cyan-100">Tap the movement in the brush</p>}
+        {phase === 'ambush' && <p className="text-center font-mono text-[12px] uppercase tracking-[.25em] text-cyan-100">Hold on -- something just joined the fight</p>}
 
         {phase === 'choose' && (
           <div className="fixed inset-0 z-30 overflow-y-auto bg-black/94 p-4 backdrop-blur-md sm:p-8">
             <div className="mx-auto max-w-4xl pb-8">
-              <p className="text-center font-mono text-[11px] font-black uppercase tracking-[.32em] text-cyan-100">Choose your first LokPet companion</p>
+              <p className="text-center font-mono text-[12px] font-black uppercase tracking-[.32em] text-cyan-100">Choose your first LokPet companion</p>
               <h2 className="mt-2 text-center text-3xl font-black uppercase">Three companions. One partner, for good.</h2>
               <p className="mx-auto mt-2 max-w-xl text-center text-sm text-white/55">Whichever one you pick fights beside you in every run from here on -- it never sits out. Tap one to see their role, abilities, and growth path.</p>
 
@@ -228,7 +228,7 @@ export function StarterLokPetEncounter({ onEnterHideout, onStartTutorial }: { on
                           <LokPetIcon silhouette={variant.silhouette} palette={variant.palette} size={open ? 104 : 88} className="relative bg-black/50" />
                         </div>
                         <div className="min-w-0">
-                          <p className="font-mono text-[10px] uppercase tracking-[.25em] text-white/45">LokPet companion · {open ? variant.family : 'waiting in the brush'}</p>
+                          <p className="font-mono text-[12px] uppercase tracking-[.25em] text-white/45">LokPet companion · {open ? variant.family : 'waiting in the brush'}</p>
                           <h3 className="mt-1 text-xl font-black uppercase sm:text-2xl">{variant.name}</h3>
                           <p className="mt-2 text-sm font-bold uppercase tracking-wide text-cyan-100/75">{open ? details.role : 'Moving silhouette · tap to meet them'}</p>
                           {open ? <p className="mt-2 text-sm leading-relaxed text-white/60">{variant.description}</p> : null}
@@ -240,16 +240,16 @@ export function StarterLokPetEncounter({ onEnterHideout, onStartTutorial }: { on
                           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
                             <div className="grid gap-3 border-t border-cyan-100/15 p-4 sm:grid-cols-2 sm:p-5">
                               <div className="border border-pink-300/15 bg-black/35 p-3">
-                                <p className="font-mono text-[10px] font-black uppercase tracking-widest text-pink-200"><Heart className="mr-2 inline h-4 w-4" />Active</p>
+                                <p className="font-mono text-[12px] font-black uppercase tracking-widest text-pink-200"><Heart className="mr-2 inline h-4 w-4" />Active</p>
                                 <p className="mt-2 text-sm leading-relaxed text-white/72">{details.active}</p>
                               </div>
                               <div className="border border-amber-300/15 bg-black/35 p-3">
-                                <p className="font-mono text-[10px] font-black uppercase tracking-widest text-amber-200"><Zap className="mr-2 inline h-4 w-4" />Passive</p>
+                                <p className="font-mono text-[12px] font-black uppercase tracking-widest text-amber-200"><Zap className="mr-2 inline h-4 w-4" />Passive</p>
                                 <p className="mt-2 text-sm leading-relaxed text-white/72">{details.passive}</p>
                               </div>
                               <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-3 border border-white/10 bg-black/35 p-3">
-                                <p className="font-mono text-[10px] uppercase tracking-wider text-cyan-100"><Shield className="mr-2 inline h-4 w-4" />3 forms · level 99 max · <GlyphText text={details.evolution} /></p>
-                                <button type="button" onClick={() => { setChosen(id); setPhase('partner'); }} className="min-h-12 bg-cyan-100 px-5 py-3 text-xs font-black uppercase tracking-[.18em] text-slate-950 active:scale-[.98]" data-testid="button-confirm-starter">Choose {variant.name}</button>
+                                <p className="font-mono text-[12px] uppercase tracking-wider text-cyan-100"><Shield className="mr-2 inline h-4 w-4" />3 forms · level 99 max · <GlyphText text={details.evolution} /></p>
+                                <button type="button" onClick={() => { setChosen(id); setPhase('partner'); }} className="min-h-[44px] bg-cyan-100 px-5 py-3 text-[12px] font-black uppercase tracking-[.18em] text-slate-950 active:scale-[.98]" data-testid="button-confirm-starter">Choose {variant.name}</button>
                               </div>
                             </div>
                           </motion.div>
@@ -265,7 +265,7 @@ export function StarterLokPetEncounter({ onEnterHideout, onStartTutorial }: { on
 
         {phase === 'partner' && (
           <div className="mx-auto mb-3 w-full max-w-md" data-testid="partner-name-field">
-            <label htmlFor="input-partner-name" className="block font-mono text-[10px] font-black uppercase tracking-[.2em] text-pink-200">Name your partner (optional)</label>
+            <label htmlFor="input-partner-name" className="block font-mono text-[12px] font-black uppercase tracking-[.2em] text-pink-200">Name your partner (optional)</label>
             <input
               id="input-partner-name"
               type="text"
@@ -276,7 +276,7 @@ export function StarterLokPetEncounter({ onEnterHideout, onStartTutorial }: { on
               className="mt-1 w-full border border-pink-300/40 bg-black/60 px-2 py-2 text-base font-bold text-white outline-none placeholder:font-normal placeholder:text-white/30"
               data-testid="input-partner-name"
             />
-            <p className="mt-1 text-[11px] text-white/45">Its other four names are earned as your bond grows. You can change this name any time.</p>
+            <p className="mt-1 text-[12px] text-white/45">Its other four names are earned as your bond grows. You can change this name any time.</p>
           </div>
         )}
         {phase === 'partner' && (
@@ -287,10 +287,10 @@ export function StarterLokPetEncounter({ onEnterHideout, onStartTutorial }: { on
 
         {phase === 'victory' && (
           <motion.section initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} className="border border-emerald-300/40 bg-emerald-950/30 p-5 text-center shadow-[0_0_50px_rgba(16,185,129,.08)]" data-testid="starter-rewards">
-            <p className="font-mono text-[10px] font-black uppercase tracking-[.28em] text-emerald-200">Partner bonded · rewards secured</p>
+            <p className="font-mono text-[12px] font-black uppercase tracking-[.28em] text-emerald-200">Partner bonded · rewards secured</p>
             <h2 className="mt-2 text-2xl font-black uppercase">{starterCharacter.name} + {partnerName.trim() || chosenVariant?.name}</h2>
             <p className="mt-1 text-sm text-white/55">Your first field team is ready for the hideout.</p>
-            <div className="mt-4 grid grid-cols-2 gap-2 text-xs font-bold uppercase tracking-wide sm:flex sm:flex-wrap sm:justify-center">
+            <div className="mt-4 grid grid-cols-2 gap-2 text-[12px] font-bold uppercase tracking-wide sm:flex sm:flex-wrap sm:justify-center">
               <span className="border border-pink-300/40 bg-pink-300/10 px-3 py-2 text-pink-100">Companion · never benched</span>
               <span className="border border-white/15 px-3 py-2">First companion card</span>
               <span className="border border-white/15 px-3 py-2">2 free LokPacks</span>
@@ -298,16 +298,16 @@ export function StarterLokPetEncounter({ onEnterHideout, onStartTutorial }: { on
             </div>
             {onStartTutorial ? (
               <div className="mt-5 flex flex-col gap-2">
-                <button type="button" onClick={onStartTutorial} className="inline-flex min-h-14 items-center justify-center gap-2 bg-cyan-300 px-7 py-4 text-xs font-black uppercase tracking-[.2em] text-black active:scale-[.98]" data-testid="button-start-tutorial"><Swords className="h-5 w-5" /> Learn the ropes on Monroe Strip</button>
-                <button type="button" onClick={onEnterHideout} className="min-h-11 px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-white/55 hover:text-white" data-testid="button-enter-hideout-after-starter">Skip the tutorial · enter hideout &amp; open packs</button>
+                <button type="button" onClick={onStartTutorial} className="inline-flex min-h-14 items-center justify-center gap-2 bg-cyan-300 px-7 py-4 text-[12px] font-black uppercase tracking-[.2em] text-black active:scale-[.98]" data-testid="button-start-tutorial"><Swords className="h-5 w-5" /> Learn the ropes on Monroe Strip</button>
+                <button type="button" onClick={onEnterHideout} className="min-h-[44px] px-4 font-mono text-[12px] font-bold uppercase tracking-widest text-white/55 hover:text-white" data-testid="button-enter-hideout-after-starter">Skip the tutorial · enter hideout &amp; open packs</button>
               </div>
             ) : (
-              <button type="button" onClick={onEnterHideout} className="mt-5 inline-flex min-h-14 items-center gap-2 bg-orange-400 px-7 py-4 text-xs font-black uppercase tracking-[.2em] text-black active:scale-[.98]" data-testid="button-enter-hideout-after-starter"><PackageOpen className="h-5 w-5" /> Enter hideout & open packs</button>
+              <button type="button" onClick={onEnterHideout} className="mt-5 inline-flex min-h-14 items-center gap-2 bg-orange-400 px-7 py-4 text-[12px] font-black uppercase tracking-[.2em] text-black active:scale-[.98]" data-testid="button-enter-hideout-after-starter"><PackageOpen className="h-5 w-5" /> Enter hideout & open packs</button>
             )}
             {canSaveProgress ? (
               <div className="mt-3 flex flex-col items-center gap-1">
-                <button type="button" onClick={() => setAccountOpen(true)} className="min-h-11 border border-cyan-300/50 px-5 font-mono text-[11px] font-black uppercase tracking-widest text-cyan-200 hover:bg-cyan-300/10" data-testid="button-starter-save-progress">{t('starter.saveProgress')}</button>
-                <p className="font-mono text-[10px] text-white/45">{t('starter.saveProgress.hint')}</p>
+                <button type="button" onClick={() => setAccountOpen(true)} className="min-h-[44px] border border-cyan-300/50 px-5 font-mono text-[12px] font-black uppercase tracking-widest text-cyan-200 hover:bg-cyan-300/10" data-testid="button-starter-save-progress">{t('starter.saveProgress')}</button>
+                <p className="font-mono text-[12px] text-white/45">{t('starter.saveProgress.hint')}</p>
               </div>
             ) : null}
           </motion.section>

@@ -7,6 +7,21 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
+      "number": 273,
+      "version": "0.43.35",
+      "date": "2026-12-01",
+      "publishedAt": "2026-12-01T21:00:00Z",
+      "kind": "hotfix",
+      "categoryLabel": "Hotfix",
+      "categoryColor": "#fbbf24",
+      "categoryLore": "A fast repair before the night runs on.",
+      "title": "Easier taps on the warning and first-arrival screens",
+      "body": [
+        "The photosensitivity warning and the first-arrival intro now have buttons at least 44 pixels tall and print at least 12 pixels, so they are easy to read and tap on a phone.",
+        "The first-arrival header no longer sits under the full screen button."
+      ]
+    },
+    {
       "number": 272,
       "version": "0.43.34",
       "date": "2026-12-01",
