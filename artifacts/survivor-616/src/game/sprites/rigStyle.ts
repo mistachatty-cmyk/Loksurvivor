@@ -21,11 +21,14 @@ export interface RigStyleSpec {
   pattern?: string;
   form?: string;
   trim?: string;
+  /** Attached head-top accessory id (data/toppers.ts). Floating toppers are drawn by render/topper.ts, not here. */
+  topper?: string;
 }
 
 export const NO_PATTERN_ID = 'pattern-plain';
 export const NO_FORM_ID = 'form-stock';
 export const NO_TRIM_ID = 'trim-none';
+export const NO_TOPPER_ID = 'topper-none';
 
 /* ------------------------------------------------------------------ */
 /* Helpers                                                             */
@@ -341,6 +344,79 @@ function trimParts(parts: SpritePart[], trimId: string): Map<number, SpritePart[
 }
 
 /* ------------------------------------------------------------------ */
+/* Attached head-top accessories                                       */
+/* ------------------------------------------------------------------ */
+
+/** The top of the head (or of the whole model when it has no head part): x, width and the y the accessory sits on. */
+interface Crown { l: number; r: number; w: number; c: number; t: number }
+
+function crownOf(parts: SpritePart[]): Crown {
+  const head = boundsOf(parts, 'head');
+  const base = head ?? (() => {
+    let x0 = Infinity; let x1 = -Infinity; let y1 = -Infinity;
+    for (const p of parts) { if (p.key === 'shadow' || p.overlay) continue; if (p.y + p.h > y1) { y1 = p.y + p.h; x0 = p.x; x1 = p.x + p.w; } }
+    return { x: x0, y: y1, w: x1 - x0, h: 0 };
+  })();
+  const l = base.x; const w = Math.max(2, base.w);
+  // Sit on top of hair, hoods and other crest parts that rise out of the head, not inside them.
+  let t = base.y + base.h;
+  for (const p of parts) {
+    if (p.overlay || (p.key !== 'crest' && p.key !== 'face')) continue;
+    if (p.x < l + w && p.x + p.w > l && p.y <= t + 1) t = Math.max(t, p.y + p.h);
+  }
+  return { l, r: l + w, w, c: l + Math.floor(w / 2), t };
+}
+
+const tp = (x: number, y: number, w: number, h: number, color: Slot, z = 9): SpritePart => ({ key: 'head', x, y, w, h, color, z });
+
+export const ATTACHED_TOPPER_FNS: Record<string, (c: Crown) => SpritePart[]> = {
+  sprout: (c) => [tp(c.c, c.t, 1, 3, 'accent'), tp(c.c - 2, c.t + 3, 2, 1, 'accentBright'), tp(c.c + 1, c.t + 2, 2, 1, 'accentBright'), tp(c.c, c.t + 3, 1, 1, 'glow')],
+  'cat-ears': (c) => [
+    tp(c.l, c.t, 3, 1, 'bodyDark'), tp(c.l, c.t + 1, 2, 1, 'bodyDark'), tp(c.l, c.t + 2, 1, 1, 'bodyDark'), tp(c.l + 1, c.t, 1, 1, 'accent'),
+    tp(c.r - 3, c.t, 3, 1, 'bodyDark'), tp(c.r - 2, c.t + 1, 2, 1, 'bodyDark'), tp(c.r - 1, c.t + 2, 1, 1, 'bodyDark'), tp(c.r - 2, c.t, 1, 1, 'accent'),
+  ],
+  'bunny-ears': (c) => [
+    tp(c.l + 1, c.t, 2, 5, 'bodyDark'), tp(c.l + 1, c.t, 1, 4, 'accent'), tp(c.r - 3, c.t, 2, 5, 'bodyDark'), tp(c.r - 2, c.t, 1, 4, 'accent'),
+  ],
+  'mohawk-crest': (c) => {
+    const out: SpritePart[] = [];
+    const inset = c.w >= 8 ? Math.floor(c.w / 4) : 0;
+    const from = c.l + inset; const to = c.r - inset;
+    for (let x = from, i = 0; x < to; x += 1, i += 1) out.push(tp(x, c.t, 1, 3 + (i % 3 === 1 ? 1 : 0), i % 2 ? 'accentBright' : 'accent'));
+    return out;
+  },
+  laurel: (c) => {
+    const out: SpritePart[] = [tp(c.l - 1, c.t - 3, 1, 3, 'accent'), tp(c.r, c.t - 3, 1, 3, 'accent'), tp(c.l - 2, c.t - 1, 1, 1, 'accentBright'), tp(c.r + 1, c.t - 1, 1, 1, 'accentBright')];
+    for (let x = c.l, i = 0; x < c.r; x += 2, i += 1) out.push(tp(x, c.t, 1, i % 2 ? 2 : 1, 'accent'));
+    return out;
+  },
+  'jester-points': (c) => [
+    tp(c.l, c.t, c.w, 1, 'accentBright'),
+    tp(c.l - 1, c.t + 1, 2, 2, 'accent'), tp(c.l - 3, c.t + 3, 2, 2, 'accent'), tp(c.l - 4, c.t + 5, 2, 2, 'glow'),
+    tp(c.r - 1, c.t + 1, 2, 2, 'accent'), tp(c.r + 1, c.t + 3, 2, 2, 'accent'), tp(c.r + 2, c.t + 5, 2, 2, 'glow'),
+  ],
+  plume: (c) => [tp(c.c, c.t, 1, 2, 'ink'), tp(c.c - 1, c.t + 2, 3, 2, 'accentBright'), tp(c.c, c.t + 4, 3, 2, 'accent'), tp(c.c + 1, c.t + 6, 2, 2, 'glow')],
+  tiara: (c) => [tp(c.l, c.t, c.w, 1, 'accentBright'), tp(c.c, c.t + 1, 1, 2, 'accentBright'), tp(c.l + 1, c.t + 1, 1, 1, 'accent'), tp(c.r - 2, c.t + 1, 1, 1, 'accent'), tp(c.c, c.t + 2, 1, 1, 'glow')],
+  'spiked-crown': (c) => {
+    const out: SpritePart[] = [tp(c.l, c.t, c.w, 1, 'ink')];
+    for (let x = c.l, i = 0; x < c.r; x += 2, i += 1) { out.push(tp(x, c.t + 1, 1, 2 + (i % 2), 'accentBright')); out.push(tp(x, c.t + 3 + (i % 2), 1, 1, 'glow')); }
+    return out;
+  },
+  'flame-crest': (c) => [
+    tp(c.c - 2, c.t, 1, 2, 'accent'), tp(c.c + 2, c.t, 1, 2, 'accent'),
+    tp(c.c - 1, c.t, 3, 3, 'glow'), tp(c.c, c.t + 3, 1, 2, 'glow'), tp(c.c, c.t, 1, 2, 'accentBright'),
+  ],
+  'gold-horns': (c) => [
+    tp(c.l, c.t, 2, 2, 'accentBright'), tp(c.l - 1, c.t + 2, 2, 2, 'accentBright'), tp(c.l - 2, c.t + 4, 2, 2, 'accentBright'), tp(c.l - 2, c.t + 6, 1, 2, 'glow'),
+    tp(c.r - 2, c.t, 2, 2, 'accentBright'), tp(c.r - 1, c.t + 2, 2, 2, 'accentBright'), tp(c.r, c.t + 4, 2, 2, 'accentBright'), tp(c.r + 1, c.t + 6, 1, 2, 'glow'),
+  ],
+  'royal-antlers': (c) => [
+    tp(c.l, c.t, 1, 5, 'accentBright'), tp(c.l - 1, c.t + 2, 1, 1, 'accentBright'), tp(c.l - 1, c.t + 4, 1, 1, 'glow'), tp(c.l + 1, c.t + 4, 1, 1, 'glow'), tp(c.l - 2, c.t + 3, 1, 1, 'accentBright'),
+    tp(c.r - 1, c.t, 1, 5, 'accentBright'), tp(c.r, c.t + 2, 1, 1, 'accentBright'), tp(c.r, c.t + 4, 1, 1, 'glow'), tp(c.r - 2, c.t + 4, 1, 1, 'glow'), tp(c.r + 1, c.t + 3, 1, 1, 'accentBright'),
+  ],
+};
+
+/* ------------------------------------------------------------------ */
 /* Public entry                                                        */
 /* ------------------------------------------------------------------ */
 
@@ -350,12 +426,12 @@ const isActive = (id: string | undefined, none: string) => !!id && id !== none;
 
 export function rigStyleKey(spec: RigStyleSpec | undefined): string {
   if (!spec) return '';
-  return `${isActive(spec.pattern, NO_PATTERN_ID) ? spec.pattern : ''}|${isActive(spec.form, NO_FORM_ID) ? spec.form : ''}|${isActive(spec.trim, NO_TRIM_ID) ? spec.trim : ''}`;
+  return `${isActive(spec.pattern, NO_PATTERN_ID) ? spec.pattern : ''}|${isActive(spec.form, NO_FORM_ID) ? spec.form : ''}|${isActive(spec.trim, NO_TRIM_ID) ? spec.trim : ''}|${isActive(spec.topper, NO_TOPPER_ID) && ATTACHED_TOPPER_FNS[spec.topper!.replace(/^topper-/, '')] ? spec.topper : ''}`;
 }
 
 export function styledRig(rig: SpriteRig, spec: RigStyleSpec | undefined): SpriteRig {
   const key = rigStyleKey(spec);
-  if (!spec || key === '||') return rig;
+  if (!spec || key === '|||') return rig;
   let byKey = cache.get(rig);
   if (!byKey) { byKey = new Map(); cache.set(rig, byKey); }
   const hit = byKey.get(key);
@@ -386,6 +462,8 @@ export function styledRig(rig: SpriteRig, spec: RigStyleSpec | undefined): Sprit
   });
   if (lead >= parts.length) merged.push(...back);
   merged.push(...front);
+  const topperFn = isActive(spec.topper, NO_TOPPER_ID) ? ATTACHED_TOPPER_FNS[spec.topper!.replace(/^topper-/, '')] : undefined;
+  if (topperFn) merged.push(...topperFn(crownOf(merged)));
 
   const styled: SpriteRig = { ...rig, parts: merged };
   byKey.set(key, styled);

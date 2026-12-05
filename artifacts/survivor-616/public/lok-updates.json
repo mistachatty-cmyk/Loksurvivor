@@ -7,6 +7,23 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
+      "number": 280,
+      "version": "0.43.42",
+      "date": "2026-12-05",
+      "publishedAt": "2026-12-05T18:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Head Toppers",
+      "body": [
+        "A new Head toppers tab in the Customization Shop: 24 accessories that flow over your head or sit on top of it. They are sold only in the LOK shop, for LokTokens.",
+        "Twelve float above the head and move: drifting petals, rising bubbles, a rocking moon, a koi swimming a figure eight, an ember plume that leans as you run, a rune ring, a spark fountain, a storm wreath, aurora ribbons, a comet halo and a ring of prism shards.",
+        "Twelve are attached to the head: sprout, cat and bunny ears, mohawk crest, laurel, jester points, plume, tiara, spiked crown, flame crest, gilded horns and royal antlers. They fit every fighter, however its head is built.",
+        "A topper stacks with your hat, palette, aura and body looks. Cosmetic only, with a calmer version for reduced motion."
+      ]
+    },
+    {
       "number": 279,
       "version": "0.43.41",
       "date": "2026-12-05",

@@ -10,6 +10,7 @@ import { RUN_AURAS } from '../src/game/data/runAuras';
 import { HATS } from '../src/game/data/hats';
 import { CELEBRATIONS } from '../src/game/data/celebrations';
 import { DROP_PACKS } from '../src/game/data/dropPacks';
+import { TOPPERS } from '../src/game/data/toppers';
 import { LOK_SHOP_UNLOCKS } from '../src/game/data/lokShopUnlocks';
 import { LOK_SHOP_PERKS } from '../src/game/data/lokShopPerks';
 import { UI_THEMES } from '../src/game/data/uiThemes';
@@ -36,6 +37,7 @@ add('palette', THEMED_PALETTES, { store: 'palette', concept: 'world-palette' });
 add('aura', RUN_AURAS, { store: 'aura', concept: 'run-aura' });
 add('hat', HATS, { store: 'hat', concept: 'wearable-hat' });
 add('celebration', CELEBRATIONS, { store: 'celebration', concept: 'win-celebration' });
+add('hat', TOPPERS, { store: 'topper', concept: 'head-topper' });
 add('drop-pack', DROP_PACKS, { store: 'dropPack', concept: 'pickup-style' });
 for (const u of LOK_SHOP_UNLOCKS) add('feature-key', [u], { store: u.kind, effect: 'feature', concept: u.id === 'field-guide' ? 'collection-guide' : undefined });
 add('perk', LOK_SHOP_PERKS, {

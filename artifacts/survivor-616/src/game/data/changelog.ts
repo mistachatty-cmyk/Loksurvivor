@@ -1956,7 +1956,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       'If you turned the discs off, a small note on that screen now says so and turns them back on with a tap. An empty shelf says why too.',
       'A bad visit no longer parks the discs for good: the pause wears off after a day, and a paused shelf can no longer count its own pause as another bad visit.',
     ],
-  },  {
+  },
+  {
     version: '0.42.33',
     date: '2026-10-23',
     publishedAt: '2026-10-23T01:00:00Z',
@@ -1967,7 +1968,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       'You can swipe with a finger to move between the bottom-bar pages: Hideout, Map, Roster, Card Shop and Settings. Swipe left for the next page, right for the previous one.',
       'Swipes are ignored where a sideways drag already does something, such as scrolling rows of tabs, sliders, text boxes, pop-ups and the arrival screen, and plain up and down scrolling never turns a page. Reduced-motion devices skip the slide.',
     ],
-  },  {
+  },
+  {
     version: '0.42.34',
     date: '2026-10-23',
     publishedAt: '2026-10-23T01:30:00Z',
@@ -1981,7 +1983,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       'New Fits: a featured expansion playlist from guest artists, open from the start. DJ Misfit leads it with His Beat. Find it in the Music screen. More songs will be added over time.',
       'The walking crew on the photosensitivity screen are brighter again, with a gentle swell instead of fading almost out.',
     ],
-  },  {
+  },
+  {
     version: '0.42.35',
     date: '2026-10-23',
     publishedAt: '2026-10-23T02:00:00Z',
@@ -2417,6 +2420,19 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Two new tiers sit above rare and legendary: epic and mythic. Palettes, patterns, forms and trim all use them now.',
       '58 new palettes arrive in three passes plus a fill-out round. Each pass is built to a higher quality than the last, with darker ink, hotter glow and richer color. Most of them glow, and there are three new effects: neon (a tube of light around you), aurora (drifting ribbons of light) and molten (a glowing puddle and falling drops).',
       'Looks are cosmetic only. They never change your stats, hitbox or animations, and the stock look is always free.',
+    ],
+  },
+  {
+    version: '0.43.42',
+    date: '2026-12-05',
+    publishedAt: '2026-12-05T18:00:00Z',
+    kind: 'update',
+    title: 'Head Toppers',
+    body: [
+      'A new Head toppers tab in the Customization Shop: 24 accessories that flow over your head or sit on top of it. They are sold only in the LOK shop, for LokTokens.',
+      'Twelve float above the head and move: drifting petals, rising bubbles, a rocking moon, a koi swimming a figure eight, an ember plume that leans as you run, a rune ring, a spark fountain, a storm wreath, aurora ribbons, a comet halo and a ring of prism shards.',
+      'Twelve are attached to the head: sprout, cat and bunny ears, mohawk crest, laurel, jester points, plume, tiara, spiked crown, flame crest, gilded horns and royal antlers. They fit every fighter, however its head is built.',
+      'A topper stacks with your hat, palette, aura and body looks. Cosmetic only, with a calmer version for reduced motion.',
     ],
   },
 ];

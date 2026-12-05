@@ -75,6 +75,7 @@ import { DEFAULT_HAT_ID, HATS, HATS_BY_ID } from '@/game/data/hats';
 import { CELEBRATIONS, CELEBRATIONS_BY_ID, DEFAULT_CELEBRATION_ID } from '@/game/data/celebrations';
 import { DROP_PACKS, DROP_PACKS_BY_ID, DEFAULT_DROP_PACK_ID } from '@/game/data/dropPacks';
 import { effectiveCatalogIds, hasCatalogItem } from '@/game/data/devUnlockRegistry';
+import { NO_TOPPER_ID, TOPPERS, TOPPERS_BY_ID } from '@/game/data/toppers';
 import { ALL_LOOKS, DEFAULT_LOOK_BY_KIND, LOOKS_BY_ID, lookOf } from '@/game/data/looks';
 import { isTierIncludable } from '@/game/data/tierIncluded';
 import { ENDLESS_BANDS } from '@/game/data/endlessBands';
@@ -536,6 +537,8 @@ export function createInitialMeta(): MetaState {
     activePatternId: DEFAULT_LOOK_BY_KIND.pattern,
     activeFormId: DEFAULT_LOOK_BY_KIND.form,
     activeTrimId: DEFAULT_LOOK_BY_KIND.trim,
+    ownedTopperIds: [NO_TOPPER_ID],
+    activeTopperId: NO_TOPPER_ID,
     ownedCelebrationIds: [DEFAULT_CELEBRATION_ID],
     activeCelebrationId: DEFAULT_CELEBRATION_ID,
     dailyContractDayKey: contractDayKey(),
@@ -1350,6 +1353,7 @@ export function normalizeMeta(parsed: Partial<MetaState>): MetaState {
   const ownedHatIds = normalizeOwnedIds(parsed.ownedHatIds, HATS.map((hat) => hat.id), DEFAULT_HAT_ID);
   const ownedLookIds = normalizeOwnedIds(parsed.ownedLookIds, ALL_LOOKS.map((entry) => entry.id), DEFAULT_LOOK_BY_KIND.pattern);
   for (const id of Object.values(DEFAULT_LOOK_BY_KIND)) if (!ownedLookIds.includes(id)) ownedLookIds.push(id);
+  const ownedTopperIds = normalizeOwnedIds(parsed.ownedTopperIds, TOPPERS.map((entry) => entry.id), NO_TOPPER_ID);
   const ownedCelebrationIds = normalizeOwnedIds(parsed.ownedCelebrationIds, CELEBRATIONS.map((entry) => entry.id), DEFAULT_CELEBRATION_ID);
   const ownedDropPackIds = normalizeOwnedIds(parsed.ownedDropPackIds, DROP_PACKS.map((pack) => pack.id), DEFAULT_DROP_PACK_ID);
   const today = contractDayKey();
@@ -1679,6 +1683,8 @@ export function normalizeMeta(parsed: Partial<MetaState>): MetaState {
     activeRunAuraId: normalizeRunAuraId(parsed.activeRunAuraId, ownedRunAuraIds),
     ownedHatIds,
     ownedLookIds,
+    ownedTopperIds,
+    activeTopperId: normalizeOwnedCosmeticId(parsed.activeTopperId, ownedTopperIds, NO_TOPPER_ID),
     activePatternId: normalizeActiveLook(parsed.activePatternId, 'pattern', ownedLookIds),
     activeFormId: normalizeActiveLook(parsed.activeFormId, 'form', ownedLookIds),
     activeTrimId: normalizeActiveLook(parsed.activeTrimId, 'trim', ownedLookIds),
@@ -2274,6 +2280,8 @@ type Action =
   | { type: 'equipHat'; id: string }
   | { type: 'buyLook'; id: string }
   | { type: 'equipLook'; id: string }
+  | { type: 'grantTopper'; id: string }
+  | { type: 'equipTopper'; id: string }
   | { type: 'buyCelebration'; id: string }
   | { type: 'equipCelebration'; id: string }
   | { type: 'cycleUiLook' }
@@ -3594,6 +3602,7 @@ function coreReducer(state: StoreState, action: Action): StoreState {
           activeHatId: hasCatalogItem(meta, 'hats', meta.activeHatId, meta.ownedHatIds) ? meta.activeHatId : DEFAULT_HAT_ID,
           activePatternId: hasCatalogItem(meta, 'looks', meta.activePatternId, meta.ownedLookIds) ? meta.activePatternId : DEFAULT_LOOK_BY_KIND.pattern,
           activeFormId: hasCatalogItem(meta, 'looks', meta.activeFormId, meta.ownedLookIds) ? meta.activeFormId : DEFAULT_LOOK_BY_KIND.form,
+          activeTopperId: hasCatalogItem(meta, 'toppers', meta.activeTopperId, meta.ownedTopperIds) ? meta.activeTopperId : NO_TOPPER_ID,
           activeTrimId: hasCatalogItem(meta, 'looks', meta.activeTrimId, meta.ownedLookIds) ? meta.activeTrimId : DEFAULT_LOOK_BY_KIND.trim,
           activeCelebrationId: hasCatalogItem(meta, 'celebrations', meta.activeCelebrationId, meta.ownedCelebrationIds) ? meta.activeCelebrationId : DEFAULT_CELEBRATION_ID,
         },
@@ -3693,6 +3702,14 @@ function coreReducer(state: StoreState, action: Action): StoreState {
     case 'equipHat':
       if (!hasCatalogItem(state.meta, 'hats', action.id, state.meta.ownedHatIds)) return state;
       return { ...state, meta: { ...state.meta, activeHatId: action.id } };
+    // Toppers are LOK-shop-only: granted after a LokToken purchase succeeds server-side, never bought with loot tokens.
+    case 'grantTopper': {
+      if (!TOPPERS_BY_ID[action.id] || state.meta.ownedTopperIds.includes(action.id)) return state;
+      return { ...state, meta: { ...state.meta, ownedTopperIds: [...state.meta.ownedTopperIds, action.id] } };
+    }
+    case 'equipTopper':
+      if (!hasCatalogItem(state.meta, 'toppers', action.id, state.meta.ownedTopperIds)) return state;
+      return { ...state, meta: { ...state.meta, activeTopperId: action.id } };
     case 'buyLook': {
       const entry = LOOKS_BY_ID[action.id];
       if (!entry || state.meta.ownedLookIds.includes(entry.id) || state.meta.lootTokens < entry.cost) return state;
@@ -4887,6 +4904,8 @@ export interface MetaContextValue {
   equipRunAura: (id: string) => void;
   buyHat: (id: string) => void;
   equipHat: (id: string) => void;
+  grantTopper: (id: string) => void;
+  equipTopper: (id: string) => void;
   buyLook: (id: string) => void;
   equipLook: (id: string) => void;
   buyCelebration: (id: string) => void;
@@ -5145,6 +5164,8 @@ export function MetaProvider({ children }: { children: ReactNode }) {
   const equipRunAura = useCallback((id: string) => dispatch({ type: 'equipRunAura', id }), []);
   const buyHat = useCallback((id: string) => dispatch({ type: 'buyHat', id }), []);
   const equipHat = useCallback((id: string) => dispatch({ type: 'equipHat', id }), []);
+  const grantTopper = useCallback((id: string) => dispatch({ type: 'grantTopper', id }), []);
+  const equipTopper = useCallback((id: string) => dispatch({ type: 'equipTopper', id }), []);
   const buyLook = useCallback((id: string) => dispatch({ type: 'buyLook', id }), []);
   const equipLook = useCallback((id: string) => dispatch({ type: 'equipLook', id }), []);
   const buyCelebration = useCallback((id: string) => dispatch({ type: 'buyCelebration', id }), []);
@@ -5490,6 +5511,8 @@ export function MetaProvider({ children }: { children: ReactNode }) {
       equipRunAura,
       buyHat,
       equipHat,
+      grantTopper,
+      equipTopper,
       buyLook,
       equipLook,
       buyCelebration,
@@ -5694,6 +5717,8 @@ export function MetaProvider({ children }: { children: ReactNode }) {
     equipRunAura,
     buyHat,
     equipHat,
+    grantTopper,
+    equipTopper,
     buyLook,
     equipLook,
     buyCelebration,

@@ -24,6 +24,7 @@ Back to the [docs index](./README.md).
 - [Hats](#hats)
 - [Celebrations](#celebrations)
 - [Body looks](#body-looks)
+- [Head toppers](#head-toppers)
 - [Themed palettes](#themed-palettes)
 - [Cards](#cards)
 - [Hub rooms and discoveries](#hub-rooms-and-discoveries)
@@ -53,6 +54,7 @@ How much of each there is right now.
 | Hats | 20 |
 | Celebrations | 8 |
 | Body looks | 59 |
+| Head toppers | 25 |
 | Themed palettes | 505 |
 | Cards | 347 |
 | Lok glyph icons | 82 |
@@ -818,6 +820,38 @@ Non-combat background actors (`src/game/data/ambient.ts`).
 | trim-aurora-weave | Aurora Weave | mythic |
 | trim-sunburst-sash | Sunburst Sash | mythic |
 
+## Head toppers
+
+`src/game/data/toppers.ts`. LOK shop only (LokTokens).
+
+| Id | Name | Tier | Mode |
+| --- | --- | --- | --- |
+| topper-none | No Topper | standard | attached |
+| topper-petal-drift | Petal Drift | uncommon | float |
+| topper-glass-bubbles | Glass Bubbles | uncommon | float |
+| topper-crescent-moon | Crescent Moon | rare | float |
+| topper-star-veil | Star Veil | rare | float |
+| topper-koi-loop | Koi Loop | rare | float |
+| topper-ember-plume | Ember Plume | epic | float |
+| topper-rune-ring | Rune Ring | epic | float |
+| topper-spark-fountain | Spark Fountain | epic | float |
+| topper-storm-wreath | Storm Wreath | legendary | float |
+| topper-aurora-ribbon | Aurora Ribbon | legendary | float |
+| topper-comet-halo | Comet Halo | mythic | float |
+| topper-prism-shards | Prism Shards | mythic | float |
+| topper-sprout | Sprout | uncommon | attached |
+| topper-cat-ears | Cat Ears | uncommon | attached |
+| topper-bunny-ears | Bunny Ears | rare | attached |
+| topper-mohawk-crest | Mohawk Crest | rare | attached |
+| topper-laurel | Laurel | rare | attached |
+| topper-jester-points | Jester Points | epic | attached |
+| topper-plume | Plume | epic | attached |
+| topper-tiara | Tiara | epic | attached |
+| topper-spiked-crown | Spiked Crown | legendary | attached |
+| topper-flame-crest | Flame Crest | legendary | attached |
+| topper-gold-horns | Gilded Horns | mythic | attached |
+| topper-royal-antlers | Royal Antlers | mythic | attached |
+
 ## Celebrations
 
 `src/game/data/celebrations.ts`.
@@ -1483,6 +1517,7 @@ Where each kind of picture is drawn.
 | src/game/render/propTextureCache.ts | Keep hot entries when a crowd exceeds capacity, rather than evicting the next frame's first entry. |
 | src/game/render/rescueArt.ts | The rescue objective: a survivor held in one of ARCHON-616's digitization relays (hard-light bars, a siphon |
 | src/game/render/sprite.ts | Draws a sprite rig to a 2D canvas, one pixel rectangle at a time. |
+| src/game/render/topper.ts | Floating head-top accessories (the `float` toppers in data/toppers.ts), drawn on canvas. |
 | src/game/sprites/operatorDetail.ts | Operator detail layer. |
 | src/game/sprites/paletteStyles.ts | Shared procedural recolor engine, originally built for `characterSkins.ts`'s |
 | src/game/sprites/rigStyle.ts | Rig styling: patterns, body forms and trim, applied to ANY `SpriteRig`. |

@@ -18,3 +18,8 @@ Read before adding a pattern, form, trim, cosmetic tier or palette effect.
   quality 1/2/3 darkens ink, brightens accent and heats glow. New effect kinds `neon`, `aurora`, `molten` have draw code in `draw.ts`, CSS preview classes in `index.css`
   and entries in `PaletteGalleryPanel`'s `EFFECT_PREVIEW_CLASSES`. A new effect kind needs all four.
 - Visual check pattern used: bundle a tiny harness with esbuild (alias `@` to src), draw `styledRig` through `drawRig` onto a canvas, screenshot with Playwright.
+
+## Head toppers (v0.43.42)
+- Catalog `data/toppers.ts` (24: 12 `float`, 12 `attached`), shop tab `ui/TopperShop.tsx`. LOK shop ONLY: `topper` is in `LOKTOKEN_ONLY_KINDS`, there is no loot-token buy action; ownership comes from `grantTopper` after `spend(catalogSku('topper', id))` succeeds (same as drop packs), plus the owned-SKU sync effect in `PaletteGalleryPanel`.
+- `float` toppers are canvas shapes in `render/topper.ts` (pure function of time; `motion` false freezes it), drawn in `draw.ts` above any hat. `attached` toppers are rig parts from `ATTACHED_TOPPER_FNS` in `rigStyle.ts`, placed on the model's head bounds (and above hair/hood crest parts), so they fit any rig. `RigStyleSpec.topper` ignores float ids.
+- Toppers stack with hats. Export: `export-lok-registry.ts` now emits 24 `survivor616.topper.*` rows. The SQL was generated but NOT applied to the live catalog; applying is an outside-facing step that needs Eric's go-ahead.

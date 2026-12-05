@@ -20,6 +20,7 @@ import { RUN_AURAS } from '../src/game/data/runAuras';
 import { HATS } from '../src/game/data/hats';
 import { CELEBRATIONS } from '../src/game/data/celebrations';
 import { DROP_PACKS } from '../src/game/data/dropPacks';
+import { TOPPERS } from '../src/game/data/toppers';
 import { LOK_SHOP_UNLOCKS } from '../src/game/data/lokShopUnlocks';
 import { LOK_SHOP_PERKS } from '../src/game/data/lokShopPerks';
 import { LOKTOKEN_PRICE_BY_TIER, catalogSku, type StoreItemKind } from '../src/lib/lokStoreCatalog';
@@ -68,6 +69,7 @@ const catalog = [
   ...items('hat', 'cosmetic', HATS),
   ...items('celebration', 'cosmetic', CELEBRATIONS),
   ...items('dropPack', 'cosmetic', DROP_PACKS),
+  ...items('topper', 'cosmetic', TOPPERS),
   // Feature unlocks, not cosmetics -- each entry has its own StoreItemKind, so it goes
   // through `items()` one kind at a time rather than as one uniformly-kinded list.
   // itemType 'boost' is the closest fit in lib/lok-universe's lok_item_type enum

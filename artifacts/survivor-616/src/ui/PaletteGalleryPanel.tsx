@@ -20,6 +20,8 @@ import { useSfxPlayer } from '@/game/audio/useSfxPlayer';
 import type { AnimName, CosmeticTier, PaletteEffectKind, RunAuraStyle, SpritePalette } from '@/game/types';
 import { CosmeticPreview } from './CosmeticPreview';
 import { LooksShop } from './LooksShop';
+import { TopperShop } from './TopperShop';
+import { TOPPERS, floatTopperStyle, type TopperDef } from '@/game/data/toppers';
 import type { LookDef, LookKind } from '@/game/data/looks';
 import { ScreenLayout } from './ScreenLayout';
 import { useLokEconomy } from '@/state/lokEconomyStore';
@@ -97,7 +99,7 @@ const TIER_BADGE_CLASS = {
   mythic: 'border-rose-400/60 text-rose-200',
 } satisfies Record<CosmeticTier, string>;
 
-type ShopCategory = 'palettes' | 'looks' | 'auras' | 'hats' | 'celebrations' | 'drops' | 'unlocks';
+type ShopCategory = 'palettes' | 'looks' | 'toppers' | 'auras' | 'hats' | 'celebrations' | 'drops' | 'unlocks';
 
 interface Props { onBack: () => void; onSignIn?: () => void }
 
@@ -107,6 +109,7 @@ function ShopTabs({ active, onChange }: { active: ShopCategory; onChange: (categ
       {([
         ['palettes', 'World colors', Palette],
         ['looks', 'Body looks', Sparkles],
+        ['toppers', 'Head toppers', Gem],
         ['auras', 'Run auras', Sparkles],
         ['hats', 'Floating hats', Sparkles],
         ['celebrations', 'Celebrations', Sparkles],
@@ -131,7 +134,7 @@ function ShopTabs({ active, onChange }: { active: ShopCategory; onChange: (categ
 
 export function PaletteGalleryPanel({ onBack, onSignIn }: Props) {
   const t = useT();
-  const { meta, buyPalette, grantPalette, equipPalette, buyRunAura, equipRunAura, buyHat, equipHat, buyLook, equipLook, buyCelebration, equipCelebration, grantDropPack, equipDropPack, grantLokPetFieldGuide, grantLokPetCollectorAccess, grantLokPackVisualizer, grantFactionRacesUnlock, grantTrainingWeaponRack, setPaletteAnimations, setWorldPaletteBlend } = useMeta();
+  const { meta, buyPalette, grantPalette, equipPalette, buyRunAura, equipRunAura, buyHat, equipHat, buyLook, equipLook, grantTopper, equipTopper, buyCelebration, equipCelebration, grantDropPack, equipDropPack, grantLokPetFieldGuide, grantLokPetCollectorAccess, grantLokPackVisualizer, grantFactionRacesUnlock, grantTrainingWeaponRack, setPaletteAnimations, setWorldPaletteBlend } = useMeta();
   const sfx = useSfxPlayer(getActiveSoundPackStyle(meta.activeSoundPackId), meta.sfxEnabled);
   const { signedIn, balance: lokBalance, ownedSkus, priceOf, spend } = useLokEconomy();
   // LokToken-only applies per palette, and only once the live catalog actually lists it. Until then
@@ -146,7 +149,8 @@ export function PaletteGalleryPanel({ onBack, onSignIn }: Props) {
   const [previewHatId, setPreviewHatId] = useState(meta.activeHatId);
   const [previewCelebrationId, setPreviewCelebrationId] = useState(meta.activeCelebrationId);
   const [previewLooks, setPreviewLooks] = useState<Record<LookKind, string>>({ pattern: meta.activePatternId, form: meta.activeFormId, trim: meta.activeTrimId });
-  const previewRigStyle = useMemo(() => ({ pattern: previewLooks.pattern, form: previewLooks.form, trim: previewLooks.trim }), [previewLooks]);
+  const [previewTopperId, setPreviewTopperId] = useState(meta.activeTopperId);
+  const previewRigStyle = useMemo(() => ({ pattern: previewLooks.pattern, form: previewLooks.form, trim: previewLooks.trim, topper: previewTopperId }), [previewLooks, previewTopperId]);
   const [celebrationKey, setCelebrationKey] = useState(0);
   const [visibleCount, setVisibleCount] = useState(8);
   const [paletteFamily, setPaletteFamily] = useState('all');
@@ -185,6 +189,13 @@ export function PaletteGalleryPanel({ onBack, onSignIn }: Props) {
       if (ownedSkus.has(catalogSku('palette', palette.id)) && !meta.ownedPaletteIds.includes(palette.id)) grantPalette(palette.id);
     }
   }, [ownedSkus, meta.ownedPaletteIds, grantPalette]);
+
+  // A topper bought on another device follows the account too.
+  useEffect(() => {
+    for (const entry of TOPPERS) {
+      if (ownedSkus.has(catalogSku('topper', entry.id)) && !meta.ownedTopperIds.includes(entry.id)) grantTopper(entry.id);
+    }
+  }, [ownedSkus, meta.ownedTopperIds, grantTopper]);
 
   // A drop pack bought on another device follows the account too.
   useEffect(() => {
@@ -273,6 +284,30 @@ export function PaletteGalleryPanel({ onBack, onSignIn }: Props) {
       }
     });
   };
+  const topperPrice = (entry: TopperDef) => priceOf(catalogSku('topper', entry.id)) ?? LOKTOKEN_PRICE_BY_TIER[entry.tier] ?? LOKTOKEN_PRICE_BY_TIER.standard!;
+  const handleBuyTopper = (entry: TopperDef) => {
+    if (meta.ownedTopperIds.includes(entry.id)) return;
+    if (!signedIn) {
+      setNotice('Head toppers are sold for LokTokens. Sign in from the Account room to earn and spend them.');
+      return;
+    }
+    const price = topperPrice(entry);
+    void spend(catalogSku('topper', entry.id)).then((result) => {
+      if (result.ok || result.error === 'already_owned') {
+        grantTopper(entry.id);
+        setPreviewTopperId(entry.id);
+        sfx.play('purchase');
+        triggerReaction(`${entry.name} purchased for ${result.price ?? price} LokTokens.`);
+      } else if (result.error === 'insufficient') {
+        setNotice(`Not enough LokTokens -- ${result.need ?? price} more needed.`);
+      } else if (result.error === 'unknown_item') {
+        setNotice(`${entry.name} is not on sale yet.`);
+      } else {
+        setNotice("Couldn't complete the purchase. You were not charged.");
+      }
+    });
+  };
+
   const dropPackPrice = (pack: (typeof DROP_PACKS)[number]) =>
     priceOf(catalogSku('dropPack', pack.id)) ?? LOKTOKEN_PRICE_BY_TIER[pack.tier] ?? LOKTOKEN_PRICE_BY_TIER.standard!;
 
@@ -359,7 +394,7 @@ export function PaletteGalleryPanel({ onBack, onSignIn }: Props) {
   const previewAura = RUN_AURAS.find((aura) => aura.id === previewAuraId)?.style ?? 'street-halo';
   const previewHat = getHatStyle(previewHatId);
   const previewCelebration = getCelebrationStyle(previewCelebrationId);
-  const categoryLength = category === 'palettes' ? filteredPalettes.length : category === 'auras' ? RUN_AURAS.length : category === 'hats' ? HATS.length : category === 'looks' ? 0 : category === 'drops' ? DROP_PACKS.length : category === 'unlocks' ? LOK_SHOP_UNLOCKS.length : CELEBRATIONS.length;
+  const categoryLength = category === 'palettes' ? filteredPalettes.length : category === 'auras' ? RUN_AURAS.length : category === 'hats' ? HATS.length : category === 'looks' || category === 'toppers' ? 0 : category === 'drops' ? DROP_PACKS.length : category === 'unlocks' ? LOK_SHOP_UNLOCKS.length : CELEBRATIONS.length;
 
   return (
     <ScreenLayout title="Customization Shop" subtitle={`${vendorName} — Paint Gallery`} onBack={onBack}>
@@ -368,7 +403,7 @@ export function PaletteGalleryPanel({ onBack, onSignIn }: Props) {
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         <aside className="flex shrink-0 flex-col items-center gap-3 border border-border bg-card px-6 py-5 lg:sticky lg:top-4 lg:w-72">
           <div className={flickerActive ? 'palette-preview-flicker' : ''}>
-            <CosmeticPreview rig={vendorRig} palette={previewPalette} aura={previewAura} hat={previewHat} celebration={previewCelebration} celebrationKey={celebrationKey} anim={reactAnim} paletteEffect={previewPaletteEffect} rigStyle={previewRigStyle} />
+            <CosmeticPreview rig={vendorRig} palette={previewPalette} aura={previewAura} hat={previewHat} celebration={previewCelebration} celebrationKey={celebrationKey} anim={reactAnim} paletteEffect={previewPaletteEffect} rigStyle={previewRigStyle} floatTopper={floatTopperStyle(previewTopperId)} motion={meta.paletteAnimationsEnabled} />
           </div>
           <p className="text-sm font-black uppercase tracking-wide text-white">{vendorName}</p>
           <p className="-mt-2 text-center font-mono text-[8px] uppercase tracking-widest text-primary">Tap any cosmetic card to preview it on {primeShowing ? 'Prime' : 'Valor'}</p>
@@ -385,7 +420,20 @@ export function PaletteGalleryPanel({ onBack, onSignIn }: Props) {
           <p className="min-h-10 text-center text-[11px] leading-relaxed text-muted-foreground" aria-live="polite">{notice}</p>
         </aside>
 
-        {category === 'looks' ? (
+        {category === 'toppers' ? (
+          <TopperShop
+            meta={meta}
+            palette={previewPalette}
+            motion={meta.paletteAnimationsEnabled}
+            signedIn={signedIn}
+            lokBalance={lokBalance}
+            priceFor={topperPrice}
+            previewId={previewTopperId}
+            onPreview={setPreviewTopperId}
+            onBuy={handleBuyTopper}
+            onEquip={(entry) => { equipTopper(entry.id); setPreviewTopperId(entry.id); setNotice(`${entry.name} equipped.`); }}
+          />
+        ) : category === 'looks' ? (
           <LooksShop
             meta={meta}
             previewIds={previewLooks}

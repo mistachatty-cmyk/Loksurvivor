@@ -2762,6 +2762,9 @@ export interface MetaState {
   activePatternId: string;
   activeFormId: string;
   activeTrimId: string;
+  /** LOK-shop-only head-top accessories (data/toppers.ts). Stacks with hats. */
+  ownedTopperIds: string[];
+  activeTopperId: string;
   /** Reward celebrations are selected independently from auras. */
   ownedCelebrationIds: string[];
   activeCelebrationId: string;

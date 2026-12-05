@@ -17,6 +17,7 @@ import { AMBIENT_KINDS } from './ambient';
 import { HATS } from './hats';
 import { CELEBRATIONS } from './celebrations';
 import { ALL_LOOKS } from './looks';
+import { TOPPERS } from './toppers';
 import { THEMED_PALETTES } from './themedPalettes';
 import { FACTIONS } from './factions';
 import { CARD_MANIFESTS } from './cards';
@@ -70,7 +71,7 @@ Almost every picture in the game is **drawn in code** (procedural rigs, Canvas2D
 Back to the [docs index](./README.md).
 
 ## Jump to
-${['Counts', 'Objective and world art (rescue cage, dungeon doors, chest)', 'Characters', 'Enemies', 'Factions', 'Allies', 'Areas', 'Weapons', 'Evolutions', 'Passives', 'Upgrades', 'LokPets', 'Ambient life', 'Hats', 'Celebrations', 'Body looks', 'Themed palettes', 'Cards', 'Hub rooms and discoveries', 'Lok glyph icons', 'Sound cues', 'Music', 'Pictures and public files', 'Renderer and art modules']
+${['Counts', 'Objective and world art (rescue cage, dungeon doors, chest)', 'Characters', 'Enemies', 'Factions', 'Allies', 'Areas', 'Weapons', 'Evolutions', 'Passives', 'Upgrades', 'LokPets', 'Ambient life', 'Hats', 'Celebrations', 'Body looks', 'Head toppers', 'Themed palettes', 'Cards', 'Hub rooms and discoveries', 'Lok glyph icons', 'Sound cues', 'Music', 'Pictures and public files', 'Renderer and art modules']
     .map((t) => `- [${t}](#${t.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim().replace(/ +/g, '-')})`).join('\n')}
 `);
 
@@ -80,7 +81,7 @@ ${['Counts', 'Objective and world art (rescue cage, dungeon doors, chest)', 'Cha
     ['Characters', String(CHARACTERS.length)], ['Enemies', String(ENEMIES.length)], ['Factions', String(FACTIONS.length)], ['Allies', String(ALLIES.length)],
     ['Areas', String(AREAS.length)], ['Weapons', String(WEAPONS.length)], ['Evolutions', String(EVOLUTIONS.length)], ['Passives', String(PASSIVES.length)],
     ['Level-up upgrades', String(UPGRADES.length)], ['LokPets', String(LOKPET_VARIANTS.length)], ['Ambient kinds', String(AMBIENT_KINDS.length)],
-    ['Hats', String(HATS.length)], ['Celebrations', String(CELEBRATIONS.length)], ['Body looks', String(ALL_LOOKS.length)], ['Themed palettes', String(THEMED_PALETTES.length)],
+    ['Hats', String(HATS.length)], ['Celebrations', String(CELEBRATIONS.length)], ['Body looks', String(ALL_LOOKS.length)], ['Head toppers', String(TOPPERS.length)], ['Themed palettes', String(THEMED_PALETTES.length)],
     ['Cards', String(CARD_MANIFESTS.length)], ['Lok glyph icons', String(glyphKeys.length)], ['Sound cues', String(cues.length)],
   ])));
 
@@ -113,6 +114,7 @@ ${['Counts', 'Objective and world art (rescue cage, dungeon doors, chest)', 'Cha
   out.push(section('Ambient life', 'Non-combat background actors (`src/game/data/ambient.ts`).', table(['Id', 'Name'], AMBIENT_KINDS.map((a) => [a.id, (a as unknown as Row).name ?? a.id]))));
   out.push(section('Hats', '`src/game/data/hats.ts`.', table(['Id', 'Name'], HATS.map((h) => [h.id, (h as unknown as Row).name ?? h.id]))));
   out.push(section('Body looks', '`src/game/data/looks.ts`, drawn by `src/game/sprites/rigStyle.ts` on any rig.', table(['Id', 'Name', 'Tier'], ALL_LOOKS.map((l) => [l.id, l.name, l.tier]))));
+  out.push(section('Head toppers', '`src/game/data/toppers.ts`. LOK shop only (LokTokens).', table(['Id', 'Name', 'Tier', 'Mode'], TOPPERS.map((x) => [x.id, x.name, x.tier, x.mode]))));
   out.push(section('Celebrations', '`src/game/data/celebrations.ts`.', table(['Id', 'Name'], CELEBRATIONS.map((c) => [c.id, (c as unknown as Row).name ?? c.id]))));
   out.push(section('Themed palettes', '`src/game/data/themedPalettes.ts`.', table(['Id', 'Name'], THEMED_PALETTES.map((p) => [p.id, (p as unknown as Row).name ?? p.id]))));
   const byKind = new Map<string, number>();

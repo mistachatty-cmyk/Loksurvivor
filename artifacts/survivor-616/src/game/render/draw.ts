@@ -7,6 +7,7 @@
  */
 
 import { styledRig } from '@/game/sprites/rigStyle';
+import { drawFloatTopper } from './topper';
 import { LOK_BOTS_BY_ID } from '@/game/data/lokBots';
 import { CURSES } from '@/game/data/twists';
 import { wagonButtons } from '@/game/engine/world';
@@ -6847,6 +6848,14 @@ function drawActors(
         ctx.shadowBlur = 16;
         ctx.beginPath(); ctx.ellipse(lean * 0.5, 2.5, 2.2, 3.4, lean * 0.12, 0, Math.PI * 2); ctx.fill();
       }
+      ctx.restore();
+    }
+
+    if (w.floatTopper) {
+      // Floats above any hat; attached toppers are rig parts and are drawn with the sprite.
+      ctx.save();
+      ctx.translate(p.x, headY - (w.hatStyle !== 'none' ? 26 : 15) - Math.sin(phase * 2.1) * 1.2);
+      drawFloatTopper(ctx, w.floatTopper, phase, w.character.palette, w.effectMotionEnabled, Math.max(-1, Math.min(1, p.vx / 120)));
       ctx.restore();
     }
 

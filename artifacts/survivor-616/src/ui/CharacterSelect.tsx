@@ -2,6 +2,7 @@
  * Roster / character picker. Owned by the design pass -- keep the export
  * name and props stable.
  */
+import { floatTopperStyle } from '@/game/data/toppers';
 import { useT, type MessageKey } from '@/lib/i18n';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { BookOpen, HeartPulse, LockKeyhole, Maximize2, Zap } from 'lucide-react';
@@ -306,7 +307,7 @@ function CharacterDetail({
       data-testid={`section-character-detail-${character.id}`}
     >
       <div className="flex shrink-0 items-center gap-3">
-        <CosmeticPreview rig={character.rig} palette={displayPalette} aura={getRunAuraStyle(meta.activeRunAuraId)} hat={getHatStyle(meta.activeHatId)} celebration={getCelebrationStyle(meta.activeCelebrationId)} paletteEffect={paletteEffect} rigStyle={{ pattern: meta.activePatternId, form: meta.activeFormId, trim: meta.activeTrimId }} compact />
+        <CosmeticPreview rig={character.rig} palette={displayPalette} aura={getRunAuraStyle(meta.activeRunAuraId)} hat={getHatStyle(meta.activeHatId)} celebration={getCelebrationStyle(meta.activeCelebrationId)} paletteEffect={paletteEffect} rigStyle={{ pattern: meta.activePatternId, form: meta.activeFormId, trim: meta.activeTrimId, topper: meta.activeTopperId }} floatTopper={floatTopperStyle(meta.activeTopperId)} motion={meta.paletteAnimationsEnabled} compact />
         <div className="min-w-0">
           {character.rarity === 'legendary' ? <span className="font-mono text-[8px] font-black uppercase tracking-[0.22em] text-amber-300">Legendary</span> : null}
           <h3 className="terminal-glow truncate text-lg font-black uppercase leading-tight text-white">{character.name}</h3>
