@@ -105,3 +105,4 @@
 - `rescue-cage.md` - trapped-survivor cage art, freeing feedback and pointer.
 - [Lok Party](lok-party.md) — Lok Party Slice 1: own save key, capped one-way bridge into 616, Beacon Keys naming, pure seeded Lok Drop sim, shared AudioContext rule.
 - `lok-input.md` - shared keyboard/gamepad/mouse action layer, Game Mode and the input pad; extractable as its own package.
+- [Body looks and palette passes — v0.43.41](body-looks.md) — patterns/forms/trim computed from any rig's parts by `PartKey` (`sprites/rigStyle.ts`), overlay parts skip outlines, epic/mythic tiers, 58 palettes in three quality passes, and the neon/aurora/molten effect kinds (each new effect kind needs draw code, CSS class and gallery map entry).

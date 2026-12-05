@@ -75,6 +75,7 @@ import { DEFAULT_HAT_ID, HATS, HATS_BY_ID } from '@/game/data/hats';
 import { CELEBRATIONS, CELEBRATIONS_BY_ID, DEFAULT_CELEBRATION_ID } from '@/game/data/celebrations';
 import { DROP_PACKS, DROP_PACKS_BY_ID, DEFAULT_DROP_PACK_ID } from '@/game/data/dropPacks';
 import { effectiveCatalogIds, hasCatalogItem } from '@/game/data/devUnlockRegistry';
+import { ALL_LOOKS, DEFAULT_LOOK_BY_KIND, LOOKS_BY_ID, lookOf } from '@/game/data/looks';
 import { isTierIncludable } from '@/game/data/tierIncluded';
 import { ENDLESS_BANDS } from '@/game/data/endlessBands';
 import { MAX_CUSTOM_MAPS, normalizeCustomMap, normalizeCustomMaps } from '@/game/data/customMaps';
@@ -531,6 +532,10 @@ export function createInitialMeta(): MetaState {
     activeRunAuraId: DEFAULT_RUN_AURA_ID,
     ownedHatIds: [DEFAULT_HAT_ID],
     activeHatId: DEFAULT_HAT_ID,
+    ownedLookIds: Object.values(DEFAULT_LOOK_BY_KIND),
+    activePatternId: DEFAULT_LOOK_BY_KIND.pattern,
+    activeFormId: DEFAULT_LOOK_BY_KIND.form,
+    activeTrimId: DEFAULT_LOOK_BY_KIND.trim,
     ownedCelebrationIds: [DEFAULT_CELEBRATION_ID],
     activeCelebrationId: DEFAULT_CELEBRATION_ID,
     dailyContractDayKey: contractDayKey(),
@@ -777,6 +782,10 @@ function normalizeOwnedIds(value: unknown, ids: string[], defaultId: string): st
 /** A saved equipped item that a supporter tier could include survives a reload; setSupporterTier drops it if the tier turns out not to cover it. */
 function keepIncludable(catalog: 'palettes' | 'hats' | 'celebrations', saved: unknown, normalized: string): string {
   return typeof saved === 'string' && isTierIncludable(catalog, saved) ? saved : normalized;
+}
+
+function normalizeActiveLook(value: unknown, kind: 'pattern' | 'form' | 'trim', owned: string[]): string {
+  return typeof value === 'string' && lookOf(value, kind) && owned.includes(value) ? value : DEFAULT_LOOK_BY_KIND[kind];
 }
 
 function normalizeOwnedCosmeticId(value: unknown, ownedIds: string[], defaultId: string): string {
@@ -1339,6 +1348,8 @@ export function normalizeMeta(parsed: Partial<MetaState>): MetaState {
   const ownedUiThemeIds = normalizeOwnedUiThemeIds(parsed.ownedUiThemeIds);
   const ownedRunAuraIds = normalizeOwnedRunAuraIds(parsed.ownedRunAuraIds);
   const ownedHatIds = normalizeOwnedIds(parsed.ownedHatIds, HATS.map((hat) => hat.id), DEFAULT_HAT_ID);
+  const ownedLookIds = normalizeOwnedIds(parsed.ownedLookIds, ALL_LOOKS.map((entry) => entry.id), DEFAULT_LOOK_BY_KIND.pattern);
+  for (const id of Object.values(DEFAULT_LOOK_BY_KIND)) if (!ownedLookIds.includes(id)) ownedLookIds.push(id);
   const ownedCelebrationIds = normalizeOwnedIds(parsed.ownedCelebrationIds, CELEBRATIONS.map((entry) => entry.id), DEFAULT_CELEBRATION_ID);
   const ownedDropPackIds = normalizeOwnedIds(parsed.ownedDropPackIds, DROP_PACKS.map((pack) => pack.id), DEFAULT_DROP_PACK_ID);
   const today = contractDayKey();
@@ -1667,6 +1678,10 @@ export function normalizeMeta(parsed: Partial<MetaState>): MetaState {
     ownedRunAuraIds,
     activeRunAuraId: normalizeRunAuraId(parsed.activeRunAuraId, ownedRunAuraIds),
     ownedHatIds,
+    ownedLookIds,
+    activePatternId: normalizeActiveLook(parsed.activePatternId, 'pattern', ownedLookIds),
+    activeFormId: normalizeActiveLook(parsed.activeFormId, 'form', ownedLookIds),
+    activeTrimId: normalizeActiveLook(parsed.activeTrimId, 'trim', ownedLookIds),
     activeHatId: keepIncludable('hats', parsed.activeHatId, normalizeOwnedCosmeticId(parsed.activeHatId, ownedHatIds, DEFAULT_HAT_ID)),
     ownedCelebrationIds,
     activeCelebrationId: keepIncludable('celebrations', parsed.activeCelebrationId, normalizeOwnedCosmeticId(parsed.activeCelebrationId, ownedCelebrationIds, DEFAULT_CELEBRATION_ID)),
@@ -2257,6 +2272,8 @@ type Action =
   | { type: 'equipRunAura'; id: string }
   | { type: 'buyHat'; id: string }
   | { type: 'equipHat'; id: string }
+  | { type: 'buyLook'; id: string }
+  | { type: 'equipLook'; id: string }
   | { type: 'buyCelebration'; id: string }
   | { type: 'equipCelebration'; id: string }
   | { type: 'cycleUiLook' }
@@ -3575,6 +3592,9 @@ function coreReducer(state: StoreState, action: Action): StoreState {
           ...meta,
           activePaletteId: hasCatalogItem(meta, 'palettes', meta.activePaletteId, meta.ownedPaletteIds) ? meta.activePaletteId : DEFAULT_PALETTE_ID,
           activeHatId: hasCatalogItem(meta, 'hats', meta.activeHatId, meta.ownedHatIds) ? meta.activeHatId : DEFAULT_HAT_ID,
+          activePatternId: hasCatalogItem(meta, 'looks', meta.activePatternId, meta.ownedLookIds) ? meta.activePatternId : DEFAULT_LOOK_BY_KIND.pattern,
+          activeFormId: hasCatalogItem(meta, 'looks', meta.activeFormId, meta.ownedLookIds) ? meta.activeFormId : DEFAULT_LOOK_BY_KIND.form,
+          activeTrimId: hasCatalogItem(meta, 'looks', meta.activeTrimId, meta.ownedLookIds) ? meta.activeTrimId : DEFAULT_LOOK_BY_KIND.trim,
           activeCelebrationId: hasCatalogItem(meta, 'celebrations', meta.activeCelebrationId, meta.ownedCelebrationIds) ? meta.activeCelebrationId : DEFAULT_CELEBRATION_ID,
         },
       };
@@ -3673,6 +3693,17 @@ function coreReducer(state: StoreState, action: Action): StoreState {
     case 'equipHat':
       if (!hasCatalogItem(state.meta, 'hats', action.id, state.meta.ownedHatIds)) return state;
       return { ...state, meta: { ...state.meta, activeHatId: action.id } };
+    case 'buyLook': {
+      const entry = LOOKS_BY_ID[action.id];
+      if (!entry || state.meta.ownedLookIds.includes(entry.id) || state.meta.lootTokens < entry.cost) return state;
+      return { ...state, meta: { ...state.meta, lootTokens: state.meta.lootTokens - entry.cost, ownedLookIds: [...state.meta.ownedLookIds, entry.id] } };
+    }
+    case 'equipLook': {
+      const entry = LOOKS_BY_ID[action.id];
+      if (!entry || !hasCatalogItem(state.meta, 'looks', entry.id, state.meta.ownedLookIds)) return state;
+      const field = entry.kind === 'pattern' ? 'activePatternId' : entry.kind === 'form' ? 'activeFormId' : 'activeTrimId';
+      return { ...state, meta: { ...state.meta, [field]: entry.id } };
+    }
     case 'buyCelebration': {
       const celebration = CELEBRATIONS_BY_ID[action.id];
       if (!celebration || state.meta.ownedCelebrationIds.includes(celebration.id) || state.meta.lootTokens < celebration.cost) return state;
@@ -4856,6 +4887,8 @@ export interface MetaContextValue {
   equipRunAura: (id: string) => void;
   buyHat: (id: string) => void;
   equipHat: (id: string) => void;
+  buyLook: (id: string) => void;
+  equipLook: (id: string) => void;
   buyCelebration: (id: string) => void;
   equipCelebration: (id: string) => void;
   cycleUiLook: () => void;
@@ -5112,6 +5145,8 @@ export function MetaProvider({ children }: { children: ReactNode }) {
   const equipRunAura = useCallback((id: string) => dispatch({ type: 'equipRunAura', id }), []);
   const buyHat = useCallback((id: string) => dispatch({ type: 'buyHat', id }), []);
   const equipHat = useCallback((id: string) => dispatch({ type: 'equipHat', id }), []);
+  const buyLook = useCallback((id: string) => dispatch({ type: 'buyLook', id }), []);
+  const equipLook = useCallback((id: string) => dispatch({ type: 'equipLook', id }), []);
   const buyCelebration = useCallback((id: string) => dispatch({ type: 'buyCelebration', id }), []);
   const equipCelebration = useCallback((id: string) => dispatch({ type: 'equipCelebration', id }), []);
   const cycleUiLook = useCallback(() => dispatch({ type: 'cycleUiLook' }), []);
@@ -5455,6 +5490,8 @@ export function MetaProvider({ children }: { children: ReactNode }) {
       equipRunAura,
       buyHat,
       equipHat,
+      buyLook,
+      equipLook,
       buyCelebration,
       equipCelebration,
       cycleUiLook,
@@ -5657,6 +5694,8 @@ export function MetaProvider({ children }: { children: ReactNode }) {
     equipRunAura,
     buyHat,
     equipHat,
+    buyLook,
+    equipLook,
     buyCelebration,
     equipCelebration,
     cycleUiLook,

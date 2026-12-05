@@ -2,6 +2,7 @@ import { AREAS } from '@/game/data/areas';
 import { CHARACTERS } from '@/game/data/characters';
 import { RUN_AURAS } from '@/game/data/runAuras';
 import { HATS } from '@/game/data/hats';
+import { ALL_LOOKS } from '@/game/data/looks';
 import { CELEBRATIONS } from '@/game/data/celebrations';
 import { DROP_PACKS } from '@/game/data/dropPacks';
 import { THEMED_PALETTES } from '@/game/data/themedPalettes';
@@ -24,6 +25,7 @@ export const DEV_UNLOCK_REGISTRY = {
   soundPacks: SOUND_PACKS.map((item) => item.id),
   runAuras: RUN_AURAS.map((item) => item.id),
   hats: HATS.map((item) => item.id),
+  looks: ALL_LOOKS.map((item) => item.id),
   celebrations: CELEBRATIONS.map((item) => item.id),
   dropPacks: DROP_PACKS.map((item) => item.id),
 } as const;

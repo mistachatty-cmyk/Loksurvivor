@@ -16,6 +16,7 @@ import { streetLifeForChunk } from '@/game/data/streetLife';
 import { MILESTONE_STATS, milestoneForBlockCount } from '@/game/data/streetLife/milestones';
 import { ringHash } from '@/game/data/ringRuns';
 import { STREET_EVENTS_BY_ID, streetEventDelayMs, streetEventFor } from '@/game/data/streetLife/events';
+import type { RigStyleSpec } from '@/game/sprites/rigStyle';
 import type { StreetEventDef, StreetEventMods } from '@/game/data/streetLife/events';
 import type { BurstTokenKind, RingKind } from '@/game/data/ringRuns';
 import { BLACKOUT_STALKERS, RELAY_STORM_DRIFT_PX_PER_SEC, RELAY_STORM_MAX_INSIDE_MS, RELAY_STORM_RADIUS, RELAY_STORM_SLOW, BLOCK_PARTY_NEEDED_MS, BLOCK_PARTY_RADIUS, RUN_EVENTS_BY_ID, scheduleRunEvents, type RunEventId, type ScheduledRunEvent } from '@/game/data/runEvents';
@@ -1974,6 +1975,8 @@ export interface World {
   runAuraStyle: RunAuraStyle;
   /** Floating headwear selected in the hideout; visual only. */
   hatStyle: HatStyle;
+  /** Body look (pattern, form, trim) applied to the player's rig; visual only. */
+  rigStyle?: RigStyleSpec;
   /** Optional animated flourish supplied by the active palette; visual only. */
   paletteEffect?: PaletteEffectDef;
   /** Reduce cosmetic impact motion when the player or OS asks for less animation. */
@@ -2231,6 +2234,7 @@ export function createWorld(
     minimapHazardSense?: boolean;
     runAuraStyle?: RunAuraStyle;
     hatStyle?: HatStyle;
+    rigStyle?: RigStyleSpec;
     paletteEffect?: PaletteEffectDef;
     effectMotionEnabled?: boolean;
     /** Progression-aware rescue selected by the meta layer. Undefined means this route is complete. */
@@ -2582,6 +2586,7 @@ export function createWorld(
     wildlifeSheltersInRain: setup.wildlifeSheltersInRain !== false,
     runAuraStyle: setup.runAuraStyle ?? 'street-halo',
     hatStyle: setup.hatStyle ?? 'none',
+    rigStyle: setup.rigStyle,
     paletteEffect: setup.paletteEffect,
     effectMotionEnabled: setup.effectMotionEnabled ?? true,
     challenges: [...challenges],

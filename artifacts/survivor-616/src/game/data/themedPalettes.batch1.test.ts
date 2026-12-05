@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { THEMED_PALETTES } from './themedPalettes';
 
-const KINDS = ['glow', 'pulse', 'prism', 'flicker', 'wave', 'ember', 'orbit', 'echo', 'cycle', 'rain', 'static', 'bloom', 'constellation'];
+const KINDS = ['glow', 'pulse', 'prism', 'flicker', 'wave', 'ember', 'orbit', 'echo', 'cycle', 'rain', 'static', 'bloom', 'constellation', 'neon', 'aurora', 'molten'];
 const NEW = ['lacquer-hour', 'moth-lantern', 'tidepool-static', 'back-porch-coals', 'afterimage'];
 
 test('palette ids are unique', () => {

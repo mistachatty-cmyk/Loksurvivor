@@ -23,6 +23,7 @@ Back to the [docs index](./README.md).
 - [Ambient life](#ambient-life)
 - [Hats](#hats)
 - [Celebrations](#celebrations)
+- [Body looks](#body-looks)
 - [Themed palettes](#themed-palettes)
 - [Cards](#cards)
 - [Hub rooms and discoveries](#hub-rooms-and-discoveries)
@@ -51,7 +52,8 @@ How much of each there is right now.
 | Ambient kinds | 4 |
 | Hats | 20 |
 | Celebrations | 8 |
-| Themed palettes | 447 |
+| Body looks | 59 |
+| Themed palettes | 505 |
 | Cards | 347 |
 | Lok glyph icons | 82 |
 | Sound cues | 38 |
@@ -750,6 +752,72 @@ Non-combat background actors (`src/game/data/ambient.ts`).
 | steam-kettle | Steam Kettle |
 | paper-lantern | Paper Lantern |
 
+## Body looks
+
+`src/game/data/looks.ts`, drawn by `src/game/sprites/rigStyle.ts` on any rig.
+
+| Id | Name | Tier |
+| --- | --- | --- |
+| pattern-plain | Plain | standard |
+| pattern-pinstripe | Pinstripe | standard |
+| pattern-hoops | Hoops | standard |
+| pattern-checker | Checkerboard | standard |
+| pattern-polka | Polka | uncommon |
+| pattern-chevron | Chevron | uncommon |
+| pattern-zigzag | Zigzag | uncommon |
+| pattern-houndstooth | Houndstooth | uncommon |
+| pattern-hazard | Hazard Tape | rare |
+| pattern-plaid | Plaid | rare |
+| pattern-scales | Scales | rare |
+| pattern-argyle | Argyle | rare |
+| pattern-bricks | Brickwork | rare |
+| pattern-camo | Street Camo | rare |
+| pattern-waves | Riverwaves | epic |
+| pattern-halftone | Halftone | epic |
+| pattern-tiger | Tiger Stripe | epic |
+| pattern-speckle | Moonspeckle | epic |
+| pattern-circuit | Circuit Board | legendary |
+| pattern-stars | Starfield | legendary |
+| pattern-blueprint | Blueprint Grid | legendary |
+| pattern-prismatic | Prismatic Bands | mythic |
+| pattern-stormfront | Stormfront | mythic |
+| form-stock | Stock Frame | standard |
+| form-broad-shoulders | Broad Shoulders | standard |
+| form-lean | Lean Frame | standard |
+| form-tall | Tall Order | uncommon |
+| form-stout | Stout Build | uncommon |
+| form-pauldrons | Pauldrons | uncommon |
+| form-big-head | Big Head | rare |
+| form-horned | Horned | rare |
+| form-antennae | Antennae | rare |
+| form-wide-stance | Wide Stance | rare |
+| form-tail | Long Tail | rare |
+| form-powerhouse | Powerhouse | epic |
+| form-lanky-spiked | Lanky Spiked | epic |
+| form-jetpack | Jet Pack | epic |
+| form-dorsal-fin | Dorsal Fin | epic |
+| form-winged | Winged | legendary |
+| form-crowned-titan | Crowned Titan | legendary |
+| form-prism-colossus | Prism Colossus | mythic |
+| form-apex-wraith | Apex Wraith | mythic |
+| trim-none | No Trim | standard |
+| trim-hem | Hem Line | standard |
+| trim-cuffs | Cuffs | standard |
+| trim-collar | Collar | uncommon |
+| trim-belt | Belt and Buckle | uncommon |
+| trim-racing-stripes | Racing Stripes | uncommon |
+| trim-double-line | Double Line | rare |
+| trim-studs | Studs | rare |
+| trim-sash | Sash | rare |
+| trim-neon-edge | Neon Edge | rare |
+| trim-spine-line | Spine Line | epic |
+| trim-rune-band | Rune Band | epic |
+| trim-gilded-frame | Gilded Frame | epic |
+| trim-circuit-trim | Circuit Trim | legendary |
+| trim-royal-ermine | Royal Ermine | legendary |
+| trim-aurora-weave | Aurora Weave | mythic |
+| trim-sunburst-sash | Sunburst Sash | mythic |
+
 ## Celebrations
 
 `src/game/data/celebrations.ts`.
@@ -910,6 +978,64 @@ Non-combat background actors (`src/game/data/ambient.ts`).
 | cinder-choir | Cinder Choir |
 | orbit-wedding | Orbit Wedding |
 | storm-drain-sunrise | Storm Drain Sunrise |
+| brick-dust | Brick Dust |
+| harbor-haze | Harbor Haze |
+| corner-store-green | Corner Store Green |
+| butter-knife | Butter Knife |
+| slate-and-saffron | Slate and Saffron |
+| bus-stop-teal | Bus Stop Teal |
+| rust-belt-rose | Rust Belt Rose |
+| plum-asphalt | Plum Asphalt |
+| thrift-store-mint | Thrift Store Mint |
+| pocket-lightning | Pocket Lightning |
+| harbor-copper | Harbor Copper |
+| night-shift-orange | Night Shift Orange |
+| snowplow-blue | Snowplow Blue |
+| jukebox-cherry | Jukebox Cherry |
+| counter-gold | Counter Gold |
+| cellar-door | Cellar Door |
+| glasshouse-lime | Glasshouse Lime |
+| velvet-rope | Velvet Rope |
+| foundry-dawn | Foundry Dawn |
+| tidal-chrome | Tidal Chrome |
+| bruise-bloom | Bruise Bloom |
+| kerosene-kiss | Kerosene Kiss |
+| deep-freeze-aisle | Deep Freeze Aisle |
+| midnight-ledger | Midnight Ledger |
+| solar-sewer | Solar Sewer |
+| opal-overpass | Opal Overpass |
+| carmine-cathedral | Carmine Cathedral |
+| stormglass-garden | Stormglass Garden |
+| harvest-moon-motel | Harvest Moon Motel |
+| cobalt-confetti | Cobalt Confetti |
+| ghost-orchid | Ghost Orchid |
+| mercury-sunrise | Mercury Sunrise |
+| ironwood-ember | Ironwood Ember |
+| lantern-fish-lot | Lantern Fish Lot |
+| thunderhead-lilac | Thunderhead Lilac |
+| sodium-oasis | Sodium Oasis |
+| reactor-lilac | Reactor Lilac |
+| phoenix-pawn | Phoenix Pawn |
+| glass-comet-line | Glass Comet Line |
+| abyss-ballroom | Abyss Ballroom |
+| cathode-eden | Cathode Eden |
+| white-gold-eclipse | White-Gold Eclipse |
+| sovereign-violet | Sovereign Violet |
+| magma-seraph | Magma Seraph |
+| tidal-halo | Tidal Halo |
+| nova-orchard | Nova Orchard |
+| paper-bag | Paper Bag |
+| dishwater-sky | Dishwater Sky |
+| porch-lime | Porch Lime |
+| train-yard-blue | Train Yard Blue |
+| firecracker-fern | Firecracker Fern |
+| laundromat-lilac | Laundromat Lilac |
+| river-ice-prism | River Ice Prism |
+| brass-band-ember | Brass Band Ember |
+| pulse-cathedral | Pulse Cathedral |
+| deep-field-diner | Deep Field Diner |
+| titanium-sunrise | Titanium Sunrise |
+| starling-throne | Starling Throne |
 | gr-03 | Calder Plaza |
 | gr-03_midnight | Calder Plaza Midnight |
 | gr-03_retro16 | Calder Plaza Retro16 |
@@ -1359,4 +1485,5 @@ Where each kind of picture is drawn.
 | src/game/render/sprite.ts | Draws a sprite rig to a 2D canvas, one pixel rectangle at a time. |
 | src/game/sprites/operatorDetail.ts | Operator detail layer. |
 | src/game/sprites/paletteStyles.ts | Shared procedural recolor engine, originally built for `characterSkins.ts`'s |
+| src/game/sprites/rigStyle.ts | Rig styling: patterns, body forms and trim, applied to ANY `SpriteRig`. |
 | src/game/sprites/rigs.ts | Frame-by-frame pixel rigs. |

@@ -133,7 +133,7 @@ function drawPartsSlow(
       continue;
     }
 
-    if (outline) {
+    if (outline && !part.overlay) {
       ctx.fillStyle = palette.ink;
       ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
     }
@@ -194,7 +194,7 @@ function bakeFrame(
   let minY = Infinity;
   let maxX = -Infinity;
   let maxY = -Infinity;
-  const rects: Array<{ x: number; y: number; w: number; h: number; color: keyof SpritePalette }> = [];
+  const rects: Array<{ x: number; y: number; w: number; h: number; color: keyof SpritePalette; overlay?: boolean }> = [];
   for (let i = 0; i < parts.length; i += 1) {
     const part = parts[i]!;
     const d = delta[part.key];
@@ -214,7 +214,7 @@ function bakeFrame(
     minY = Math.min(minY, y - pad);
     maxX = Math.max(maxX, x + w + pad);
     maxY = Math.max(maxY, y + h + pad);
-    rects.push({ x: Math.round(x), y: Math.round(y), w, h, color: part.color });
+    rects.push({ x: Math.round(x), y: Math.round(y), w, h, color: part.color, overlay: part.overlay });
   }
   if (rects.length === 0 || !Number.isFinite(minX)) return null;
 
@@ -232,7 +232,7 @@ function bakeFrame(
   for (const r of rects) {
     const x = r.x + originX;
     const y = r.y + originY;
-    if (outline) {
+    if (outline && !r.overlay) {
       bctx.fillStyle = palette.ink;
       bctx.fillRect(x - 1, y - 1, r.w + 2, r.h + 2);
     }

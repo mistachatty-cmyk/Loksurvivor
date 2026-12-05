@@ -1,8 +1,9 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { GameIcon } from './GameIcon';
 
 import type { AnimName, CelebrationStyle, HatStyle, PaletteEffectKind, RunAuraStyle, SpritePalette, SpriteRig } from '@/game/types';
 import { RigPortrait } from './RigPortrait';
+import { styledRig, type RigStyleSpec } from '@/game/sprites/rigStyle';
 
 const HAT_MARK: Record<HatStyle, string> = {
   none: '', 'top-hat': 'hatTop', halo: 'halo', crown: 'crown', satellite: 'satellite', 'rain-cloud': 'rainCloud', cone: 'cone', 'orbital-eye': 'orbitalEye', 'moth-cap': 'mothCap', antenna: 'antenna', 'vinyl-disc': 'vinyl', 'paper-visor': 'visor', 'steam-kettle': 'vial', 'paper-lantern': 'light',
@@ -17,9 +18,10 @@ const CELEBRATION_MARKS: Record<CelebrationStyle, string[]> = {
   'firefly-drift': ['dotCore', 'dot', 'sparkHollow', 'dotCore', 'dot'],
 };
 
-export function CosmeticPreview({ rig, palette, aura, hat, celebration, celebrationKey = 0, anim = 'idle', paletteEffect, compact = false }: {
-  rig: SpriteRig; palette: SpritePalette; aura: RunAuraStyle; hat: HatStyle; celebration: CelebrationStyle; celebrationKey?: number; anim?: AnimName; paletteEffect?: PaletteEffectKind; compact?: boolean;
+export function CosmeticPreview({ rig, palette, aura, hat, celebration, celebrationKey = 0, anim = 'idle', paletteEffect, rigStyle, compact = false }: {
+  rig: SpriteRig; palette: SpritePalette; aura: RunAuraStyle; hat: HatStyle; celebration: CelebrationStyle; celebrationKey?: number; anim?: AnimName; paletteEffect?: PaletteEffectKind; rigStyle?: RigStyleSpec; compact?: boolean;
 }) {
+  const shownRig = useMemo(() => styledRig(rig, rigStyle), [rig, rigStyle?.pattern, rigStyle?.form, rigStyle?.trim]);
   const [showCelebration, setShowCelebration] = useState(false);
   useEffect(() => {
     if (!celebrationKey) return;
@@ -31,7 +33,7 @@ export function CosmeticPreview({ rig, palette, aura, hat, celebration, celebrat
   return (
     <div className={`relative grid place-items-center overflow-hidden border border-primary/25 bg-black/25 ${compact ? 'h-24 w-20' : 'h-56 w-48'}`} aria-label="Live cosmetic preview">
       <div className={`${auraClass} absolute inset-4`} style={{ '--aura': palette.glow, '--accent': palette.accentBright } as CSSProperties} />
-      <RigPortrait rig={rig} palette={palette} anim={anim} size={compact ? 72 : 158} className={`absolute bottom-1 z-10 ${paletteEffect ? `palette-preview-${paletteEffect}` : ''}`} />
+      <RigPortrait rig={shownRig} palette={palette} anim={anim} size={compact ? 72 : 158} className={`absolute bottom-1 z-10 ${paletteEffect ? `palette-preview-${paletteEffect}` : ''}`} />
       {HAT_MARK[hat] ? <span className={`pointer-events-none absolute z-20 text-primary drop-shadow-[0_0_10px_currentColor] ${compact ? 'text-xl' : 'text-4xl'} cosmetic-hat-${hat}`} aria-hidden="true"><GameIcon name={HAT_MARK[hat]} /></span> : null}
       {showCelebration ? CELEBRATION_MARKS[celebration].map((mark, index) => (
         <span key={`${celebrationKey}-${index}`} className="pointer-events-none absolute z-30 font-black text-2xl cosmetic-celebration" style={{ left: `${18 + index * 15}%`, color: index % 2 ? palette.accentBright : palette.glow, animationDelay: `${index * 70}ms` }} aria-hidden="true"><GameIcon name={mark} /></span>

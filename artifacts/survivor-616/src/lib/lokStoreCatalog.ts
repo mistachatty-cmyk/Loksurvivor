@@ -11,7 +11,9 @@ export const LOKTOKEN_PRICE_BY_TIER: Record<string, number> = {
   standard: 150,
   uncommon: 300,
   rare: 750,
+  epic: 1100,
   legendary: 1500,
+  mythic: 2500,
 };
 
 /**

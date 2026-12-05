@@ -13,7 +13,9 @@ const TIER_BADGE_CLASS = {
   standard: 'border-white/15 text-white/65',
   uncommon: 'border-emerald-500/40 text-emerald-400',
   rare: 'border-sky-500/40 text-sky-400',
+  epic: 'border-fuchsia-500/45 text-fuchsia-300',
   legendary: 'border-amber-400/50 text-amber-300',
+  mythic: 'border-rose-400/60 text-rose-200',
 } satisfies Record<CosmeticTier, string>;
 
 /** Played in sequence when previewing a pack -- a spread of cue shapes (impact, sweep, sustained) so the timbre reads clearly. */

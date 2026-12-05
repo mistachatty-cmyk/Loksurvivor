@@ -7,6 +7,25 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
+      "number": 279,
+      "version": "0.43.41",
+      "date": "2026-12-05",
+      "publishedAt": "2026-12-05T12:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Body Looks, Two New Tiers and 58 Palettes",
+      "body": [
+        "The Customization Shop has a new Body looks tab with three things you can mix: patterns, body forms and trim. 23 patterns (pinstripe, plaid, scales, camo, circuit board, starfield and more), 19 forms and 17 trims, all stackable with your palette, aura and hat.",
+        "Forms change the shape of your fighter: broader, taller, stockier or bigger-headed, or add horns, antennae, a tail, a jet pack, a fin or wings. Each form stretches whatever model wears it, so the same form looks different on every fighter.",
+        "Trim is built to fit any model: hems, cuffs, collars, belts, sashes and glowing borders follow the edges of each body part, so it works on every fighter, enemy and any new model we add later.",
+        "Two new tiers sit above rare and legendary: epic and mythic. Palettes, patterns, forms and trim all use them now.",
+        "58 new palettes arrive in three passes plus a fill-out round. Each pass is built to a higher quality than the last, with darker ink, hotter glow and richer color. Most of them glow, and there are three new effects: neon (a tube of light around you), aurora (drifting ribbons of light) and molten (a glowing puddle and falling drops).",
+        "Looks are cosmetic only. They never change your stats, hitbox or animations, and the stock look is always free."
+      ]
+    },
+    {
       "number": 278,
       "version": "0.43.40",
       "date": "2026-12-02",

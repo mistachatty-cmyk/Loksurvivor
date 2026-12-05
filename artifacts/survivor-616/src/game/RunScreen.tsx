@@ -525,6 +525,7 @@ export function RunScreen({
         minimapHazardSense: minimapUnlockTiers(meta).hazardSense,
         runAuraStyle: getRunAuraStyle(meta.activeRunAuraId),
         hatStyle: getHatStyle(meta.activeHatId),
+        rigStyle: { pattern: meta.activePatternId, form: meta.activeFormId, trim: meta.activeTrimId },
         paletteEffect: prefersReducedMotion || !meta.paletteAnimationsEnabled ? undefined : activeCharacterSkin.effect ?? getThemePalette(meta.activePaletteId)?.effect,
         effectMotionEnabled: !prefersReducedMotion && meta.paletteAnimationsEnabled,
         rescueAllyId,

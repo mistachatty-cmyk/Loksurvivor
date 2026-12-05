@@ -61,6 +61,8 @@ export interface SpritePart {
   color: keyof SpritePalette;
   /** Draw order; higher renders later. */
   z?: number;
+  /** Cosmetic pattern/trim cell: drawn without its own outline and never widens the sprite's bounds. */
+  overlay?: boolean;
 }
 
 /** Per-frame deltas applied to the base rig, keyed by part. */
@@ -2263,8 +2265,8 @@ export interface UIThemeDef {
   swatches?: UIThemeSwatchDef[];
 }
 
-export type CosmeticTier = 'standard' | 'uncommon' | 'rare' | 'legendary';
-export type PaletteEffectKind = 'glow' | 'pulse' | 'prism' | 'flicker' | 'wave' | 'ember' | 'orbit' | 'echo' | 'cycle' | 'rain' | 'static' | 'bloom' | 'constellation';
+export type CosmeticTier = 'standard' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythic';
+export type PaletteEffectKind = 'glow' | 'pulse' | 'prism' | 'flicker' | 'wave' | 'ember' | 'orbit' | 'echo' | 'cycle' | 'rain' | 'static' | 'bloom' | 'constellation' | 'neon' | 'aurora' | 'molten';
 
 export interface PaletteEffectDef {
   kind: PaletteEffectKind;
@@ -2755,6 +2757,11 @@ export interface MetaState {
   /** Owned floating hats for the player character. */
   ownedHatIds: string[];
   activeHatId: string;
+  /** Owned body looks (patterns, forms and trims, see data/looks.ts). The three stock entries are always included. */
+  ownedLookIds: string[];
+  activePatternId: string;
+  activeFormId: string;
+  activeTrimId: string;
   /** Reward celebrations are selected independently from auras. */
   ownedCelebrationIds: string[];
   activeCelebrationId: string;

@@ -6,6 +6,7 @@
  * reads as pixel art without needing image atlases.
  */
 
+import { styledRig } from '@/game/sprites/rigStyle';
 import { LOK_BOTS_BY_ID } from '@/game/data/lokBots';
 import { CURSES } from '@/game/data/twists';
 import { wagonButtons } from '@/game/engine/world';
@@ -6570,6 +6571,54 @@ function drawActors(
           ctx.fillRect(x - 2.5, y - 0.75, 5, 1.5);
           ctx.fillRect(x - 0.75, y - 2.5, 1.5, 5);
         });
+      } else if (paletteEffect.kind === 'neon') {
+        // A hard tube of light traced around the whole body: bright core, a wider accent halo, and a slow breath.
+        const breathe = 0.78 + 0.22 * Math.sin(w.effectMotionEnabled ? cycle : 0);
+        ctx.shadowBlur = 14 + intensity * 16;
+        ctx.lineWidth = 2;
+        ctx.globalAlpha = (0.5 + intensity * 0.4) * breathe;
+        ctx.beginPath();
+        ctx.ellipse(0, -11, p.radius + 6, p.radius * 2 + 2, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = fxAccent;
+        ctx.lineWidth = 1;
+        ctx.globalAlpha *= 0.55;
+        ctx.beginPath();
+        ctx.ellipse(0, -11, p.radius + 10, p.radius * 2 + 6, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (paletteEffect.kind === 'aurora') {
+        // Three drifting ribbons of light rise behind the fighter; each sways on its own phase.
+        const c = w.effectMotionEnabled ? cycle : 0;
+        ctx.lineWidth = 3;
+        for (let i = 0; i < 3; i += 1) {
+          const x0 = (i - 1) * p.radius * 0.9;
+          ctx.strokeStyle = i === 1 ? fxAccent : fxGlow;
+          ctx.globalAlpha = (0.2 + intensity * 0.32) * (0.65 + 0.35 * Math.sin(c + i * 2));
+          ctx.beginPath();
+          for (let s = 0; s <= 10; s += 1) {
+            const x = x0 + Math.sin(c * 1.3 + s * 0.55 + i * 2.1) * (3 + intensity * 3);
+            const y = -4 - s * 3.6;
+            if (s === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      } else if (paletteEffect.kind === 'molten') {
+        // A glowing puddle at the feet and droplets of liquid light falling off the body. Time-only, nothing stored.
+        const frozen = !w.effectMotionEnabled;
+        ctx.fillStyle = fxGlow;
+        ctx.globalAlpha = 0.22 + intensity * 0.22;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.radius + 6, (p.radius + 6) * 0.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        for (let i = 0; i < 8; i += 1) {
+          const t = frozen ? (i % 4) / 4 : (phase * paletteEffect.speed + i / 8) % 1;
+          const x = Math.sin(i * 12.9898) * (p.radius + 2);
+          const y = -18 + t * 18;
+          const sz = 2.6 - t * 1.2;
+          ctx.globalAlpha = Math.min(1, (1 - t) * (0.55 + intensity * 0.5));
+          ctx.fillStyle = i % 2 ? fxAccent : fxGlow;
+          ctx.fillRect(x - sz / 2, y, sz, sz * 1.6);
+        }
       }
     }
     ctx.restore();
@@ -6624,7 +6673,7 @@ function drawActors(
     }
     drawRig(
       ctx,
-      w.character.rig,
+      styledRig(w.character.rig, w.rigStyle),
       w.character.palette,
       p.anim,
       w.now - p.animStartedAt,

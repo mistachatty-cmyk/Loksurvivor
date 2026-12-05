@@ -19,6 +19,8 @@ import { getActiveSoundPackStyle } from '@/game/data/soundPacks';
 import { useSfxPlayer } from '@/game/audio/useSfxPlayer';
 import type { AnimName, CosmeticTier, PaletteEffectKind, RunAuraStyle, SpritePalette } from '@/game/types';
 import { CosmeticPreview } from './CosmeticPreview';
+import { LooksShop } from './LooksShop';
+import type { LookDef, LookKind } from '@/game/data/looks';
 import { ScreenLayout } from './ScreenLayout';
 import { useLokEconomy } from '@/state/lokEconomyStore';
 import { LOKTOKEN_ONLY_KINDS, LOKTOKEN_PRICE_BY_TIER, catalogSku } from '@/lib/lokStoreCatalog';
@@ -81,16 +83,21 @@ const EFFECT_PREVIEW_CLASSES = {
   static: 'palette-preview-static',
   bloom: 'palette-preview-bloom',
   constellation: 'palette-preview-constellation',
+  neon: 'palette-preview-neon',
+  aurora: 'palette-preview-aurora',
+  molten: 'palette-preview-molten',
 } satisfies Record<PaletteEffectKind, string>;
 
 const TIER_BADGE_CLASS = {
   standard: 'border-white/15 text-white/65',
   uncommon: 'border-emerald-500/40 text-emerald-400',
   rare: 'border-sky-500/40 text-sky-400',
+  epic: 'border-fuchsia-500/45 text-fuchsia-300',
   legendary: 'border-amber-400/50 text-amber-300',
+  mythic: 'border-rose-400/60 text-rose-200',
 } satisfies Record<CosmeticTier, string>;
 
-type ShopCategory = 'palettes' | 'auras' | 'hats' | 'celebrations' | 'drops' | 'unlocks';
+type ShopCategory = 'palettes' | 'looks' | 'auras' | 'hats' | 'celebrations' | 'drops' | 'unlocks';
 
 interface Props { onBack: () => void; onSignIn?: () => void }
 
@@ -99,6 +106,7 @@ function ShopTabs({ active, onChange }: { active: ShopCategory; onChange: (categ
     <div className="grid grid-cols-2 gap-2" aria-label="Customization categories">
       {([
         ['palettes', 'World colors', Palette],
+        ['looks', 'Body looks', Sparkles],
         ['auras', 'Run auras', Sparkles],
         ['hats', 'Floating hats', Sparkles],
         ['celebrations', 'Celebrations', Sparkles],
@@ -123,7 +131,7 @@ function ShopTabs({ active, onChange }: { active: ShopCategory; onChange: (categ
 
 export function PaletteGalleryPanel({ onBack, onSignIn }: Props) {
   const t = useT();
-  const { meta, buyPalette, grantPalette, equipPalette, buyRunAura, equipRunAura, buyHat, equipHat, buyCelebration, equipCelebration, grantDropPack, equipDropPack, grantLokPetFieldGuide, grantLokPetCollectorAccess, grantLokPackVisualizer, grantFactionRacesUnlock, grantTrainingWeaponRack, setPaletteAnimations, setWorldPaletteBlend } = useMeta();
+  const { meta, buyPalette, grantPalette, equipPalette, buyRunAura, equipRunAura, buyHat, equipHat, buyLook, equipLook, buyCelebration, equipCelebration, grantDropPack, equipDropPack, grantLokPetFieldGuide, grantLokPetCollectorAccess, grantLokPackVisualizer, grantFactionRacesUnlock, grantTrainingWeaponRack, setPaletteAnimations, setWorldPaletteBlend } = useMeta();
   const sfx = useSfxPlayer(getActiveSoundPackStyle(meta.activeSoundPackId), meta.sfxEnabled);
   const { signedIn, balance: lokBalance, ownedSkus, priceOf, spend } = useLokEconomy();
   // LokToken-only applies per palette, and only once the live catalog actually lists it. Until then
@@ -137,6 +145,8 @@ export function PaletteGalleryPanel({ onBack, onSignIn }: Props) {
   const [previewAuraId, setPreviewAuraId] = useState(meta.activeRunAuraId);
   const [previewHatId, setPreviewHatId] = useState(meta.activeHatId);
   const [previewCelebrationId, setPreviewCelebrationId] = useState(meta.activeCelebrationId);
+  const [previewLooks, setPreviewLooks] = useState<Record<LookKind, string>>({ pattern: meta.activePatternId, form: meta.activeFormId, trim: meta.activeTrimId });
+  const previewRigStyle = useMemo(() => ({ pattern: previewLooks.pattern, form: previewLooks.form, trim: previewLooks.trim }), [previewLooks]);
   const [celebrationKey, setCelebrationKey] = useState(0);
   const [visibleCount, setVisibleCount] = useState(8);
   const [paletteFamily, setPaletteFamily] = useState('all');
@@ -349,7 +359,7 @@ export function PaletteGalleryPanel({ onBack, onSignIn }: Props) {
   const previewAura = RUN_AURAS.find((aura) => aura.id === previewAuraId)?.style ?? 'street-halo';
   const previewHat = getHatStyle(previewHatId);
   const previewCelebration = getCelebrationStyle(previewCelebrationId);
-  const categoryLength = category === 'palettes' ? filteredPalettes.length : category === 'auras' ? RUN_AURAS.length : category === 'hats' ? HATS.length : category === 'drops' ? DROP_PACKS.length : category === 'unlocks' ? LOK_SHOP_UNLOCKS.length : CELEBRATIONS.length;
+  const categoryLength = category === 'palettes' ? filteredPalettes.length : category === 'auras' ? RUN_AURAS.length : category === 'hats' ? HATS.length : category === 'looks' ? 0 : category === 'drops' ? DROP_PACKS.length : category === 'unlocks' ? LOK_SHOP_UNLOCKS.length : CELEBRATIONS.length;
 
   return (
     <ScreenLayout title="Customization Shop" subtitle={`${vendorName} — Paint Gallery`} onBack={onBack}>
@@ -358,7 +368,7 @@ export function PaletteGalleryPanel({ onBack, onSignIn }: Props) {
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         <aside className="flex shrink-0 flex-col items-center gap-3 border border-border bg-card px-6 py-5 lg:sticky lg:top-4 lg:w-72">
           <div className={flickerActive ? 'palette-preview-flicker' : ''}>
-            <CosmeticPreview rig={vendorRig} palette={previewPalette} aura={previewAura} hat={previewHat} celebration={previewCelebration} celebrationKey={celebrationKey} anim={reactAnim} paletteEffect={previewPaletteEffect} />
+            <CosmeticPreview rig={vendorRig} palette={previewPalette} aura={previewAura} hat={previewHat} celebration={previewCelebration} celebrationKey={celebrationKey} anim={reactAnim} paletteEffect={previewPaletteEffect} rigStyle={previewRigStyle} />
           </div>
           <p className="text-sm font-black uppercase tracking-wide text-white">{vendorName}</p>
           <p className="-mt-2 text-center font-mono text-[8px] uppercase tracking-widest text-primary">Tap any cosmetic card to preview it on {primeShowing ? 'Prime' : 'Valor'}</p>
@@ -375,6 +385,15 @@ export function PaletteGalleryPanel({ onBack, onSignIn }: Props) {
           <p className="min-h-10 text-center text-[11px] leading-relaxed text-muted-foreground" aria-live="polite">{notice}</p>
         </aside>
 
+        {category === 'looks' ? (
+          <LooksShop
+            meta={meta}
+            previewIds={previewLooks}
+            onPreview={(id, kind) => setPreviewLooks((current) => ({ ...current, [kind]: id }))}
+            onBuy={(look: LookDef) => { buyLook(look.id); setPreviewLooks((current) => ({ ...current, [look.kind]: look.id })); triggerReaction(`${look.name} purchased for ${look.cost} loot token${look.cost === 1 ? '' : 's'}.`); }}
+            onEquip={(look: LookDef) => { equipLook(look.id); setPreviewLooks((current) => ({ ...current, [look.kind]: look.id })); setNotice(`${look.name} equipped.`); }}
+          />
+        ) : (
         <section className="flex-1 border border-border bg-card p-5 sm:p-6" data-testid="section-customization-shop">
           <div className="flex items-start gap-4">
             <div className="grid h-11 w-11 shrink-0 place-items-center border border-primary/40 bg-primary/10 text-primary">
@@ -562,6 +581,7 @@ export function PaletteGalleryPanel({ onBack, onSignIn }: Props) {
             </div>
           </div>
         </section>
+        )}
       </div>
     </ScreenLayout>
   );
