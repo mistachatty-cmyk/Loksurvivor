@@ -1,11 +1,5 @@
-/**
- * LokSurvivorArena: local input for 2-4 players sharing one device.
- * Player 0 (host) reuses the campaign's WASD/arrow scheme. Player 1 shares
- * the same keyboard on a second fixed keymap (IJKL). Players 2-3 come from
- * the Gamepad API -- the realistic way past 2 local players on one device,
- * and a browser built-in, so no new dependency. None of this is
- * configurable yet; that's a deliberate skeleton simplification.
- */
+/** Local arena input: keyboard fallbacks and distinct standard-mapped controller seats. */
+import { getControls, padMove } from '@/game/input/controls';
 
 export interface ArenaMove {
   moveX: number;
@@ -25,36 +19,48 @@ function axisFromKeys(pressed: Set<string>, keys: typeof HOST_KEYS): ArenaMove {
   return { moveX, moveY };
 }
 
-const GAMEPAD_DEADZONE = 0.18;
+type ArenaPad = Pick<Gamepad, 'axes'> & Partial<Pick<Gamepad, 'buttons' | 'index'>>;
 
-function axisFromGamepad(gamepad: Gamepad | null): ArenaMove {
-  if (!gamepad) return { moveX: 0, moveY: 0 };
-  const [x = 0, y = 0] = gamepad.axes;
-  return {
-    moveX: Math.abs(x) > GAMEPAD_DEADZONE ? x : 0,
-    moveY: Math.abs(y) > GAMEPAD_DEADZONE ? y : 0,
-  };
+/** A seat belongs to its browser pad index for the lifetime of the match. */
+export class ArenaPadSeats {
+  private assigned = new Map<number, number>();
+  resolve(pads: readonly ArenaPad[], order: readonly number[], seatCount: number): number[] {
+    const occupied = new Set(this.assigned.values());
+    return pads.map((pad, i) => {
+      const index = pad.index ?? i;
+      const existing = this.assigned.get(index);
+      if (existing !== undefined && existing < seatCount) return existing;
+      const seat = order.find((candidate) => !occupied.has(candidate));
+      if (seat === undefined) return -1;
+      this.assigned.set(index, seat);
+      occupied.add(seat);
+      return seat;
+    });
+  }
 }
 
-/**
- * Reads the current frame's move vector for every arena seat: index 0 is
- * the host (keyboard scheme A), index 1 is the second local keyboard
- * player if present, and indices 2+ pull from connected gamepads in
- * `navigator.getGamepads()` order.
- */
-export function readArenaInputs(pressedKeys: Set<string>, seatCount: number): ArenaMove[] {
-  const inputs: ArenaMove[] = [axisFromKeys(pressedKeys, HOST_KEYS)];
-  if (seatCount < 2) return inputs;
-  inputs.push(axisFromKeys(pressedKeys, GUEST1_KEYS));
+function connectedPads(): ArenaPad[] {
+  try {
+    if (typeof navigator === 'undefined' || !getControls().gamepad.enabled) return [];
+    return Array.from(navigator.getGamepads?.() ?? []).filter((pad): pad is Gamepad => Boolean(pad?.connected));
+  } catch { return []; }
+}
 
-  if (seatCount > 2) {
-    const gamepads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
-    let padIndex = 0;
-    for (let seat = 2; seat < seatCount; seat += 1) {
-      const pad = gamepads[padIndex] ?? null;
-      inputs.push(axisFromGamepad(pad));
-      padIndex += 1;
-    }
+/** Reserve seats beyond the two keyboard layouts for pads until there are enough pads
+ * for everybody. A one- or two-player console match always gets pad input. */
+export function readArenaInputs(pressedKeys: Set<string>, seatCount: number, pads: readonly ArenaPad[] = connectedPads(), seats?: ArenaPadSeats): ArenaMove[] {
+  if (seatCount <= 0) return [];
+  const inputs = Array.from({ length: seatCount }, (_, seat) => seat === 0 ? axisFromKeys(pressedKeys, HOST_KEYS)
+    : seat === 1 ? axisFromKeys(pressedKeys, GUEST1_KEYS) : { moveX: 0, moveY: 0 });
+  const order = pads.length >= seatCount || seatCount <= 2
+    ? inputs.map((_, i) => i) : [...inputs.keys()].slice(2).concat(0, 1);
+  const positions = seats?.resolve(pads, order, seatCount) ?? order;
+  for (let i = 0; i < Math.min(positions.length, pads.length); i++) {
+    const pad = pads[i]!;
+    const seat = positions[i]!;
+    if (seat < 0) continue;
+    const { x, y } = padMove(pad.axes, (button) => Boolean(pad.buttons?.[button]?.pressed), getControls().gamepad.deadzone);
+    if (x || y) inputs[seat] = { moveX: x, moveY: y };
   }
   return inputs;
 }

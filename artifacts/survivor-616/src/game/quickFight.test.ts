@@ -320,3 +320,16 @@ test('rewards do not depend on how many pets were brought', () => {
   assert.equal(quickFightOutcome(qf), 'active');
   assert.deepEqual(buildTravelEncounterResultFromOutcome('won', opponent, () => 0.99), one);
 });
+
+test('battle status descriptions reflect the live boost and the leeched pet is harmed', () => {
+  const chips = statusChips({ statusEffects: [
+    { type: 'empower', duration: 2, value: 20, sourcePetName: 'me' },
+    { type: 'empower', duration: 3, value: 45, sourcePetName: 'me' },
+    { type: 'leech', duration: 2, value: 10, sourcePetName: 'opponent' },
+    { type: 'slow', duration: 1, value: 15, sourcePetName: 'opponent' },
+  ] });
+  assert.match(chips.find(c => c.type === 'empower')!.hint, /20%/);
+  assert.equal(chips.find(c => c.type === 'empower')!.turns, 3);
+  assert.equal(chips.find(c => c.type === 'leech')!.tone, 'bad');
+  assert.match(chips.find(c => c.type === 'slow')!.hint, /15/);
+});

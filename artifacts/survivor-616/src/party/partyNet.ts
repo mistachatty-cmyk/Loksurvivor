@@ -106,6 +106,29 @@ export function minigamePlacements(banked: number[]): number[] {
   return place;
 }
 
+export interface MiniReport { round: number; seat: number; banked: number }
+
+/** Reject stale, malformed and conflicting packets before they can replace a current score.
+ * This protects synchronization, not server-side score authenticity. */
+export function acceptMiniReport(reports: Map<number, MiniReport>, raw: unknown, round: number, guests: readonly number[]): boolean {
+  if (!raw || typeof raw !== 'object') return false;
+  const m = raw as MiniReport;
+  if (m.round !== round || !Number.isInteger(m.seat) || !guests.includes(m.seat)
+    || !Number.isFinite(m.banked) || m.banked < 0 || m.banked > 1_000_000) return false;
+  const existing = reports.get(m.seat);
+  if (existing?.round === round) return existing.banked === m.banked;
+  reports.set(m.seat, { round, seat: m.seat, banked: m.banked });
+  return true;
+}
+
+export function validMiniResult(raw: unknown, round: number, players: number): raw is { round: number; placements: number[] } {
+  if (!raw || typeof raw !== 'object') return false;
+  const m = raw as { round: number; placements: unknown };
+  return m.round === round && Array.isArray(m.placements) && m.placements.length === players
+    && Array.from(m.placements).every(p => Number.isInteger(p) && p >= 1 && p <= players)
+    && new Set(m.placements).size === players;
+}
+
 // ---------------------------------------------------------------------------
 // Wire messages
 // ---------------------------------------------------------------------------

@@ -20,10 +20,11 @@
  * pools. The unit tests check that every list only names things that exist.
  */
 import type { SpritePalette, SpriteRig } from '@/game/types';
+import { applyOperatorMotion, applyOperatorAttachments, isForgeMotion, type ForgeMotion } from '@/game/sprites/operatorMotion';
 import { humanoidRig } from '@/game/sprites/rigs';
 import {
   ACCESSORIES, BACKS, BELTS, BOOTS, BROWS, EYES, HAIR, HEADWEAR, HELD, LEGWEAR, MARKS, MOUTHS, SHOULDERS, SLEEVES, TOPS,
-  applyOperatorLook, type OperatorLook,
+  applyOperatorLook, type OperatorLook, EXTRA_LAYER_SLOTS, MAX_EXTRA_LAYERS, type OperatorExtraLayer,
 } from '@/game/sprites/operatorDetail';
 
 type Col = keyof SpritePalette;
@@ -602,6 +603,12 @@ export interface OperatorDesign {
   look: OperatorLook;
   /** 'classic' is the original v1 plain rig (no feature stack). Missing means the detailed v2 look. */
   style?: OperatorStyle;
+  /** Optional reusable animation set. Absent preserves the original saved motion. */
+  motion?: ForgeMotion;
+  /** Additional independently positioned equipment on the original body anchors. */
+  extraLayers?: OperatorExtraLayer[];
+  /** Optional primary left-hand placement; omitted means right. */
+  heldHand?: 'left';
 }
 
 export type OperatorStyle = 'detailed' | 'classic';
@@ -621,7 +628,12 @@ export function buildOperatorRig(design: OperatorDesign): SpriteRig {
     hunched: def.hunched,
     flarePants: def.flarePants,
   });
-  return design.style === 'classic' ? base : applyOperatorLook(base, design.look);
+  const left = design.heldHand === 'left' && design.look.held !== 'none' && design.style !== 'classic';
+  const dressed = design.style === 'classic' ? base : applyOperatorLook(base, design.look, normalizeExtraLayers(design.extraLayers), Boolean(design.motion && isForgeMotion(design.motion)), left ? 'left' : undefined);
+  if (!design.motion || !isForgeMotion(design.motion)) return applyOperatorAttachments(dressed, left);
+  const originalParts = new Set(base.parts);
+  const rig = { ...dressed, parts: dressed.parts.map(part => originalParts.has(part) || part.key === 'eyes' ? part : { ...part, lockSize: true }) };
+  return applyOperatorAttachments(applyOperatorMotion(rig, design.motion), left);
 }
 
 /* ------------------------------------------------------------------ */
@@ -762,6 +774,21 @@ const PALETTE_KEY_SET = new Set<string>(PALETTE_KEYS);
  * removed in a later version, a hand-edited share code) fall back to a safe
  * default instead of crashing the rig builder.
  */
+export function normalizeExtraLayers(raw: unknown): OperatorExtraLayer[] {
+  if (!Array.isArray(raw)) return [];
+  const layers: OperatorExtraLayer[] = [];
+  const offset = (n: unknown) => typeof n === 'number' && Number.isFinite(n) ? clamp(Math.round(n), -3, 3) : 0;
+  for (const value of raw.slice(0, MAX_EXTRA_LAYERS)) {
+    if (!value || typeof value !== 'object') continue;
+    const slot = EXTRA_LAYER_SLOTS.find(s => s === value.slot);
+    if (!slot) continue;
+    const cat = categoryOf(slot);
+    if (typeof value.asset !== 'string' || !cat.ids.includes(value.asset) || value.asset === cat.none) continue;
+    layers.push({ slot, asset: value.asset, color: PALETTE_KEYS.includes(value.color) ? value.color : cat.pool[0]!, x: offset(value.x), y: offset(value.y), ...(slot === 'held' && value.hand === 'left' ? { hand: 'left' as const } : {}) });
+  }
+  return layers;
+}
+
 export function normalizeDesign(raw: unknown): OperatorDesign {
   const src = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const fallback = generateOperatorDesign('fallback');
@@ -804,6 +831,10 @@ export function normalizeDesign(raw: unknown): OperatorDesign {
   const normalized: OperatorDesign = { species, flavor, body, palette, paletteSpec, look: look as unknown as OperatorLook };
   // Only classic is stored; the detailed look stays the implicit default so older saves and codes are unchanged.
   if (src.style === 'classic') normalized.style = 'classic';
+  if (isForgeMotion(src.motion)) normalized.motion = src.motion;
+  const layers = normalizeExtraLayers(src.extraLayers);
+  if (layers.length) normalized.extraLayers = layers;
+  if (src.heldHand === 'left') normalized.heldHand = 'left';
   return normalized;
 }
 

@@ -5,7 +5,8 @@
  * every actor animates frame-by-frame rather than being tweened.
  */
 
-import type { AnimName, FrameDelta, SpritePalette, SpriteRig } from '@/game/types';
+import type { AnimName, RenderAnimName, FrameDelta, SpritePalette, SpriteRig } from '@/game/types';
+import { movementClip, studioMovementAnim } from '@/game/sprites/movementMotion';
 import type { Direction, StudioProject } from '@/game/studio/v3Project';
 import { renderStudioPixels, studioFrameAt } from '@/game/studio/v3Project';
 
@@ -24,11 +25,11 @@ export interface DrawRigOptions {
 }
 
 const studioFrameCache = new WeakMap<StudioProject, Map<string, HTMLCanvasElement>>();
+const DIRECTIONS: readonly Direction[] = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'];
 export function studioDirection(vx: number, vy: number, facing: 1 | -1): Direction {
   if (Math.hypot(vx, vy) < 0.1) return facing === 1 ? 'E' : 'W';
-  const directions: Direction[] = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'];
   const index = (Math.round(Math.atan2(vy, vx) / (Math.PI / 4)) + 8) % 8;
-  return directions[index]!;
+  return DIRECTIONS[index]!;
 }
 export function studioFrame(project: StudioProject, direction: Direction, anim: AnimName, elapsedMs: number): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
@@ -67,15 +68,25 @@ function drawStudioRig(ctx: CanvasRenderingContext2D, rig: SpriteRig, anim: Anim
   return true;
 }
 
-function frameIndex(rig: SpriteRig, anim: AnimName, elapsedMs: number): number {
-  const clip = rig.anims[anim];
+export function frameIndex(rig: SpriteRig, anim: RenderAnimName, elapsedMs: number): number {
+  const clip = movementClip(rig, anim);
   const count = clip.frames.length;
   if (count === 0) return 0;
-  const raw = Math.floor(elapsedMs / clip.frameMs);
+  const raw = Math.max(0, Math.floor((Number.isFinite(elapsedMs) ? elapsedMs : 0) / clip.frameMs));
   if (clip.loop === false) {
     return Math.min(raw, count - 1);
   }
   return ((raw % count) + count) % count;
+}
+
+/** The same frame selector as drawRig, including approved directional custom art. */
+export function portraitFrameIndex(rig: SpriteRig, anim: RenderAnimName, elapsedMs: number): number {
+  const project = rig.studioV3;
+  const studioAnim = studioMovementAnim(anim);
+  if (project?.approvalState === 'approved' && project.views.E?.[studioAnim]?.length) {
+    return studioFrameAt(project, 'E', studioAnim, elapsedMs);
+  }
+  return frameIndex(rig, anim, elapsedMs);
 }
 
 /** Cheap deterministic hash so the dissolve pattern is stable per cell. */
@@ -103,10 +114,10 @@ function drawPartsSlow(
   for (let i = 0; i < parts.length; i += 1) {
     const part = parts[i]!;
     const d = delta[part.key];
-    const px = part.x + (d?.dx ?? 0) * (facing === 1 ? 1 : -1);
+    const px = part.x + (d?.dx ?? 0);
     const py = part.y + (d?.dy ?? 0);
-    const pw = Math.max(1, part.w + (d?.dw ?? 0));
-    const ph = Math.max(1, part.h + (d?.dh ?? 0));
+    const pw = Math.max(1, part.w + (part.lockSize ? 0 : (d?.dw ?? 0)));
+    const ph = Math.max(1, part.h + (part.lockSize ? 0 : (d?.dh ?? 0)));
 
     // Sprite space: origin at the feet, +y up. Flip horizontally on facing.
     const left = facing === 1 ? px : -px - pw;
@@ -200,8 +211,8 @@ function bakeFrame(
     const d = delta[part.key];
     const px = part.x + (d?.dx ?? 0);
     const py = part.y + (d?.dy ?? 0);
-    const pw = Math.max(1, part.w + (d?.dw ?? 0));
-    const ph = Math.max(1, part.h + (d?.dh ?? 0));
+    const pw = Math.max(1, part.w + (part.lockSize ? 0 : (d?.dw ?? 0)));
+    const ph = Math.max(1, part.h + (part.lockSize ? 0 : (d?.dh ?? 0)));
     const w = Math.max(1, Math.round(pw * BAKE_SCALE));
     const h = Math.max(1, Math.round(ph * BAKE_SCALE));
     // A mirrored bake flips each rect around the origin column, which is the
@@ -243,12 +254,12 @@ function bakeFrame(
   return { canvas, originX, originY };
 }
 
-const ANIM_IDS: Record<AnimName, number> = { idle: 0, walk: 1, attack: 2, hurt: 3, death: 4 };
+const ANIM_IDS: Record<RenderAnimName, number> = { idle: 0, walk: 1, attack: 2, hurt: 3, death: 4, dash: 5, crouch: 6 };
 
 function getBakedFrame(
   rig: SpriteRig,
   palette: SpritePalette,
-  anim: AnimName,
+  anim: RenderAnimName,
   index: number,
   delta: FrameDelta,
   outline: boolean,
@@ -280,7 +291,7 @@ export function drawRig(
   ctx: CanvasRenderingContext2D,
   rig: SpriteRig,
   palette: SpritePalette,
-  anim: AnimName,
+  anim: RenderAnimName,
   elapsedMs: number,
   screenX: number,
   screenY: number,
@@ -288,9 +299,9 @@ export function drawRig(
   scale: number,
   options: DrawRigOptions = {},
 ) {
-  if (drawStudioRig(ctx, rig, anim, elapsedMs, screenX, screenY, facing, scale, options)) return;
+  if (drawStudioRig(ctx, rig, studioMovementAnim(anim), elapsedMs, screenX, screenY, facing, scale, options)) return;
   const { flash = false, dissolve = 0, outline = false, alpha = 1, tint } = options;
-  const clip = rig.anims[anim];
+  const clip = movementClip(rig, anim);
   const index = frameIndex(rig, anim, elapsedMs);
   const delta: FrameDelta = clip.frames[index] ?? {};
 

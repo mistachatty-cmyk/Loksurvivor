@@ -1,3 +1,5 @@
+import { formatClock } from '@lok/recap';
+import { recommendDistrict } from '@/game/data/playerJourney';
 /**
  * Area / mission picker. Owned by the design pass -- keep the export name
  * and props stable.
@@ -86,9 +88,7 @@ export function AreaSelect({ onBack, onLaunch }: AreaSelectProps) {
   const filteredLocked = lockedAreas.filter((a) => {
     return inFilter(a, filter);
   });
-  const recommendedArea = unlockedAreas.find((area) => areaCategory(area) === 'standard' && !meta.clearedAreaIds.includes(area.id))
-    ?? unlockedAreas.find((area) => areaCategory(area) === 'standard')
-    ?? unlockedAreas[0];
+  const recommendedArea = recommendDistrict(unlockedAreas, meta.clearedAreaIds);
 
   const allAuthoredAreas = [...unlockedAreas, ...lockedAreas];
   const endlessCount = allAuthoredAreas.filter((area) => areaCategory(area) === 'endless').length;
@@ -110,22 +110,23 @@ export function AreaSelect({ onBack, onLaunch }: AreaSelectProps) {
         </div>
       }
     >
-      <div className="mb-6">
-        <FirstNightBoard />
-      </div>
-
-      <ChallengeCodeBox onLaunch={(areaId, seed) => onLaunch(areaId, selectedChallengeIds, seed)} />
-
       {recommendedArea ? (
         <section className="mb-6 flex flex-col gap-3 border border-cyan-200/30 bg-cyan-950/20 p-4 sm:flex-row sm:items-center sm:justify-between" data-testid="section-recommended-map">
           <div className="min-w-0">
             <p className="font-mono text-[10px] font-bold uppercase tracking-[.2em] text-cyan-200">Recommended next run</p>
             <h2 className="mt-1 truncate text-lg font-black uppercase text-white">{recommendedArea.name}</h2>
             <p className="mt-1 line-clamp-2 text-xs text-white/65">{recommendedArea.description}</p>
+            <p className="mt-2 font-mono text-xs text-cyan-100/85">{recommendedArea.endless ? t('journey.area.endless') : t('journey.area.duration', { time: formatClock(recommendedArea.durationSec) })}</p>
           </div>
-          <button type="button" onClick={() => onLaunch(recommendedArea.id, selectedChallengeIds)} className="min-h-11 shrink-0 border border-cyan-100/60 bg-cyan-100 px-4 font-mono text-[10px] font-black uppercase tracking-widest text-slate-950 hover:bg-white" data-testid="button-recommended-map">Play this map</button>
+          <button type="button" onClick={() => onLaunch(recommendedArea.id, selectedChallengeIds)} className="min-h-11 shrink-0 border border-cyan-100/60 bg-cyan-100 px-4 font-mono text-[10px] font-black uppercase tracking-widest text-slate-950 hover:bg-white" data-pad-primary data-testid="button-recommended-map">Play this map</button>
         </section>
       ) : null}
+
+      <div className="mb-6">
+        <FirstNightBoard />
+      </div>
+
+      <ChallengeCodeBox onLaunch={(areaId, seed) => onLaunch(areaId, selectedChallengeIds, seed)} />
 
       {challenges.length > 0 && (
         <section className="mb-6 border border-red-500/30 bg-red-950/10 p-4 sm:p-5" data-testid="section-run-contracts">
@@ -165,17 +166,18 @@ export function AreaSelect({ onBack, onLaunch }: AreaSelectProps) {
         </section>
       )}
 
+      <p className="mb-2 hidden text-xs font-mono text-cyan-100/90 [[data-pad-nav]_&]:block" data-testid="area-controller-hint">D-pad or left stick: browse. LB / RB: switch between categories and maps. A: select, then A again to play. B: back.</p>
       {/* Mode Filters */}
       <div className="mb-6 min-w-0 border-b border-border/60 pb-4">
-        <div className="flex max-w-full snap-x snap-mandatory items-center gap-2 overflow-x-auto overscroll-x-contain pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="area-category-strip">
-          <button type="button" onClick={() => setFilter('experimental')} data-testid="button-area-filter-experimental" aria-pressed={filter === 'experimental'} className={`flex shrink-0 snap-start items-center gap-1.5 whitespace-nowrap border px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors ${filter === 'experimental' ? 'border-pink-300 bg-pink-300 text-black' : 'border-border bg-card text-muted-foreground hover:border-pink-300/60 hover:text-pink-200'}`}>
+        <div className="flex max-w-full snap-x snap-mandatory items-center gap-2 overflow-x-auto overscroll-x-contain pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-pad-group="categories" data-testid="area-category-strip">
+          <button type="button" onClick={() => setFilter('experimental')} data-testid="button-area-filter-experimental" aria-pressed={filter === 'experimental'} className={`flex shrink-0 snap-start min-h-11 items-center gap-1.5 whitespace-nowrap border px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors ${filter === 'experimental' ? 'border-pink-300 bg-pink-300 text-black' : 'border-border bg-card text-muted-foreground hover:border-pink-300/60 hover:text-pink-200'}`}>
             <Sparkles className="h-3.5 w-3.5" /> Experimental ({experimentalCount})
           </button>
           <button
             type="button"
             onClick={() => setFilter('endless')}
-            data-testid="button-area-filter-endless"
-            className={`flex shrink-0 snap-start items-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors border ${
+            data-testid="button-area-filter-endless" aria-pressed={filter === 'endless'}
+            className={`flex shrink-0 snap-start min-h-11 items-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors border ${
               filter === 'endless'
                 ? 'border-cyan-400 bg-cyan-400 text-black shadow-[0_0_15px_rgba(34,211,238,0.3)]'
                 : 'border-border bg-card text-muted-foreground hover:border-cyan-400/60 hover:text-cyan-300'
@@ -187,8 +189,8 @@ export function AreaSelect({ onBack, onLaunch }: AreaSelectProps) {
           <button
             type="button"
             onClick={() => setFilter('standard')}
-            data-testid="button-area-filter-standard"
-            className={`flex shrink-0 snap-start items-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors border ${
+            data-testid="button-area-filter-standard" aria-pressed={filter === 'standard'}
+            className={`flex shrink-0 snap-start min-h-11 items-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors border ${
               filter === 'standard'
                 ? 'border-white bg-white text-black'
                 : 'border-border bg-card text-muted-foreground hover:border-white/60 hover:text-white'
@@ -197,13 +199,13 @@ export function AreaSelect({ onBack, onLaunch }: AreaSelectProps) {
             <Clock className="h-3.5 w-3.5" />
             Standard ({standardCount})
           </button>
-          <button type="button" onClick={() => setFilter('bonus')} data-testid="button-area-filter-bonus" className={`flex shrink-0 snap-start items-center gap-1.5 whitespace-nowrap border px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors ${filter === 'bonus' ? 'border-violet-300 bg-violet-300 text-black' : 'border-border bg-card text-muted-foreground hover:border-violet-300/60 hover:text-violet-200'}`}>
+          <button type="button" onClick={() => setFilter('bonus')} data-testid="button-area-filter-bonus" aria-pressed={filter === 'bonus'} className={`flex shrink-0 snap-start min-h-11 items-center gap-1.5 whitespace-nowrap border px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors ${filter === 'bonus' ? 'border-violet-300 bg-violet-300 text-black' : 'border-border bg-card text-muted-foreground hover:border-violet-300/60 hover:text-violet-200'}`}>
             <Layers className="h-3.5 w-3.5" /> Bonus Maps ({bonusCount})
           </button>
-          <button type="button" onClick={() => setFilter('2x')} data-testid="button-area-filter-2x" className={`flex shrink-0 snap-start items-center gap-1.5 whitespace-nowrap border px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors ${filter === '2x' ? 'border-orange-300 bg-orange-300 text-black' : 'border-border bg-card text-muted-foreground hover:border-orange-300/60 hover:text-orange-200'}`}>
+          <button type="button" onClick={() => setFilter('2x')} data-testid="button-area-filter-2x" aria-pressed={filter === '2x'} className={`flex shrink-0 snap-start min-h-11 items-center gap-1.5 whitespace-nowrap border px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors ${filter === '2x' ? 'border-orange-300 bg-orange-300 text-black' : 'border-border bg-card text-muted-foreground hover:border-orange-300/60 hover:text-orange-200'}`}>
             <Maximize2 className="h-3.5 w-3.5" /> 2× Maps ({twoXCount})
           </button>
-          <button type="button" onClick={() => setFilter('4x')} data-testid="button-area-filter-4x" className={`flex shrink-0 snap-start items-center gap-1.5 whitespace-nowrap border px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors ${filter === '4x' ? 'border-amber-400 bg-amber-400 text-black shadow-[0_0_12px_rgba(251,191,36,0.35)]' : 'border-border bg-card text-muted-foreground hover:border-amber-400/60 hover:text-amber-200'}`}>
+          <button type="button" onClick={() => setFilter('4x')} data-testid="button-area-filter-4x" aria-pressed={filter === '4x'} className={`flex shrink-0 snap-start min-h-11 items-center gap-1.5 whitespace-nowrap border px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors ${filter === '4x' ? 'border-amber-400 bg-amber-400 text-black shadow-[0_0_12px_rgba(251,191,36,0.35)]' : 'border-border bg-card text-muted-foreground hover:border-amber-400/60 hover:text-amber-200'}`}>
             <Sparkles className="h-3.5 w-3.5 text-amber-300" /> 4× Extreme ({fourXCount})
           </button>
         </div>
@@ -219,7 +221,10 @@ export function AreaSelect({ onBack, onLaunch }: AreaSelectProps) {
         )}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {selectedMapId && (filteredUnlocked.some(area => area.id === selectedMapId) || ((filter === 'bonus' || filter === 'experimental') && customMaps.some(map => map.id === selectedMapId && customMapValidationIssues(map).length === 0))) ? (
+        <button type="button" className="mb-3 min-h-12 self-start border border-primary bg-primary px-5 font-bold uppercase text-primary-foreground" onClick={() => onLaunch(selectedMapId, selectedChallengeIds)} data-testid="button-launch-selected-map">{t('areas.selected')} · Play</button>
+      ) : null}
+      <div data-pad-group="maps" className="grid min-w-0 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {(filter === 'bonus' || filter === 'experimental') && customMaps.map((map, i) => {
           const area = customMapToArea(map);
           const mapIssues = customMapValidationIssues(map);
@@ -233,7 +238,8 @@ export function AreaSelect({ onBack, onLaunch }: AreaSelectProps) {
               type="button"
               onClick={() => launchable && pickMap(map.id)}
               disabled={!launchable}
-              className="group relative flex h-64 w-full flex-col overflow-hidden border border-cyan-200/30 bg-card text-left transition-colors hover:border-cyan-200"
+              aria-pressed={selectedMapId === map.id}
+              className="group relative flex min-h-64 h-auto w-full flex-col overflow-hidden border border-cyan-200/30 bg-card text-left transition-colors hover:border-cyan-200"
               data-testid={`button-custom-map-${map.id}`}
             >
               {selectedMapId === map.id && (
@@ -244,7 +250,7 @@ export function AreaSelect({ onBack, onLaunch }: AreaSelectProps) {
                 <div className="absolute inset-0 z-10 bg-gradient-to-t from-background via-background/90 to-background/20" />
                 <img src={`${import.meta.env.BASE_URL}${area.backdrop}`} alt="" className="h-full w-full object-cover opacity-45 grayscale mix-blend-luminosity transition-transform duration-700 group-hover:scale-105" />
               </div>
-              <div className="relative z-20 flex h-full flex-col p-5">
+              <div className="relative z-20 flex flex-1 flex-col p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-cyan-200"><PencilRuler className="h-3 w-3" /> Custom route</p>
@@ -253,7 +259,7 @@ export function AreaSelect({ onBack, onLaunch }: AreaSelectProps) {
                   <Copy className="h-4 w-4 text-cyan-200/70" />
                 </div>
                 <p className="mt-auto line-clamp-2 text-xs text-muted-foreground">{area.description}</p>
-                <div className="mt-4 flex items-center gap-2">
+                <div className="mt-4 flex flex-wrap items-center gap-2">
                   <span className="border border-cyan-200/40 bg-cyan-200/10 px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-cyan-100">Custom</span>
                   <span className="border border-cyan-200/30 bg-cyan-200/10 px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-cyan-100">{map.placements.length} objects</span>
                   <span className="border border-border bg-black/50 px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-white">{map.durationSec}s</span>
@@ -278,7 +284,7 @@ export function AreaSelect({ onBack, onLaunch }: AreaSelectProps) {
               type="button"
               onClick={() => pickMap(area.id)}
               aria-pressed={selectedMapId === area.id}
-              className={`group relative w-full text-left border bg-card overflow-hidden flex flex-col transition-all h-64 ${
+              className={`group relative w-full text-left border bg-card overflow-hidden flex flex-col transition-all min-h-64 h-auto ${
                 selectedMapId === area.id ? 'ring-2 ring-primary border-primary ' : ''
               }${area.endless
                   ? 'border-cyan-500/30 hover:border-cyan-400 hover:shadow-[0_0_20px_rgba(6,182,212,0.15)]'
@@ -301,7 +307,7 @@ export function AreaSelect({ onBack, onLaunch }: AreaSelectProps) {
               </div>
 
               {/* Content */}
-              <div className="relative z-20 p-5 flex flex-col h-full">
+              <div className="relative z-20 p-5 flex flex-1 flex-col">
                 <div className="flex justify-between items-start mb-auto">
                   <div>
                     <h2 className="text-2xl font-black text-white uppercase tracking-tight">{area.name}</h2>

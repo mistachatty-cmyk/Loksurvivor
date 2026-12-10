@@ -1,5 +1,6 @@
 /** Character Studio v3 projects live outside the legacy Forge save. */
-import type { ForgedOperator } from '@/game/data/operatorForge';
+import { buildOperatorRig, type OperatorDesign, type ForgedOperator } from '@/game/data/operatorForge';
+import type { SpritePalette, SpriteRig } from '@/game/types';
 export const STUDIO_VERSION = 3 as const;
 export const STUDIO_SIZE = 48;
 export const DIRECTIONS = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'] as const;
@@ -56,7 +57,9 @@ function rect(out: Pixel[], x: number, y: number, w: number, h: number, color: n
 }
 function pixels(family: RigFamily, layer: string, direction: Direction, clip: ClipName, frame: number): Pixel[] {
   const out: Pixel[] = [];
-  const sideways = direction === 'E' || direction === 'W' || direction === 'NE' || direction === 'NW' || direction === 'SE' || direction === 'SW';
+  const sideways = direction !== 'S' && direction !== 'N';
+  const rear = direction === 'N' || direction === 'NW' || direction === 'NE';
+  const diagonal = sideways && direction !== 'E' && direction !== 'W';
   const bounce = clip === 'walk' ? frame % 2 : clip === 'hurt' ? frame : 0;
   const strike = clip === 'attack' ? frame * 2 : 0;
   const fall = clip === 'death' ? frame * 2 : 0;
@@ -65,13 +68,16 @@ function pixels(family: RigFamily, layer: string, direction: Direction, clip: Cl
     else if (family === 'quadruped') rect(out, 9, 20 + fall, 28, Math.max(3, 12 - fall), 2);
     else if (family === 'insectoid') { rect(out, 15, 18 + fall, 18, Math.max(3, 16 - fall), 2); rect(out, 19, 32 + fall, 10, 7, 3); }
     else if (family === 'floating') rect(out, 15, 18 + bounce + fall, 18, Math.max(3, 20 - fall), 2);
-    else rect(out, sideways ? 18 : 16, 21 + fall, sideways ? 12 : 16, Math.max(3, 17 - fall), 2);
+    else rect(out, sideways ? (diagonal ? 17 : 18) : 16, 21 + fall, sideways ? (diagonal ? 14 : 12) : 16, Math.max(3, 17 - fall), 2);
   } else if (layer === 'head') {
     const y = family === 'blob' ? 18 : family === 'quadruped' ? 14 : 11;
     rect(out, 17, y + bounce + fall, 14, Math.max(2, 12 - fall), 3);
-    if (direction !== 'N' && direction !== 'NW' && direction !== 'NE') {
-      rect(out, sideways ? 25 : 20, y + 5 + bounce + fall, 2, 2, 4);
+    if (!rear) {
+      rect(out, sideways ? (diagonal ? 24 : 27) : 20, y + 5 + bounce + fall, 2, 2, 4);
       if (!sideways) rect(out, 26, y + 5 + bounce + fall, 2, 2, 4);
+      else rect(out, 29, y + 8 + bounce + fall, 2, 1, 4);
+    } else {
+      rect(out, sideways ? 19 : 23, y + 2 + bounce + fall, 2, Math.max(1, 7 - fall), 1);
     }
   } else if (layer === 'left limb' || layer === 'right limb') {
     const left = layer === 'left limb';
@@ -83,13 +89,17 @@ function pixels(family: RigFamily, layer: string, direction: Direction, clip: Cl
   } else if (layer === 'accent') {
     if (family === 'winged') { rect(out, 3, 18 + bounce + fall, 13, 12, 5); rect(out, 32, 18 + bounce + fall, 13, 12, 5); }
     else if (family === 'floating') rect(out, 16, 40 + bounce + fall, 16, 2, 5);
-    else rect(out, 20, 26 + bounce + fall, 8, 3, 5);
+    else if (rear) rect(out, diagonal ? 19 : 22, 24 + bounce + fall, 3, 8, 5);
+    else rect(out, sideways ? 24 : 20, 26 + bounce + fall, sideways ? 5 : 8, 3, 5);
   }
-  return out;
+  // All drafts remain editable; left-facing poses are mirrored instead of reusing east pixels.
+  return direction === 'W' || direction === 'SW' || direction === 'NW'
+    ? out.map(([x, y, c]) => [STUDIO_SIZE - 1 - x, y, c])
+    : out;
 }
 
 export interface GenerateOptions { id: string; kind: StudioProject['kind']; sourceId: string; seed: string; prompt?: string; name?: string; rigFamily?: RigFamily; styleFamily?: StyleFamily }
-export function generateStudioProject(options: GenerateOptions): StudioProject {
+export function generateStudioProject(options: GenerateOptions, blank = false): StudioProject {
   const words = (options.prompt ?? '').toLowerCase();
   const rigFamily = options.rigFamily ?? RIG_FAMILIES.find((value) => words.includes(value)) ?? choose(RIG_FAMILIES, options.seed + ':rig');
   const styleFamily = options.styleFamily ?? STYLE_FAMILIES.find((value) => words.includes(value.toLowerCase())) ?? choose(STYLE_FAMILIES, options.seed + ':style');
@@ -101,7 +111,7 @@ export function generateStudioProject(options: GenerateOptions): StudioProject {
       clips[clip] = Array.from({ length: CLIPS[clip] }, (_, frame) => ({
         ms: clip === 'death' ? 95 : 130,
         approved: false,
-        layers: Object.fromEntries(layers.map((layer) => [layer.id, pixels(rigFamily, layer.name, direction, clip, frame)])),
+        layers: Object.fromEntries(layers.map((layer) => [layer.id, blank ? [] : pixels(rigFamily, layer.name, direction, clip, frame)])),
         offsets: {},
         rotations: {},
       }));
@@ -119,25 +129,102 @@ export function generateStudioProject(options: GenerateOptions): StudioProject {
 }
 
 export function generateBlankStudioProject(options: GenerateOptions): StudioProject {
-  const project = generateStudioProject(options);
+  return generateStudioProject(options, true);
+}
+
+const FORGE_PALETTE_INDEX: Record<keyof SpritePalette, number> = {
+  ink: 1, bodyDark: 2, body: 3, skin: 4, accent: 5, accentBright: 6, glow: 9,
+};
+
+/** A composited, editable pose of the original animated rig, not an unrelated random body.
+ * The source rig is side-on; the other seven views are draft projections, not final hand-drawn art. */
+function forgePose(rig: SpriteRig, direction: Direction, clip: ClipName, frame: number): Pixel[] {
+  const animation = rig.anims[clip];
+  const source = animation.frames;
+  const sourceIndex = animation.loop === false ? Math.round(frame * (source.length - 1) / Math.max(1, CLIPS[clip] - 1)) : Math.floor(frame * source.length / CLIPS[clip]);
+  const pose = source[Math.min(source.length - 1, sourceIndex)] ?? {};
+  const left = direction === 'W' || direction === 'NW' || direction === 'SW';
+  const rear = direction === 'N' || direction === 'NW' || direction === 'NE';
+  const scaleX = direction === 'E' || direction === 'W' ? 0.8 : direction === 'S' || direction === 'N' ? 1 : 0.9;
+  const composed = new Map<number, Pixel>();
+  for (const part of rig.parts) {
+    if (rear && (part.key === 'face' || part.key === 'eyes')) continue;
+    const d = pose[part.key];
+    const w = Math.max(1, part.w + (part.lockSize ? 0 : (d?.dw ?? 0))), h = Math.max(1, part.h + (part.lockSize ? 0 : (d?.dh ?? 0)));
+    const x = part.x + (d?.dx ?? 0), y = part.y + (d?.dy ?? 0);
+    const pixels: Pixel[] = [];
+    rect(pixels, 24 + Math.round((left ? -x - w : x) * scaleX), 43 - y - h, Math.max(1, Math.round(w * scaleX)), h, FORGE_PALETTE_INDEX[part.color]);
+    for (const pixel of pixels) composed.set(pixel[1] * STUDIO_SIZE + pixel[0], pixel);
+  }
+  return [...composed.values()];
+}
+
+/** Copy a v1/v2 design into an editable v3 draft without changing its legacy record. */
+export function projectFromForgedOperator(operator: ForgedOperator, id: string): StudioProject {
+  const project = generateStudioProject({ id, kind: 'operator', sourceId: operator.kitId, seed: operator.id, name: operator.name, rigFamily: 'humanoid', prompt: `${operator.design.species} ${operator.design.flavor}` });
+  const rig = buildOperatorRig(operator.design);
+  for (const [color, index] of Object.entries(FORGE_PALETTE_INDEX)) project.palette[index] = operator.design.palette[color as keyof SpritePalette];
+  project.layers = [
+    { id: 'layer-0', name: 'Imported rig', pivot: [24, 43], order: 0, visible: true },
+    { id: 'layer-1', name: 'New details', pivot: [24, 43], order: 1, visible: true },
+  ];
   for (const direction of DIRECTIONS) for (const clip of Object.keys(CLIPS) as ClipName[]) {
-    for (const frame of project.views[direction][clip]) {
-      for (const layer of project.layers) frame.layers[layer.id] = [];
+    for (let i = 0; i < CLIPS[clip]; i++) {
+      project.views[direction][clip][i]!.layers = {
+        'layer-0': forgePose(rig, direction, clip, i),
+        'layer-1': [],
+      };
     }
   }
   return project;
 }
 
-/** Copy a v1/v2 design into an editable v3 draft without changing its legacy record. */
-export function projectFromForgedOperator(operator: ForgedOperator, id: string): StudioProject {
-  const project = generateStudioProject({ id, kind: 'operator', sourceId: operator.kitId, seed: operator.id, name: operator.name, prompt: `${operator.design.species} ${operator.design.flavor}` });
-  const colors = operator.design.palette;
-  project.palette[1] = colors.ink;
-  project.palette[2] = colors.bodyDark;
-  project.palette[3] = colors.body;
-  project.palette[4] = colors.skin;
-  project.palette[5] = colors.accent;
-  project.palette[9] = colors.glow;
+/** Editable depth bands reproduce the rig's sorted painter order. The base
+ * design remains independent: these eight-view pose projections are drafts. */
+const DEPTH_NAMES = ['Back silhouette', 'Legs & footwear', 'Rear arm & backwear', 'Torso & clothing', 'Front arm & held gear', 'Head', 'Face & hair', 'Headwear & accessories', 'Front details', 'Outer highlights'] as const;
+export function projectFromOperatorStack(design: OperatorDesign, options: { id: string; sourceId: string; name: string; seed: string }): StudioProject {
+  const project = generateBlankStudioProject({ ...options, kind: 'operator', rigFamily: 'humanoid', prompt: 'Layered Forge asset stack' });
+  const rig = buildOperatorRig(design);
+  for (const [color, index] of Object.entries(FORGE_PALETTE_INDEX)) project.palette[index] = design.palette[color as keyof SpritePalette];
+  const groups = new Map<number, SpriteRig['parts']>();
+  for (const part of rig.parts) {
+    const depth = Math.min(9, Math.max(0, Math.floor(part.z ?? 0)));
+    const parts = groups.get(depth);
+    if (parts) parts.push(part); else groups.set(depth, [part]);
+  }
+  const ordered = [...groups.entries()].sort(([a], [b]) => a - b);
+  // Extra equipment is exported separately wherever the existing 16-layer cap
+  // permits. Contiguous runs keep the original painter order even when a piece
+  // spans multiple depths; fall back to the depth band if splitting would exceed it.
+  const runs: { id: string; name: string; parts: SpriteRig['parts'] }[] = [];
+  let remaining = 15 - ordered.length;
+  for (const [depth, parts] of ordered) {
+    const sub: typeof runs = [];
+    for (const part of parts) {
+      const label = part.assetLayer === undefined ? DEPTH_NAMES[depth]! : 'Extra ' + (part.assetLayer + 1) + ': ' + (design.extraLayers?.[part.assetLayer]?.asset ?? 'gear');
+      const last = sub.at(-1);
+      if (last?.name === label) last.parts.push(part);
+      else sub.push({ id: 'depth-' + depth + '-' + sub.length, name: label, parts: [part] });
+    }
+    if (sub.length === 1 && !parts.some(part => part.assetLayer !== undefined)) runs.push({ id: 'depth-' + depth, name: DEPTH_NAMES[depth]!, parts });
+    else if (sub.length - 1 <= remaining) { runs.push(...sub); remaining -= sub.length - 1; }
+    else runs.push({ id: 'depth-' + depth, name: DEPTH_NAMES[depth]!, parts });
+  }
+  project.layers = [
+    ...runs.map(({ id, name }, order) => ({ id, name, pivot: [24, 43] as [number, number], order, visible: true })),
+    { id: 'new-details', name: 'New details', pivot: [24, 43], order: runs.length, visible: true },
+  ];
+  const layerRigs = runs.map(({ id, parts }) => ({ id, original: { ...rig, parts } }));
+  for (const direction of DIRECTIONS) for (const clip of Object.keys(CLIPS) as ClipName[]) {
+    const source = rig.anims[clip];
+    const ms = Math.max(30, Math.min(1000, Math.round(source.frameMs * source.frames.length / CLIPS[clip])));
+    for (let i = 0; i < CLIPS[clip]; i++) {
+      const frame = project.views[direction][clip][i]!;
+      frame.ms = ms;
+      frame.layers = Object.fromEntries(layerRigs.map(layer => [layer.id, forgePose(layer.original, direction, clip, i)]));
+      frame.layers['new-details'] = [];
+    }
+  }
   return project;
 }
 

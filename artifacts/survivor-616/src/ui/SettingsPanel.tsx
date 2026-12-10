@@ -1,3 +1,4 @@
+import { EFFECT_LEVELS, roadEffectPref, touchEffectPref } from '@/game/render/interactionPrefs';
 import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
 import { SEASON_MODES, SEASON_MODE_LABEL } from '@/game/data/seasonalPalette';
 import {
@@ -202,7 +203,7 @@ function LanguageSetting() {
     void setLanguagePreference(next);
   };
   return (
-    <section id="settings-language" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6 lg:[column-span:all]" data-testid="section-language-settings">
+    <section data-pad-group="settings-language" id="settings-language" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6 lg:[column-span:all]" data-testid="section-language-settings">
       <div className="flex items-start gap-4">
         <div className="grid h-11 w-11 shrink-0 place-items-center border border-primary/40 bg-primary/10 text-primary">
           <Languages className="h-5 w-5" />
@@ -353,6 +354,19 @@ function BuildingEntrySetting() {
       <p className="mt-2 text-xs text-muted-foreground">{active.blurb}</p>
     </div>
   );
+}
+
+function EnvironmentalFeedbackSettings() {
+  const road = roadEffectPref.use();
+  const touch = touchEffectPref.use();
+  return <section data-pad-group="environment-feedback" className="mt-5 border border-border/70 bg-background/50 p-3" data-testid="environment-feedback-settings">
+    <h3 className="text-sm font-black uppercase text-white">Environmental feedback</h3>
+    <p className="my-2 text-xs text-muted-foreground">Visual intensity only. Combat timing, music, haptics and controls are unchanged.</p>
+    {([{label:'Road rhythm',value:road,pref:roadEffectPref},{label:'Touch echoes',value:touch,pref:touchEffectPref}]).map(({label,value,pref}) => <div key={label} className="mt-3" role="group" aria-label={label}>
+      <p className="mb-1 text-xs font-bold text-white">{label}</p>
+      <div className="flex flex-wrap gap-2">{EFFECT_LEVELS.map(level => <button key={level} type="button" aria-pressed={value === level} onClick={() => pref.set(level)} className={`min-h-11 border px-3 text-xs font-bold capitalize ${value === level ? 'border-primary bg-primary/15 text-primary' : 'border-border text-white/70'}`}>{level}</button>)}</div>
+    </div>)}
+  </section>;
 }
 
 export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: SettingsPanelProps) {
@@ -519,7 +533,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
     <SettingsPager endgame={<EndgameSettings />} controls={<ControlsSettings />} standard={
       <div className="mx-auto max-w-5xl lg:columns-2 lg:gap-x-6 [&>*]:mb-6 [&>*]:break-inside-avoid">
         <SettingsJumpNav />
-        <section id="settings-ui-layout" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6 lg:[column-span:all]" data-testid="settings-ui-layout">
+        <section data-pad-group="settings-ui-layout" id="settings-ui-layout" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6 lg:[column-span:all]" data-testid="settings-ui-layout">
           <h2 className="text-xl font-black uppercase text-white">{t('settings.controlLayout')}</h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">The new UI keeps Mission Briefing, Looks & LokPets, your companion, and music above the walking scene, and puts the Live Game Bar along the bottom of every run: your XP, the next level-up options ahead of time, and the power-up, dash and crew buttons in one compact strip. Classic keeps the original corner positions and separate buttons.</p>
           <div className="mt-4 flex flex-wrap gap-2">
@@ -528,7 +542,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
         </section>
         <LokChatSettings />
         <LokErrorSettings />
-        <section id="settings-update-notices" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6 lg:[column-span:all]" data-testid="settings-update-notices">
+        <section data-pad-group="settings-update-notices" id="settings-update-notices" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6 lg:[column-span:all]" data-testid="settings-update-notices">
           <h2 className="text-xl font-black uppercase text-white">{t('settings.updateNotices')}</h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
             Choose which releases open a popup when you return to the hideout. Every release remains in Updates and the Archive, even when its popup is off.
@@ -571,12 +585,12 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
             <ShakeSetting />
             <BassShakeSetting />
           </section>
-          <section id="settings-scrollbar" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6">
+          <section data-pad-group="settings-scrollbar" id="settings-scrollbar" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6">
             <h2 className="text-xl font-black uppercase text-white">{t('settings.scrollbar')}</h2>
             <ScrollbarSetting />
           </section>
         </div>
-        <section id="settings-display" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6" data-testid="section-level-up-settings">
+        <section data-pad-group="settings-display" id="settings-display" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6" data-testid="section-level-up-settings">
           <div className="flex items-start gap-4">
             <div className="grid h-11 w-11 shrink-0 place-items-center border border-primary/40 bg-primary/10 text-primary">
               <PauseCircle className="h-5 w-5" />
@@ -843,7 +857,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
           </div>
         </section>
 
-        <section id="settings-audio" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6" data-testid="section-music-reactive-settings">
+        <section data-pad-group="settings-audio" id="settings-audio" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6" data-testid="section-music-reactive-settings">
           <div className="flex items-start gap-4">
             <div className="grid h-11 w-11 shrink-0 place-items-center border border-fuchsia-300/40 bg-fuchsia-400/10 text-fuchsia-200">
               <Activity className="h-5 w-5" />
@@ -882,6 +896,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
                   <span>{t('settings.turnThisOffAndThe')}</span>
                 </div>
               </div>
+              <EnvironmentalFeedbackSettings />
               <MusicVolumeSetting />
               <div className="mt-5 border border-border/70 bg-background/50 p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -959,7 +974,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
 
         <JukeboxSettings onOpenScreen={onOpenScreen} />
 
-        <section id="settings-gameplay" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6" data-testid="section-gameplay-settings">
+        <section data-pad-group="settings-gameplay" id="settings-gameplay" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6" data-testid="section-gameplay-settings">
           <div className="flex items-start gap-4">
             <div className="grid h-11 w-11 shrink-0 place-items-center border border-primary/40 bg-primary/10 text-primary">
               <Compass className="h-5 w-5" />
@@ -1003,7 +1018,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
           </div>
         </section>
 
-        <section id="settings-hideout" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6" data-testid="section-hideout-settings">
+        <section data-pad-group="settings-hideout" id="settings-hideout" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6" data-testid="section-hideout-settings">
           <div className="flex items-start gap-4">
             <div className="grid h-11 w-11 shrink-0 place-items-center border border-emerald-300/40 bg-emerald-400/10 text-emerald-200">
               <House className="h-5 w-5" />
@@ -1346,7 +1361,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
           </div>
         </section>
 
-        <section id="settings-controls" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6" data-testid="section-gyro-settings">
+        <section data-pad-group="settings-controls" id="settings-controls" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6" data-testid="section-gyro-settings">
           <div className="flex items-start gap-4">
             <div className="grid h-11 w-11 shrink-0 place-items-center border border-emerald-300/40 bg-emerald-400/10 text-emerald-200">
               <Compass className="h-5 w-5" />
@@ -1435,7 +1450,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
           </div>
         </section>
 
-        <section id="settings-minimap" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6" data-testid="section-minimap-settings">
+        <section data-pad-group="settings-minimap" id="settings-minimap" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6" data-testid="section-minimap-settings">
           <div className="flex items-start gap-4">
             <div className="grid h-11 w-11 shrink-0 place-items-center border border-cyan-200/40 bg-cyan-300/10 text-cyan-200">
               <Map className="h-5 w-5" />
@@ -1498,7 +1513,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
           </div>
         </section>
 
-        <section id="settings-prop-launches" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6" data-testid="section-physics-settings">
+        <section data-pad-group="settings-prop-launches" id="settings-prop-launches" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6" data-testid="section-physics-settings">
           <div className="flex items-start gap-4">
             <div className="grid h-11 w-11 shrink-0 place-items-center border border-primary/40 bg-primary/10 text-primary">
               <MousePointer2 className="h-5 w-5" />
@@ -1542,7 +1557,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
         </section>
 
         {vendorPurchaseCount(meta, 'invert-world') > 0 || vendorPurchaseCount(meta, 'invert-palette') > 0 || vendorPurchaseCount(meta, 'mirror-mode') > 0 ? (
-          <section id="settings-chaos" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6" data-testid="section-cheat-settings">
+          <section data-pad-group="settings-chaos" id="settings-chaos" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6" data-testid="section-cheat-settings">
             <div className="flex items-start gap-4">
               <div className="grid h-11 w-11 shrink-0 place-items-center border border-fuchsia-400/40 bg-fuchsia-400/10 text-fuchsia-300">
                 <FlipVertical2 className="h-5 w-5" />
@@ -1623,7 +1638,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
           </section>
         ) : null}
 
-        <section id="settings-wildlife" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6" data-testid="section-wildlife-settings">
+        <section data-pad-group="settings-wildlife" id="settings-wildlife" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6" data-testid="section-wildlife-settings">
           <div className="flex items-start gap-4">
             <div className="grid h-11 w-11 shrink-0 place-items-center border border-amber-300/40 bg-amber-300/10 text-amber-200">
               <Bird className="h-5 w-5" />
@@ -1656,7 +1671,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
           </div>
         </section>
 
-        <section id="settings-card-layout" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6" data-testid="section-ui-density-settings">
+        <section data-pad-group="settings-card-layout" id="settings-card-layout" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6" data-testid="section-ui-density-settings">
           <div className="flex items-start gap-4">
             <div className="grid h-11 w-11 shrink-0 place-items-center border border-emerald-300/40 bg-emerald-300/10 text-emerald-200">
               <LayoutDashboard className="h-5 w-5" />
@@ -1706,7 +1721,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
           </div>
         </section>
 
-        <section id="settings-card-motion" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6" data-testid="section-card-motion-settings">
+        <section data-pad-group="settings-card-motion" id="settings-card-motion" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6" data-testid="section-card-motion-settings">
           <div className="flex items-start gap-4">
             <div className="grid h-11 w-11 shrink-0 place-items-center border border-fuchsia-300/40 bg-fuchsia-300/10 text-fuchsia-200">
               <LayoutDashboard className="h-5 w-5" />
@@ -1736,7 +1751,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
           </div>
         </section>
 
-        <section id="settings-panel-layout" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6" data-testid="section-panel-layout-settings">
+        <section data-pad-group="settings-panel-layout" id="settings-panel-layout" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6" data-testid="section-panel-layout-settings">
           <div className="flex items-start gap-4">
             <div className="grid h-11 w-11 shrink-0 place-items-center border border-primary/40 bg-primary/10 text-primary">
               <PanelRight className="h-5 w-5" />
@@ -1784,7 +1799,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
           </div>
         </section>
 
-        <section id="settings-customization" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6 lg:[column-span:all]" data-testid="section-ui-theme-settings">
+        <section data-pad-group="settings-customization" id="settings-customization" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6 lg:[column-span:all]" data-testid="section-ui-theme-settings">
           <div className="flex items-start gap-4">
             <div className="grid h-11 w-11 shrink-0 place-items-center border border-primary/40 bg-primary/10 text-primary">
               <Palette className="h-5 w-5" />
@@ -1985,7 +2000,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
           </div>
         </section>
 
-        <section id="settings-data" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6 lg:[column-span:all]" data-testid="save-data-panel">
+        <section data-pad-group="settings-data" id="settings-data" className="scroll-mt-24 border border-border bg-card p-5 sm:p-6 lg:[column-span:all]" data-testid="save-data-panel">
           <div className="flex items-start gap-4">
             <div className="grid h-11 w-11 shrink-0 place-items-center border border-primary/40 bg-primary/10 text-primary">
               <Save className="h-5 w-5" />
@@ -2025,7 +2040,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
         </section>
 
         {meta.devModeAccessUnlocked ? (
-          <section id="settings-advanced" className="scroll-mt-24 border border-dashed border-primary/60 bg-primary/5 p-5 sm:p-6 lg:[column-span:all]" data-testid="dev-mode-panel">
+          <section data-pad-group="settings-advanced" id="settings-advanced" className="scroll-mt-24 border border-dashed border-primary/60 bg-primary/5 p-5 sm:p-6 lg:[column-span:all]" data-testid="dev-mode-panel">
             <div className="flex items-start gap-4">
               <div className="grid h-11 w-11 shrink-0 place-items-center border border-primary/40 bg-primary/10 text-primary">
                 <FlaskConical className="h-5 w-5" />
@@ -2064,7 +2079,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
             </div>
           </section>
         ) : (
-          <section id="settings-advanced" className="scroll-mt-24 border border-dashed border-border bg-card/60 p-5 sm:p-6 lg:[column-span:all]" data-testid="dev-mode-gate">
+          <section data-pad-group="settings-advanced" id="settings-advanced" className="scroll-mt-24 border border-dashed border-border bg-card/60 p-5 sm:p-6 lg:[column-span:all]" data-testid="dev-mode-gate">
             <button
               type="button"
               onClick={handleDevAccessTap}

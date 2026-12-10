@@ -17,7 +17,7 @@ export interface SayResult {
   paramKeys?: Record<string, string>;
 }
 
-export type CommandResult = SayResult | { kind: 'open'; view: 'mail' } | { kind: 'fx'; fx: ChatFx } | { kind: 'clear' };
+export type CommandResult = SayResult | { kind: 'open'; view: 'mail' | 'gallery' } | { kind: 'fx'; fx: ChatFx } | { kind: 'clear' };
 
 export interface CommandEnv {
   rng: () => number;
@@ -67,7 +67,8 @@ const RPS = ['rock', 'paper', 'scissors'] as const;
 const RPS_ALIASES: Record<string, (typeof RPS)[number]> = { rock: 'rock', r: 'rock', paper: 'paper', p: 'paper', scissors: 'scissors', s: 'scissors' };
 
 function rpsCommand(args: string, env: CommandEnv): CommandResult {
-  const you = RPS_ALIASES[args.trim().toLowerCase()];
+  const alias = args.trim().toLowerCase();
+  const you = Object.hasOwn(RPS_ALIASES, alias) ? RPS_ALIASES[alias] : undefined;
   if (!you) return say('lokChat.cmd.rps.usage');
   const botIndex = pickIndex(3, env.rng);
   const bot = RPS[botIndex]!;
@@ -126,6 +127,10 @@ export const COMMANDS: readonly CommandDef[] = [
   { id: 'confetti', names: ['confetti', 'party'], run: () => ({ kind: 'fx', fx: 'confetti' }) },
   { id: 'disco', names: ['disco'], run: () => ({ kind: 'fx', fx: 'disco' }) },
   { id: 'pulse', names: ['pulse'], run: () => ({ kind: 'fx', fx: 'pulse616' }) },
+  { id: 'passage', names: ['passage', 'knock'], run: (_a, env) => say(`lokChat.cmd.passage.${pickIndex(4, env.rng)}`) },
+  { id: 'postcard', names: ['postcard'], run: (_a, env) => say(`lokChat.cmd.postcard.${pickIndex(3, env.rng)}`) },
+  { id: 'echo', names: ['echo616'], run: () => say('lokChat.cmd.echo616') },
+  { id: 'gallery', names: ['gallery', 'collection'], run: () => ({ kind: 'open', view: 'gallery' }) },
   { id: 'mail', names: ['mail', 'mailbox'], run: () => ({ kind: 'open', view: 'mail' }) },
   { id: 'clear', names: ['clear', 'cls'], run: () => ({ kind: 'clear' }) },
 ];
@@ -154,5 +159,8 @@ export function commandMessageKeys(): string[] {
   for (let i = 0; i < FORTUNES; i += 1) add(`lokChat.cmd.fortune.${i}`);
   for (let i = 0; i < VIBES; i += 1) add(`lokChat.cmd.vibe.${i}`);
   for (let i = 0; i < FACTS_616; i += 1) add(`lokChat.cmd.fact.${i}`);
+  for (let i = 0; i < 4; i++) add(`lokChat.cmd.passage.${i}`);
+  for (let i = 0; i < 3; i++) add(`lokChat.cmd.postcard.${i}`);
+  add('lokChat.cmd.echo616');
   return [...keys];
 }

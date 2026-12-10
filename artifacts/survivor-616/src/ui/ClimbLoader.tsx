@@ -1,3 +1,4 @@
+import { sceneGamepad } from '@/lib/sceneGamepad';
 /**
  * A loading screen you can play: wall-jump up the gap between two skyscrapers under a night sky. Tap, click or press
  * space to leap to the other wall; between leaps you slide down, so keep moving. Signs and vents jut out of the
@@ -76,6 +77,7 @@ export function ClimbLoader({ character, title, status, progress = null, ready =
 
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
+      if (event.target instanceof HTMLElement && event.target.closest("button,input,textarea,select,a")) return;
       if ([' ', 'arrowup', 'arrowleft', 'arrowright', 'w', 'a', 'd'].includes(event.key.toLowerCase())) {
         leapQueued.current = true;
         if (event.key === ' ' || event.key.startsWith('Arrow')) event.preventDefault();
@@ -228,6 +230,7 @@ export function ClimbLoader({ character, title, status, progress = null, ready =
       else ctx.fillRect(bx, by, barW * Math.max(0, Math.min(1, p)), 6);
     };
 
+    let padHeld = true;
     const frame = (time: number) => {
       raf = requestAnimationFrame(frame);
       if (document.hidden) { last = time; return; }
@@ -235,6 +238,9 @@ export function ClimbLoader({ character, title, status, progress = null, ready =
       last = time;
       clock += dt;
       if (Math.floor(clock * 2) % 8 === 0) resize();
+      const pad = sceneGamepad(canvas);
+      if (pad?.action && !padHeld) leapQueued.current = true;
+      padHeld = pad?.action ?? true;
       if (fallTimer > 0) {
         fallTimer -= dt;
         if (fallTimer <= 0) { game = createClimb(newClimbRun(), game.gap); setFallen(null); petX = game.x; petY = height_ * 0.62; }
@@ -259,18 +265,18 @@ export function ClimbLoader({ character, title, status, progress = null, ready =
 
   return (
     <div className="relative h-dvh w-full overflow-hidden bg-black" data-testid="climb-loader">
-      <canvas ref={canvasRef} className="block h-full w-full touch-none select-none" onPointerDown={() => { leapQueued.current = true; }} aria-hidden="true" />
+      <canvas ref={canvasRef} className="block h-full w-full touch-none select-none" onPointerDown={() => { leapQueued.current = true; }} tabIndex={0} data-pad-world data-pad-primary={!ready || !onEnter ? true : undefined} aria-label={t('journey.climb.canvas')} />
       <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-1 px-4 pt-[max(1.5rem,var(--safe-top))] text-center">
         <h2 className="font-mono text-lg font-black uppercase tracking-[0.2em] text-white drop-shadow">{title}</h2>
         <p className="font-mono text-xs text-fuchsia-100" role="status" aria-live="polite" data-testid="climb-status">{status}</p>
         <p className="font-mono text-3xl font-black text-amber-100 drop-shadow" data-testid="climb-height">{t('climb.height', { n: String(height) })}</p>
         <p className="font-mono text-[10px] uppercase tracking-widest text-white/60">{fallen !== null ? t('climb.fell', { n: String(fallen) }) : t('climb.best', { n: String(best) })}</p>
-        <p className="font-mono text-[10px] uppercase tracking-widest text-white/45">{t('climb.hint')}</p>
+        <p className="font-mono text-[10px] uppercase tracking-widest text-white/45">{t('climb.hint')} {t('journey.climb.padHint')}</p>
       </div>
       <div className="absolute inset-x-0 bottom-3 flex items-center justify-center gap-3 px-4 pb-[max(0.25rem,var(--safe-bottom))]">
         {ready ? <span className="font-mono text-[10px] uppercase tracking-widest text-emerald-200" data-testid="climb-loaded">{t('climb.loaded', { n: String(height) })}</span> : null}
-        {ready && onEnter ? <button type="button" onClick={onEnter} className="border border-emerald-300/60 bg-emerald-400/20 px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest text-emerald-50" data-testid="button-climb-enter">{t('walk.enter')}</button> : null}
-        {onCancel ? <button type="button" onClick={onCancel} className="border border-white/30 px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-widest text-white/80 hover:text-white" data-testid="button-climb-cancel">{cancelLabel ?? t('walk.back')}</button> : null}
+        {ready && onEnter ? <button type="button" onClick={onEnter} className="border border-emerald-300/60 bg-emerald-400/20 px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest text-emerald-50" data-pad-primary data-testid="button-climb-enter">{t('walk.enter')}</button> : null}
+        {onCancel ? <button type="button" onClick={onCancel} className="border border-white/30 px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-widest text-white/80 hover:text-white" data-pad-back data-testid="button-climb-cancel">{cancelLabel ?? t('walk.back')}</button> : null}
       </div>
     </div>
   );

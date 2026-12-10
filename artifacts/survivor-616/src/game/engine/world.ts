@@ -1,3 +1,4 @@
+import { cuePrimaryAttackAnimation } from '@/game/sprites/characterMotion';
 /**
  * The run simulation.
  *
@@ -1976,6 +1977,7 @@ export interface World {
   hatStyle: HatStyle;
   /** Optional animated flourish supplied by the active palette; visual only. */
   paletteEffect?: PaletteEffectDef;
+  paletteEffectColors?: SpritePalette;
   /** Reduce cosmetic impact motion when the player or OS asks for less animation. */
   effectMotionEnabled: boolean;
   /** Optional difficulty contracts selected before the run. */
@@ -2232,6 +2234,7 @@ export function createWorld(
     runAuraStyle?: RunAuraStyle;
     hatStyle?: HatStyle;
     paletteEffect?: PaletteEffectDef;
+    paletteEffectColors?: SpritePalette;
     effectMotionEnabled?: boolean;
     /** Progression-aware rescue selected by the meta layer. Undefined means this route is complete. */
     rescueAllyId?: string | undefined;
@@ -2583,6 +2586,7 @@ export function createWorld(
     runAuraStyle: setup.runAuraStyle ?? 'street-halo',
     hatStyle: setup.hatStyle ?? 'none',
     paletteEffect: setup.paletteEffect,
+    paletteEffectColors: setup.paletteEffectColors,
     effectMotionEnabled: setup.effectMotionEnabled ?? true,
     challenges: [...challenges],
     activeCrewRumor: activeCrewRumor ? { ...activeCrewRumor } : null,
@@ -4353,7 +4357,7 @@ function updateLokPets(w: World, dt: number) {
     const dx = tx - pet.x;
     const dy = ty - pet.y;
     const len = Math.hypot(dx, dy) || 1;
-    const speed = pet.stats.moveSpeed * (Math.hypot(dx, dy) > 120 ? 1.35 : 1);
+    const speed = pet.stats.moveSpeed * (len > 120 ? 1.35 : 1);
     pet.vx += (dx / len * speed - pet.vx) * Math.min(1, dt * 7);
     pet.vy += (dy / len * speed - pet.vy) * Math.min(1, dt * 7);
     pet.x += pet.vx * dt;
@@ -4361,8 +4365,10 @@ function updateLokPets(w: World, dt: number) {
 
     triggerSpecialLokPetAbility(w, pet);
 
+    // Target search is read-only; do it only when the next attack can fire.
+    if (w.now < pet.readyAt) continue;
     const target = nearestEnemy(w, pet.x, pet.y, pet.stats.range);
-    if (!target || w.now < pet.readyAt) continue;
+    if (!target) continue;
 
     if (pet.attackKind === 'pulse') {
       showLokPetBurst(
@@ -6485,13 +6491,15 @@ function fireWeapon(w: World, runWeapon: RunWeapon) {
   const firstEffect = w.effects.length;
   const firstFollower = w.followers.length;
   const stampWeaponArtifacts = () => {
-    for (const projectile of w.projectiles.slice(firstProjectile)) {
+    for (let i = firstProjectile; i < w.projectiles.length; i++) {
+      const projectile = w.projectiles[i]!;
       if (projectile.fromPlayer && !projectile.weaponId) projectile.weaponId = weapon.id;
     }
-    for (const effect of w.effects.slice(firstEffect)) {
+    for (let i = firstEffect; i < w.effects.length; i++) {
+      const effect = w.effects[i]!;
       if (!effect.weaponId) effect.weaponId = weapon.id;
     }
-    for (const follower of w.followers.slice(firstFollower)) follower.weaponId = weapon.id;
+    for (let i = firstFollower; i < w.followers.length; i++) w.followers[i]!.weaponId = weapon.id;
   };
   const p = w.player;
   const damage = runWeaponDamage(w, runWeapon);
@@ -6591,6 +6599,7 @@ function fireWeapon(w: World, runWeapon: RunWeapon) {
 
     case 'aura': {
       // The aura is permanent; each activation is a damage tick.
+      if (weapon.id === w.character.weapon.id) cuePrimaryAttackAnimation(p, w.now);
       novaDamage(w, p.x, p.y, reach, damage, weaponImpact(weapon), weapon.statusEffectId, weapon.id);
       damageBreakable(w, p.x, p.y, reach, damage, weaponImpact(weapon), p.x, p.y, weapon.impactTrigger);
       w.effects.push({
@@ -7135,6 +7144,7 @@ function updateOrbiters(w: World, dt: number) {
       const reach = 11 + enemy.radius;
       if (dist2(enemy.x, enemy.y, ox, oy) <= reach * reach) {
         orb.cooldowns.set(enemy.uid, w.now + 420);
+        if (weapon.id === w.character.weapon.id) cuePrimaryAttackAnimation(p, w.now);
         damageEnemy(w, enemy, damage, weaponImpact(weapon), ox, oy, undefined, 0, undefined, weapon.id);
         if (path.hitBurst) {
           novaDamage(w, ox, oy, path.hitBurst.radius, damage * path.hitBurst.damageMult, 1, path.hitBurst.statusEffectId, weapon.id);
@@ -8305,11 +8315,10 @@ function updateDustMites(w: World, dt: number) {
       const b = mites[j]!;
       const dx = b.x - a.x;
       const dy = b.y - a.y;
-      const dist = Math.hypot(dx, dy);
-      if (dist <= 78) {
+      if (dx * dx + dy * dy <= 78 * 78) {
         const existing = w.electricChains.find(
-          (c) => (Math.hypot(c.x1 - a.x, c.y1 - a.y) < 16 && Math.hypot(c.x2 - b.x, c.y2 - b.y) < 16) ||
-                 (Math.hypot(c.x1 - b.x, c.y1 - b.y) < 16 && Math.hypot(c.x2 - a.x, c.y2 - a.y) < 16)
+          (c) => (dist2(c.x1, c.y1, a.x, a.y) < 256 && dist2(c.x2, c.y2, b.x, b.y) < 256) ||
+                 (dist2(c.x1, c.y1, b.x, b.y) < 256 && dist2(c.x2, c.y2, a.x, a.y) < 256)
         );
         if (!existing) {
           w.electricChains.push({
@@ -9005,7 +9014,9 @@ function updateGuest(w: World, dt: number, moveX: number, moveY: number, guest: 
 
   const moving = len > 0.08;
   const nextAnim: AnimState = moving ? 'walk' : 'idle';
-  if (guest.anim !== nextAnim) {
+  const elapsed = w.now - guest.animStartedAt;
+  const holding = guest.anim === 'death' || (guest.anim === 'attack' && elapsed < 280) || (guest.anim === 'hurt' && elapsed < 160);
+  if (!holding && guest.anim !== nextAnim) {
     guest.anim = nextAnim;
     guest.animStartedAt = w.now;
   }
@@ -9014,8 +9025,7 @@ function updateGuest(w: World, dt: number, moveX: number, moveY: number, guest: 
     const target = nearestEnemy(w, guest.x, guest.y, GUEST_ATTACK_RANGE);
     if (target) {
       guest.attackReadyAt = w.now + GUEST_ATTACK_INTERVAL_MS;
-      guest.anim = 'attack';
-      guest.animStartedAt = w.now;
+      cuePrimaryAttackAnimation(guest, w.now);
       damageEnemy(w, target, GUEST_ATTACK_DAMAGE * w.stats.power, 1, guest.x, guest.y, undefined, 0, guest.id);
     }
   }
@@ -10046,7 +10056,7 @@ function updateEnemies(w: World, dt: number) {
           const pullStrength = (1 - distance / 280) * 12;
           p.x -= dirX * pullStrength * dt;
           p.y -= dirY * pullStrength * dt;
-          if (Math.random() < 0.25) {
+          if (w.rng() < 0.25) {
             spawnParticles(w, enemy.x + randRange(w.rng, -35, 35), enemy.y + randRange(w.rng, -35, 35), '#38bdf8', 2, 25);
           }
         }
@@ -10075,7 +10085,7 @@ function updateEnemies(w: World, dt: number) {
           enemy.chargeReadyAt = w.now + 3200;
           spawnParticles(w, enemy.x, enemy.y, '#c084fc', 14, 100);
           // Teleport to flanking offset
-          const blinkAngle = Math.atan2(dirY, dirX) + (Math.random() > 0.5 ? 1.8 : -1.8);
+          const blinkAngle = Math.atan2(dirY, dirX) + (w.rng() > 0.5 ? 1.8 : -1.8);
           enemy.x = p.x + Math.cos(blinkAngle) * 95;
           enemy.y = p.y + Math.sin(blinkAngle) * 95;
           spawnParticles(w, enemy.x, enemy.y, '#7c3aed', 10, 80);
@@ -12553,6 +12563,8 @@ function updatePickups(w: World, dt: number) {
   const baseMagnet = w.stats.magnet;
   const coilOn = w.now < w.magnetUntil;
   const pickupDrag = Math.pow(0.02, dt);
+  const airborneDrag = Math.pow(0.7, dt);
+  const groundDrag = Math.pow(0.12, dt);
 
   for (let i = w.pickups.length - 1; i >= 0; i -= 1) {
     const pickup = w.pickups[i]!;
@@ -12580,7 +12592,7 @@ function updatePickups(w: World, dt: number) {
       }
       pickup.z = z;
       pickup.vz = vz;
-      const slide = z > 0 ? Math.pow(0.7, dt) : Math.pow(0.12, dt);
+      const slide = z > 0 ? airborneDrag : groundDrag;
       pickup.vx *= slide;
       pickup.vy *= slide;
       if (!w.area.endless) {
@@ -14142,7 +14154,8 @@ export function hudSnapshot(w: World): HudSnapshot {
       range: pet.stats.range,
       ghost: pet.ghost,
       ghostPct: pet.ghost ? 100 : clamp((w.now - pet.bornAt) / Math.max(1, pet.ghostAt - pet.bornAt) * 100, 0, 100),
-      expiresInSec: Math.max(0, Math.ceil((pet.expiresAt - w.now) / 1000)),
+      expiresInSec: Number.isFinite(pet.expiresAt) ? Math.max(0, Math.ceil((pet.expiresAt - w.now) / 1000)) : null,
+      attackReadyInMs: Math.max(0, Math.ceil(pet.readyAt - w.now)),
       color: LOKPET_ELEMENT_COLORS[pet.element],
     })),
     activeEffects: [...effectCounts.entries()].map(([id, count]) => ({

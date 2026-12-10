@@ -1,3 +1,4 @@
+import { ModalFocus } from './ModalFocus';
 import { ViewportOverlay } from './ViewportOverlay';
 import { useT } from '@/lib/i18n';
 import { SupporterBar } from './SupporterBar';
@@ -909,10 +910,12 @@ export function CardShopPanel({ onBack, initialTab, onSignIn }: { onBack: () => 
 
         return (
           <ViewportOverlay>
+          <ModalFocus onClose={() => { setShowOddsModal(false); setSimulatedPulls([]); }}>
           <div
             className="fixed inset-0 z-[110] flex items-center justify-center bg-black/85 p-3 sm:p-5 backdrop-blur-sm"
             role="dialog"
             aria-modal="true"
+            aria-label="Pack rates and simulator"
             onMouseDown={(e) => e.target === e.currentTarget && setShowOddsModal(false)}
           >
             <div className="relative w-full max-w-xl max-h-[90dvh] overflow-y-auto border border-white/20 bg-[#0d0d15] p-5 shadow-2xl">
@@ -929,7 +932,8 @@ export function CardShopPanel({ onBack, initialTab, onSignIn }: { onBack: () => 
                     setShowOddsModal(false);
                     setSimulatedPulls([]);
                   }}
-                  className="grid h-7 w-7 place-items-center border border-white/20 text-white/70 hover:text-white"
+                  data-pad-back aria-label="Close pack rates"
+                  className="grid h-11 w-11 place-items-center border border-white/20 text-white/70 hover:text-white"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1071,6 +1075,7 @@ export function CardShopPanel({ onBack, initialTab, onSignIn }: { onBack: () => 
               </div>
             </div>
           </div>
+          </ModalFocus>
           </ViewportOverlay>
         );
       })()}

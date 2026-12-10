@@ -88,6 +88,7 @@ import { seatOrder } from './dropShared';
 import { RingRushArena } from './RingRushArena';
 import { minigameForRound, type MinigameId } from './minigameKit';
 import { MinigameStage } from './MinigameStage';
+import { LeaveGuard } from './LeaveGuard';
 import { CARTRIDGES, isKitGame } from './cartridges';
 import { botSkillsForTier, dropResults } from './lokDrop';
 import {
@@ -96,6 +97,9 @@ import {
   quietLimitMs,
   type ActPayload,
   minigamePlacements,
+  acceptMiniReport,
+  validMiniResult,
+  type MiniReport,
   seatToBot,
   type Seat,
 } from './partyNet';
@@ -622,7 +626,7 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
     // Minigames online: everyone plays the same seed; the host combines the scores.
     let miniRound = 0;
     let hostBanked: Record<string, number> | null = null;
-    const reports = new Map<number, { round: number; banked: number }>();
+    const reports = new Map<number, MiniReport>();
     let lastResult: { round: number; placements: number[] } | null = null; // host: for resends
     let myBanked = 0;
     let miniDeadline = 0;
@@ -696,14 +700,14 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
           room.send('start', { seed: online.seed, rounds: online.rounds, seats: online.seats });
         },
         onMiniReport: (m) => {
-          if (!isHost) return;
-          reports.set(m.seat, { round: m.round, banked: m.banked });
-          tryFinishMini();
+          if (!isHost || s.phase !== 'minigame') return;
+          const guests = (seatsRef.current ?? []).filter(st => st.kind === 'guest').map(st => st.index);
+          if (acceptMiniReport(reports, m, s.round, guests)) tryFinishMini();
         },
         onMiniResult: (m) => {
-          if (isHost || m.round !== miniRound) return;
+          if (isHost || s.phase !== 'minigame' || !validMiniResult(m, s.round, s.players.length)) return;
           if (localMiniDone) applyMini(m.placements);
-          else pendingResult = m.placements;
+          else if (!pendingResult) pendingResult = [...m.placements];
         },
         onSeatBot: (m) => {
           if (seatsRef.current) seatsRef.current = seatToBot(seatsRef.current, m.seat);
@@ -1742,14 +1746,16 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
   // Controller (and keyboard) driving the board: choose a path with the stick or d-pad, A to go, LB/RB or X for
   // the next path, Start to pause. In Touch mode none of this runs; in Auto it runs while a controller is connected.
   useEffect(() => {
-    if (mode === 'touch') { setPadOn(false); return; }
+    // Claim even in Touch mode; otherwise the global menu navigator can click board buttons.
+    if (mode === 'touch') setPadOn(false);
     const release = lokPad.claim('party-board');
     const off = lokPad.subscribe((f) => {
       const on = padWanted(modeRef.current, f.connected);
       setPadOn((v) => (v === on ? v : on));
       if (!on) return;
-      if (f.pressed.has('menu') && !online) { setPaused((v) => !v); return; }
-      if (pausedRef.current) return;
+      // A live cartridge owns its own controls (including Pause or Leave).
+      if (pausedRef.current || stateRef.current.phase === 'minigame') return;
+      if (f.pressed.has('menu') && !online) { setPaused(true); return; }
       const st = stateRef.current;
       if (!(st.turnOf === localSeat && st.pending && st.phase !== 'minigame') || sentRef.current) return;
       const p = st.pending;
@@ -1781,7 +1787,7 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
   // Offline pause with Escape / P as well.
   useEffect(() => {
     if (online) return;
-    const key = (e: KeyboardEvent) => { if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && !pausedRef.current) setPaused(true); };
+    const key = (e: KeyboardEvent) => { if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && !e.repeat && !pausedRef.current && stateRef.current.phase !== 'minigame') setPaused(true); };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [online]);
@@ -1942,6 +1948,7 @@ export function BoardScreen({ humanId, rounds = 10, seed, ladderTier, getAudioCo
               }}
             />
           )}
+          {(!isKitGame(minigame.kind) || online) ? <LeaveGuard onLeave={onQuit} /> : null}
         </div>
       ) : null}
     </div>

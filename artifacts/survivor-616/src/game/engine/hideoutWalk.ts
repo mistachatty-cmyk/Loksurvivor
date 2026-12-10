@@ -114,12 +114,13 @@ export function stepOperatorControl(
   now: number,
   range: WalkRange,
   rng: () => number,
+  speedScale = 1,
 ): StepResult {
   const dir = input.left === input.right ? 0 : input.right ? 1 : -1;
 
   if (dir !== 0) {
     const before = op.x;
-    op.x = clamp(op.x + dir * OPERATOR_MANUAL_SPEED * dt, range);
+    op.x = clamp(op.x + dir * OPERATOR_MANUAL_SPEED * speedScale * dt, range);
     op.dir = dir;
     op.mode = 'walk';
     ctl.mode = 'keys';
@@ -147,7 +148,7 @@ export function stepOperatorControl(
 
   if (ctl.mode === 'goto') {
     const delta = ctl.goalX - op.x;
-    const step = (ctl.dashing ? OPERATOR_DASH_SPEED : OPERATOR_MANUAL_SPEED) * dt;
+    const step = (ctl.dashing ? OPERATOR_DASH_SPEED : OPERATOR_MANUAL_SPEED) * speedScale * dt;
     if (Math.abs(delta) <= step) {
       const moved = Math.abs(delta);
       ctl.dashing = false;

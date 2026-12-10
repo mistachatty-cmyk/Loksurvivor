@@ -1,12 +1,13 @@
 import { Maximize2, Minimize2, Move } from 'lucide-react';
 import { GameIcon } from './GameIcon';
-import { useEffect, useRef, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 
 import type { HudSnapshot } from '@/game/types';
 
 interface MinimapProps {
   map: NonNullable<HudSnapshot['endless']>;
   expanded: boolean;
+  interactive?: boolean;
   position: { x: number; y: number };
   onPositionChange: (position: { x: number; y: number }) => void;
   onToggleExpanded: () => void;
@@ -19,12 +20,15 @@ const SCALE = 0.19;
 export function Minimap({
   map,
   expanded,
+  interactive = true,
   position,
   onPositionChange,
   onToggleExpanded,
 }: MinimapProps) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const dragRef = useRef<{ pointerId: number; offsetX: number; offsetY: number } | null>(null);
+  const dragRef = useRef<{ pointerId: number; offsetX: number; offsetY: number; next: typeof position | null } | null>(null);
+  const [dragPosition, setDragPosition] = useState<typeof position | null>(null);
+  const displayedPosition = dragPosition ?? position;
   const toMap = (x: number, y: number) => ({
     x: MAP_W / 2 + (x - map.playerX) * SCALE,
     y: MAP_H / 2 + (y - map.playerY) * SCALE,
@@ -32,12 +36,14 @@ export function Minimap({
 
   const handleDragStart = (event: PointerEvent<HTMLDivElement>) => {
     event.stopPropagation();
-    const rect = event.currentTarget.parentElement?.parentElement?.getBoundingClientRect();
+    if (!interactive || dragRef.current) return;
+    const rect = rootRef.current?.getBoundingClientRect();
     if (!rect) return;
     dragRef.current = {
       pointerId: event.pointerId,
       offsetX: event.clientX - rect.left,
       offsetY: event.clientY - rect.top,
+      next: null,
     };
     event.currentTarget.setPointerCapture(event.pointerId);
   };
@@ -48,24 +54,27 @@ export function Minimap({
     event.stopPropagation();
     const width = window.innerWidth;
     const height = window.innerHeight;
-    const widget = event.currentTarget.parentElement?.parentElement;
+    const widget = rootRef.current;
     if (!widget || width <= 0 || height <= 0) return;
     const rect = widget.getBoundingClientRect();
     const nextX = (event.clientX - drag.offsetX) / width;
     const nextY = (event.clientY - drag.offsetY) / height;
     const maxX = Math.max(0, (width - rect.width) / width);
     const maxY = Math.max(0, (height - rect.height) / height);
-    onPositionChange({
-      x: Math.min(maxX, Math.max(0, nextX)),
-      y: Math.min(maxY, Math.max(0, nextY)),
-    });
+    // Keep the drag local; saving the whole player's meta on every pointer move
+    // creates avoidable storage writes and rerenders during combat.
+    drag.next = { x: Math.min(maxX, Math.max(0, nextX)), y: Math.min(maxY, Math.max(0, nextY)) };
+    setDragPosition(drag.next);
   };
 
   const handleDragEnd = (event: PointerEvent<HTMLDivElement>) => {
     if (dragRef.current?.pointerId !== event.pointerId) return;
     event.stopPropagation();
+    const next = dragRef.current.next;
     dragRef.current = null;
-    event.currentTarget.releasePointerCapture?.(event.pointerId);
+    setDragPosition(null);
+    if (event.type === 'pointerup' && next) onPositionChange(next);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   };
 
   const stopInteraction = (event: PointerEvent<HTMLButtonElement>) => {
@@ -73,7 +82,9 @@ export function Minimap({
   };
 
   useEffect(() => {
+    if (!interactive) return;
     const clampToViewport = () => {
+      if (dragRef.current) return;
       const element = rootRef.current;
       if (!element || window.innerWidth <= 0 || window.innerHeight <= 0) return;
       const rect = element.getBoundingClientRect();
@@ -89,35 +100,36 @@ export function Minimap({
     clampToViewport();
     window.addEventListener('resize', clampToViewport);
     return () => window.removeEventListener('resize', clampToViewport);
-  }, [onPositionChange, position.x, position.y, expanded]);
+  }, [interactive, onPositionChange, position.x, position.y, expanded]);
 
   return (
     <div
       ref={rootRef}
       className={`pointer-events-auto absolute z-30 block ${
-        expanded ? 'w-[min(62vw,300px)] sm:w-[min(70vw,360px)]' : 'w-[min(44vw,160px)] sm:w-[min(52vw,200px)]'
+        !interactive ? 'w-full max-w-[220px]' : expanded ? 'w-[min(62vw,300px)] sm:w-[min(70vw,360px)]' : 'w-[min(44vw,160px)] sm:w-[min(52vw,200px)]'
       }`}
-      style={{ left: `${position.x * 100}%`, top: `${position.y * 100}%` }}
+      style={{ left: `${displayedPosition.x * 100}%`, top: `${displayedPosition.y * 100}%` }}
       data-testid="minimap"
       aria-label={`City minimap, current block ${map.currentBlock}`}
     >
       <div className="border border-cyan-200/30 bg-[#050911]/85 p-1 shadow-[0_0_24px_rgba(34,211,238,.12)]">
         <div
-          className="mb-1 flex cursor-grab touch-none items-center justify-between gap-2 px-1 font-mono text-[9px] uppercase tracking-[0.18em] text-cyan-100/75 active:cursor-grabbing"
+          className={`mb-1 flex items-center justify-between gap-2 px-1 font-mono text-[9px] uppercase tracking-[0.18em] text-cyan-100/75 ${interactive ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
           onPointerDown={handleDragStart}
           onPointerMove={handleDragMove}
           onPointerUp={handleDragEnd}
           onPointerCancel={handleDragEnd}
+          onLostPointerCapture={handleDragEnd}
           data-testid="minimap-drag-handle"
-          title="Drag to move minimap"
+          title={interactive ? "Drag to move minimap" : undefined}
         >
           <span className="flex min-w-0 items-center gap-1 truncate" style={{ color: map.currentBandAccent }}>
-            <Move className="h-3 w-3 shrink-0" aria-hidden="true" />
+            {interactive && <Move className="h-3 w-3 shrink-0" aria-hidden="true" />}
             <span className="truncate">{map.currentBandLabel}</span>
           </span>
           <span className="flex shrink-0 items-center gap-1 text-amber-200/80">
             {map.blocksWalked} blk
-            <button
+            {interactive && <button
               type="button"
               onPointerDown={stopInteraction}
               onClick={(event) => {
@@ -129,7 +141,7 @@ export function Minimap({
               data-testid="button-toggle-minimap-size"
             >
               {expanded ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
-            </button>
+            </button>}
           </span>
         </div>
         {expanded ? (

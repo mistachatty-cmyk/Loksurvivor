@@ -33,3 +33,29 @@ test('CellGrid.clear empties the grid and recycles buckets', () => {
   grid.forEachCell(() => { cells += 1; });
   assert.equal(cells, 1);
 });
+
+test('signed keys including the old empty sentinel survive growth and recycling', () => {
+  const grid = new CellGrid<number>(2);
+  const keys = [-1, 0, -4096, 4096, -2147483648, 2147483647];
+  for (const key of keys) grid.add(key, key);
+  grid.add(-1, 99);
+  assert.equal(grid.size, keys.length);
+  assert.deepEqual(grid.get(-1), [-1, 99]);
+  assert.deepEqual(keys.map((key) => grid.get(key)?.[0]), keys);
+  assert.deepEqual(keys.map((_, i) => grid.cellKeyAt(i)), keys);
+  grid.clear();
+  assert.equal(grid.get(-1), undefined);
+  grid.add(-1, 7);
+  assert.deepEqual(grid.get(-1), [7]);
+});
+
+test('invalid numeric keys cannot corrupt the grid or trap a probe', () => {
+  const grid = new CellGrid<number>(2);
+  for (const key of [NaN, Infinity, -Infinity, 0.5, 2147483648, -2147483649]) {
+    grid.add(key, 1);
+    assert.equal(grid.get(key), undefined);
+  }
+  assert.equal(grid.size, 0);
+  grid.add(0, 2);
+  assert.deepEqual(grid.get(0), [2]);
+});

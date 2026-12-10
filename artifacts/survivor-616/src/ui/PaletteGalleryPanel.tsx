@@ -9,8 +9,12 @@ import { CELEBRATIONS, getCelebrationStyle } from '@/game/data/celebrations';
 import { DROP_PACKS } from '@/game/data/dropPacks';
 import { LOK_SHOP_UNLOCKS } from '@/game/data/lokShopUnlocks';
 import { DropPackPreview } from './DropPackPreview';
-import { hasCatalogItem } from '@/game/data/devUnlockRegistry';
-import { THEMED_PALETTES } from '@/game/data/themedPalettes';
+import { effectiveCatalogIds, hasCatalogItem } from '@/game/data/devUnlockRegistry';
+import { REACTIVE_PALETTE_IDS, REACTIVE_LABELS, isReactivePalette } from '@/game/data/reactivePalettes';
+import { clarifySpritePalette } from '@/game/sprites/paletteValue';
+import { GALLERY_COMMISSION_IDS } from '@/game/data/galleryCommissions';
+import { useSavingPower } from '@/lib/powerSaver';
+import { THEMED_PALETTES, THEMED_PALETTES_BY_ID } from '@/game/data/themedPalettes';
 import { getCharacter } from '@/game/data/characters';
 import { blendSpritePalettes, getCharacterSkin } from '@/game/data/characterSkins';
 import { humanoidRig } from '@/game/sprites/rigs';
@@ -81,6 +85,7 @@ const EFFECT_PREVIEW_CLASSES = {
   static: 'palette-preview-static',
   bloom: 'palette-preview-bloom',
   constellation: 'palette-preview-constellation',
+  'dash-lattice': '', 'vital-thread': '', 'strike-foil': '',
 } satisfies Record<PaletteEffectKind, string>;
 
 const TIER_BADGE_CLASS = {
@@ -142,14 +147,25 @@ export function PaletteGalleryPanel({ onBack, onSignIn }: Props) {
   const [paletteFamily, setPaletteFamily] = useState('all');
   const [paletteVariant, setPaletteVariant] = useState('all');
   const [paletteTierFilter, setPaletteTierFilter] = useState('all');
+  const [paletteSearch, setPaletteSearch] = useState('');
+  const [paletteOwnedOnly, setPaletteOwnedOnly] = useState(false);
+  const [newCollection, setNewCollection] = useState(false);
+  const [reactiveCollection, setReactiveCollection] = useState(false);
+  const [reactionPreview, setReactionPreview] = useState(false);
+  const saving = useSavingPower();
+  const paletteOwnedIds = useMemo(() => new Set(effectiveCatalogIds(meta, 'palettes', meta.ownedPaletteIds)), [meta.devModeAllUnlocks, meta.activeSupporterTier, meta.ownedPaletteIds]);
+  const offeredPalettes = useMemo(() => THEMED_PALETTES.filter(p => !p.availability || paletteOwnedIds.has(p.id)), [paletteOwnedIds]);
   const filteredPalettes = useMemo(
-    () => THEMED_PALETTES.filter((palette) => (
-      (!palette.availability || hasCatalogItem(meta, 'palettes', palette.id, meta.ownedPaletteIds))
+    () => offeredPalettes.filter((palette) => (
+      (!newCollection || GALLERY_COMMISSION_IDS.has(palette.id))
+      && (!reactiveCollection || REACTIVE_PALETTE_IDS.has(palette.id))
       && (paletteFamily === 'all' || (paletteFamily === 'original' ? !palette.family : palette.family === paletteFamily))
       && (paletteVariant === 'all' || (palette.variant ?? 'base') === paletteVariant)
       && (paletteTierFilter === 'all' || (palette.tier ?? 'standard') === paletteTierFilter)
+      && (!paletteOwnedOnly || paletteOwnedIds.has(palette.id))
+      && (!paletteSearch.trim() || [palette.name, palette.description, palette.id, palette.effect?.label ?? '', palette.effect?.kind ?? ''].join(' ').toLowerCase().includes(paletteSearch.trim().toLowerCase()))
     )),
-    [paletteFamily, paletteVariant, paletteTierFilter, meta],
+    [offeredPalettes, paletteOwnedIds, newCollection, reactiveCollection, paletteFamily, paletteVariant, paletteTierFilter, paletteSearch, paletteOwnedOnly],
   );
   const [reactAnim, setReactAnim] = useState<AnimName>('idle');
   const [line, setLine] = useState(VENDOR_QUIPS[0]);
@@ -334,8 +350,10 @@ export function PaletteGalleryPanel({ onBack, onSignIn }: Props) {
     }
   };
 
-  const previewWorldPalette = previewPaletteId === 'default' ? undefined : THEMED_PALETTES.find((palette) => palette.id === previewPaletteId)?.palette;
-  const previewPaletteEffect = meta.paletteAnimationsEnabled ? THEMED_PALETTES.find((palette) => palette.id === previewPaletteId)?.effect?.kind : undefined;
+  const previewEntry = THEMED_PALETTES_BY_ID[previewPaletteId];
+  const previewWorldPalette = previewPaletteId === 'default' ? undefined : previewEntry?.palette;
+  useEffect(() => setReactionPreview(false), [previewPaletteId]);
+  const previewPaletteEffect = meta.paletteAnimationsEnabled && !saving ? previewEntry?.effect?.kind : undefined;
   // Memoized so RigPortrait's animation loop (keyed on palette identity)
   // doesn't restart on every unrelated re-render (a quip firing, a purchase
   // completing) -- only when the colors it actually resolves to change.
@@ -344,7 +362,7 @@ export function PaletteGalleryPanel({ onBack, onSignIn }: Props) {
     const personal = primeShowing ? getCharacterSkin(PRIME, skinId).palette : ARTISAN_VALOR_PALETTE;
     // A shop preview must visibly demonstrate the selected commission for
     // both Valor forms even if the player's in-run blending preference is off.
-    return previewWorldPalette ? blendSpritePalettes(personal, previewWorldPalette, 0.72) : personal;
+    return previewWorldPalette ? clarifySpritePalette(blendSpritePalettes(personal, previewWorldPalette, 0.72)) : personal;
   }, [primeShowing, skinId, previewWorldPalette]);
   const previewAura = RUN_AURAS.find((aura) => aura.id === previewAuraId)?.style ?? 'street-halo';
   const previewHat = getHatStyle(previewHatId);
@@ -357,11 +375,17 @@ export function PaletteGalleryPanel({ onBack, onSignIn }: Props) {
       <LokWalletStrip onSignIn={onSignIn} />
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         <aside className="flex shrink-0 flex-col items-center gap-3 border border-border bg-card px-6 py-5 lg:sticky lg:top-4 lg:w-72">
-          <div className={flickerActive ? 'palette-preview-flicker' : ''}>
-            <CosmeticPreview rig={vendorRig} palette={previewPalette} aura={previewAura} hat={previewHat} celebration={previewCelebration} celebrationKey={celebrationKey} anim={reactAnim} paletteEffect={previewPaletteEffect} />
+          <div className={flickerActive && !saving ? 'palette-preview-flicker' : ''}>
+            <CosmeticPreview rig={vendorRig} palette={previewPalette} aura={previewAura} hat={previewHat} celebration={previewCelebration} celebrationKey={celebrationKey} anim={reactAnim} paletteEffect={previewPaletteEffect} effectPalette={previewWorldPalette} effectIntensity={previewEntry?.effect?.intensity} reactionPreview={reactionPreview} />
           </div>
           <p className="text-sm font-black uppercase tracking-wide text-white">{vendorName}</p>
-          <p className="-mt-2 text-center font-mono text-[8px] uppercase tracking-widest text-primary">Tap any cosmetic card to preview it on {primeShowing ? 'Prime' : 'Valor'}</p>
+          <p role="status" className="text-center text-xs font-bold text-primary" data-testid="palette-preview-name">{category === 'palettes' && previewEntry ? previewEntry.name : null}</p>
+          {category === 'palettes' && isReactivePalette(previewEntry?.effect?.kind) ? <div className="w-full space-y-2 border border-primary/30 bg-black/20 p-2">
+            <p className="text-xs leading-relaxed text-muted-foreground">{REACTIVE_LABELS[previewEntry.effect.kind]}</p>
+            <button type="button" disabled={!previewPaletteEffect} aria-pressed={reactionPreview} data-pad-group="palette-preview" data-testid="button-preview-reaction" onClick={() => { setReactionPreview(value => !value); sfx.play('uiNav'); }} className="min-h-11 w-full border border-primary/50 px-2 text-xs font-bold uppercase text-primary disabled:opacity-40">{reactionPreview ? 'Show resting look' : previewEntry.effect.kind === 'vital-thread' ? 'Preview low health' : previewEntry.effect.kind === 'dash-lattice' ? 'Preview dodge' : 'Preview attack'}</button>
+          </div> : null}
+
+          <p className="-mt-2 text-center font-mono text-[8px] uppercase tracking-widest text-primary">Use Preview to see cosmetics on {primeShowing ? 'Prime' : 'Valor'}</p>
           <p className="min-h-[2.5rem] text-center text-xs italic leading-relaxed text-muted-foreground">&ldquo;{line}&rdquo;</p>
           <div className="w-full border border-primary/30 bg-primary/5 px-3 py-2 text-center">
             <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Wallet</p>
@@ -390,7 +414,24 @@ export function PaletteGalleryPanel({ onBack, onSignIn }: Props) {
               </p>
 
               {category === 'palettes' ? (
-                <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Filter themes" data-testid="palette-filters">
+                <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Filter themes" data-pad-group="palette-filters" data-testid="palette-filters">
+                  <button type="button" data-testid="button-palette-new-collection" aria-pressed={newCollection} onClick={() => {
+                    setNewCollection(value => !value); setReactiveCollection(false); setPaletteSearch(''); setPaletteOwnedOnly(false);
+                    setPaletteFamily('all'); setPaletteVariant('all'); setPaletteTierFilter('all'); setVisibleCount(8); sfx.play('uiNav');
+                  }} className={`flex min-h-12 w-full items-center justify-between gap-2 border px-3 text-left ${newCollection ? 'border-primary bg-primary/15 text-primary' : 'border-primary/40 bg-primary/5 text-white'}`}>
+                    <span><span className="block text-xs font-black uppercase tracking-wide">The pigment atelier</span><span className="block text-xs text-muted-foreground">20 new commissions</span></span>
+                    <span className="shrink-0 text-xs font-bold">{newCollection ? 'Show all' : 'Browse new'}</span>
+                  </button>
+                  <button type="button" data-testid="button-palette-reactive-collection" aria-pressed={reactiveCollection} onClick={() => {
+                    setReactiveCollection(value => !value); setNewCollection(false); setPaletteSearch(''); setPaletteOwnedOnly(false); setPaletteFamily('all'); setPaletteVariant('all'); setPaletteTierFilter('all'); setVisibleCount(8); sfx.play('uiNav');
+                  }} className={`flex min-h-12 w-full items-center justify-between gap-2 border px-3 text-left ${reactiveCollection ? 'border-primary bg-primary/15 text-primary' : 'border-primary/40 bg-primary/5 text-white'}`}>
+                    <span><span className="block text-xs font-black uppercase tracking-wide">Living Pigments</span><span className="block text-xs text-muted-foreground">9 reactive commissions</span></span>
+                    <span className="shrink-0 text-xs font-bold">{reactiveCollection ? 'Show all' : 'Browse reactive'}</span>
+                  </button>
+                  <div className="flex w-full flex-wrap items-center gap-2">
+                    <input type="search" value={paletteSearch} onChange={event => { setPaletteSearch(event.target.value); setVisibleCount(8); }} placeholder="Find a palette or effect" aria-label="Search palettes" className="min-h-11 min-w-0 flex-1 border border-border bg-background px-3 text-sm text-white placeholder:text-muted-foreground focus-visible:border-primary" data-testid="input-palette-search" />
+                    <button type="button" onClick={() => { setPaletteOwnedOnly(value => !value); setVisibleCount(8); }} aria-pressed={paletteOwnedOnly} className={`min-h-11 border px-3 font-mono text-[10px] font-bold uppercase ${paletteOwnedOnly ? 'border-primary bg-primary/15 text-primary' : 'border-border text-white/80'}`} data-testid="button-palette-owned">Owned</button>
+                  </div>
                   {([
                     ['Theme family', paletteFamily, setPaletteFamily, [['all', 'All families'], ['original', 'Original 616'], ['gr', 'Grand Rapids (616)'], ['mi', 'Michigan'], ['mw', 'Midwest'], ['us', 'Americana'], ['pool', 'Reserve pool']]],
                     ['Remix', paletteVariant, setPaletteVariant, [['all', 'All remixes'], ['base', 'Base'], ['midnight', 'Midnight'], ['retro16', 'Retro16']]],
@@ -401,19 +442,21 @@ export function PaletteGalleryPanel({ onBack, onSignIn }: Props) {
                       aria-label={label}
                       value={value}
                       onChange={(event) => { setValue(event.target.value); setVisibleCount(8); }}
-                      className="border border-border bg-background px-2 py-1.5 font-mono text-[9px] font-bold uppercase tracking-widest text-muted-foreground transition-colors hover:border-primary/60 hover:text-white focus-visible:border-primary focus-visible:outline-none"
+                      className="min-h-11 border border-border bg-background px-2 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground transition-colors hover:border-primary/60 hover:text-white focus-visible:border-primary focus-visible:outline-none"
                     >
                       {options.map(([optionValue, optionLabel]) => <option key={optionValue} value={optionValue}>{optionLabel}</option>)}
                     </select>
                   ))}
-                  <span className="font-mono text-[9px] uppercase tracking-widest text-muted-foreground" aria-live="polite">{filteredPalettes.length} of {THEMED_PALETTES.length}</span>
+                  <span className="font-mono text-[9px] uppercase tracking-widest text-muted-foreground" aria-live="polite">{filteredPalettes.length} of {offeredPalettes.length}</span>
+                  {(newCollection || reactiveCollection || paletteSearch || paletteOwnedOnly || paletteFamily !== 'all' || paletteVariant !== 'all' || paletteTierFilter !== 'all') && <button type="button" className="min-h-9 px-2 text-[10px] font-bold uppercase text-primary" onClick={() => { setNewCollection(false); setReactiveCollection(false); setPaletteSearch(''); setPaletteOwnedOnly(false); setPaletteFamily('all'); setPaletteVariant('all'); setPaletteTierFilter('all'); setVisibleCount(8); }} data-testid="button-palette-clear">Clear filters</button>}
                 </div>
               ) : null}
 
               {category === 'palettes' ? (
-                <div className="mt-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-3" data-testid="shop-palette-grid">
+                <div className="mt-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-3" data-pad-group="palette-results" data-testid="shop-palette-grid">
+                  {filteredPalettes.length === 0 && <p className="col-span-full border border-dashed border-border p-4 text-sm text-muted-foreground" role="status">No palettes match these filters. Clear filters to browse the full collection.</p>}
                   {filteredPalettes.slice(0, visibleCount).map((palette) => {
-                    const owned = hasCatalogItem(meta, 'palettes', palette.id, meta.ownedPaletteIds);
+                    const owned = paletteOwnedIds.has(palette.id);
                     const equipped = meta.activePaletteId === palette.id;
                     const lokPrice = lokPriceOf(palette);
                     const lokOnly = isLokOnly(palette);
@@ -429,14 +472,14 @@ export function PaletteGalleryPanel({ onBack, onSignIn }: Props) {
                           {palette.effect ? <span className="border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase tracking-widest text-primary">Animated · {palette.effect.label}</span> : null}
                         </div>
                         <div className="mt-2 flex gap-1" role="img" aria-label={`${palette.name} color preview`}>
-                          {[palette.palette.body, palette.palette.accent, palette.palette.accentBright, palette.palette.glow].map((color, colorIndex) => <span key={color} className={`h-5 flex-1 border border-white/10 ${palette.effect && meta.paletteAnimationsEnabled ? EFFECT_PREVIEW_CLASSES[palette.effect.kind] : ''}`} style={{ backgroundColor: color, animationDelay: `${colorIndex * 90}ms` }} />)}
+                          {[palette.palette.ink, palette.palette.bodyDark, palette.palette.body, palette.palette.accent, palette.palette.accentBright, palette.palette.glow].map((color, colorIndex) => <span key={colorIndex} className={`h-7 flex-1 border border-white/10 ${previewPaletteId === palette.id && palette.effect && meta.paletteAnimationsEnabled && !saving ? EFFECT_PREVIEW_CLASSES[palette.effect.kind] : ''}`} style={{ backgroundColor: color, animationDelay: `${colorIndex * 90}ms` }} />)}
                         </div>
                         <p className="mt-2 min-h-12 text-xs leading-relaxed text-muted-foreground">{palette.description}</p>
-                        <button type="button" onClick={() => setPreviewPaletteId(palette.id)} aria-pressed={previewPaletteId === palette.id} className={`mt-3 w-full border px-3 py-1.5 font-mono text-[8px] font-bold uppercase tracking-widest ${previewPaletteId === palette.id ? 'border-white/50 bg-white/10 text-white' : 'border-white/15 text-white/70 hover:border-white/40'}`} data-testid={`button-preview-palette-${palette.id}`}>{previewPaletteId === palette.id ? 'Previewing on Valor' : 'Preview on Valor'}</button>
+                        <button type="button" onClick={() => { setPreviewPaletteId(palette.id); sfx.play('uiNav'); }} aria-pressed={previewPaletteId === palette.id} className={`mt-3 min-h-11 w-full border px-2 py-1.5 font-mono text-[9px] font-bold uppercase tracking-widest ${previewPaletteId === palette.id ? 'border-white/50 bg-white/10 text-white' : 'border-white/15 text-white/70 hover:border-white/40'}`} data-testid={`button-preview-palette-${palette.id}`}>{previewPaletteId === palette.id ? 'Previewing on Valor' : 'Preview on Valor'}</button>
                         {owned ? (
-                          <button type="button" onClick={() => { equipPalette(palette.id); setPreviewPaletteId(palette.id); setNotice(`${palette.name} equipped.`); }} disabled={equipped} className={`mt-3 w-full border px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-widest transition-colors ${equipped ? 'cursor-default border-primary/40 text-primary/70' : 'border-primary text-primary hover:bg-primary hover:text-primary-foreground'}`} data-testid={`button-equip-palette-${palette.id}`}>{equipped ? 'Equipped' : 'Equip'}</button>
+                          <button type="button" onClick={() => { equipPalette(palette.id); setPreviewPaletteId(palette.id); setNotice(`${palette.name} equipped.`); }} disabled={equipped} className={`mt-3 min-h-11 w-full border px-2 py-2 font-mono text-[10px] font-bold uppercase tracking-widest transition-colors ${equipped ? 'cursor-default border-primary/40 text-primary/70' : 'border-primary text-primary hover:bg-primary hover:text-primary-foreground'}`} data-testid={`button-equip-palette-${palette.id}`}>{equipped ? 'Equipped' : 'Equip'}</button>
                         ) : (
-                          <button type="button" onClick={() => handleBuyPalette(palette.id)} disabled={lokOnly ? signedIn && !affordable : !affordable} className={`mt-3 flex w-full items-center justify-center gap-2 border px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-widest transition-colors ${affordable || (lokOnly && !signedIn) ? 'border-primary text-primary hover:bg-primary hover:text-primary-foreground' : 'cursor-not-allowed border-border text-muted-foreground/50'}`} data-testid={`button-buy-palette-${palette.id}`}>
+                          <button type="button" onClick={() => handleBuyPalette(palette.id)} disabled={lokOnly ? signedIn && !affordable : !affordable} className={`mt-3 flex min-h-11 w-full items-center justify-center gap-2 border px-2 py-2 font-mono text-[10px] font-bold uppercase tracking-widest transition-colors ${affordable || (lokOnly && !signedIn) ? 'border-primary text-primary hover:bg-primary hover:text-primary-foreground' : 'cursor-not-allowed border-border text-muted-foreground/50'}`} data-testid={`button-buy-palette-${palette.id}`}>
                             {!affordable ? <Lock className="h-3 w-3" /> : null}
                             {lokOnly
                               ? !signedIn ? `${lokPrice} LokTokens · sign in` : affordable ? `Buy · ${lokPrice} LokTokens` : `Need ${lokPrice} LokTokens`
@@ -465,9 +508,9 @@ export function PaletteGalleryPanel({ onBack, onSignIn }: Props) {
                         <p className="mt-2 min-h-12 text-xs leading-relaxed text-muted-foreground">{aura.description}</p>
                         <button type="button" onClick={() => setPreviewAuraId(aura.id)} className="mt-3 w-full border border-white/20 px-3 py-1.5 font-mono text-[8px] uppercase tracking-widest text-white/80">Preview on Valor</button>
                         {owned ? (
-                          <button type="button" onClick={() => { equipRunAura(aura.id); setPreviewAuraId(aura.id); setNotice(`${aura.name} equipped for your next run.`); }} disabled={equipped} className={`mt-3 w-full border px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-widest transition-colors ${equipped ? 'cursor-default border-primary/40 text-primary/70' : 'border-primary text-primary hover:bg-primary hover:text-primary-foreground'}`} data-testid={`button-equip-aura-${aura.id}`}>{equipped ? 'Equipped' : 'Equip'}</button>
+                          <button type="button" onClick={() => { equipRunAura(aura.id); setPreviewAuraId(aura.id); setNotice(`${aura.name} equipped for your next run.`); }} disabled={equipped} className={`mt-3 min-h-11 w-full border px-2 py-2 font-mono text-[10px] font-bold uppercase tracking-widest transition-colors ${equipped ? 'cursor-default border-primary/40 text-primary/70' : 'border-primary text-primary hover:bg-primary hover:text-primary-foreground'}`} data-testid={`button-equip-aura-${aura.id}`}>{equipped ? 'Equipped' : 'Equip'}</button>
                         ) : (
-                          <button type="button" onClick={() => handleBuyAura(aura.id)} disabled={!affordable} className={`mt-3 flex w-full items-center justify-center gap-2 border px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-widest transition-colors ${affordable ? 'border-primary text-primary hover:bg-primary hover:text-primary-foreground' : 'cursor-not-allowed border-border text-muted-foreground/50'}`} data-testid={`button-buy-aura-${aura.id}`}>
+                          <button type="button" onClick={() => handleBuyAura(aura.id)} disabled={!affordable} className={`mt-3 flex min-h-11 w-full items-center justify-center gap-2 border px-2 py-2 font-mono text-[10px] font-bold uppercase tracking-widest transition-colors ${affordable ? 'border-primary text-primary hover:bg-primary hover:text-primary-foreground' : 'cursor-not-allowed border-border text-muted-foreground/50'}`} data-testid={`button-buy-aura-${aura.id}`}>
                             {!affordable ? <Lock className="h-3 w-3" /> : null}{affordable ? `Buy · ${aura.cost} token${aura.cost === 1 ? '' : 's'}` : `Need ${aura.cost} tokens`}
                           </button>
                         )}
@@ -492,9 +535,9 @@ export function PaletteGalleryPanel({ onBack, onSignIn }: Props) {
                         <div className="mt-3"><DropPackPreview style={pack.style} label={`${pack.name} sample drops`} /></div>
                         <p className="mt-2 min-h-12 text-xs leading-relaxed text-muted-foreground">{pack.description}</p>
                         {owned ? (
-                          <button type="button" onClick={() => { equipDropPack(pack.id); setNotice(`${pack.name} equipped for your next run.`); }} disabled={equipped} className={`mt-3 w-full border px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-widest transition-colors ${equipped ? 'cursor-default border-primary/40 text-primary/70' : 'border-primary text-primary hover:bg-primary hover:text-primary-foreground'}`} data-testid={`button-equip-drop-pack-${pack.id}`}>{equipped ? 'Equipped' : 'Equip'}</button>
+                          <button type="button" onClick={() => { equipDropPack(pack.id); setNotice(`${pack.name} equipped for your next run.`); }} disabled={equipped} className={`mt-3 min-h-11 w-full border px-2 py-2 font-mono text-[10px] font-bold uppercase tracking-widest transition-colors ${equipped ? 'cursor-default border-primary/40 text-primary/70' : 'border-primary text-primary hover:bg-primary hover:text-primary-foreground'}`} data-testid={`button-equip-drop-pack-${pack.id}`}>{equipped ? 'Equipped' : 'Equip'}</button>
                         ) : (
-                          <button type="button" onClick={() => handleBuyDropPack(pack.id)} disabled={signedIn && !affordable} className={`mt-3 flex w-full items-center justify-center gap-2 border px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-widest transition-colors ${affordable || !signedIn ? 'border-primary text-primary hover:bg-primary hover:text-primary-foreground' : 'cursor-not-allowed border-border text-muted-foreground/50'}`} data-testid={`button-buy-drop-pack-${pack.id}`}>
+                          <button type="button" onClick={() => handleBuyDropPack(pack.id)} disabled={signedIn && !affordable} className={`mt-3 flex min-h-11 w-full items-center justify-center gap-2 border px-2 py-2 font-mono text-[10px] font-bold uppercase tracking-widest transition-colors ${affordable || !signedIn ? 'border-primary text-primary hover:bg-primary hover:text-primary-foreground' : 'cursor-not-allowed border-border text-muted-foreground/50'}`} data-testid={`button-buy-drop-pack-${pack.id}`}>
                             {signedIn && !affordable ? <Lock className="h-3 w-3" /> : null}
                             {!signedIn ? `${price} LokTokens · sign in` : affordable ? `Buy · ${price} LokTokens` : `Need ${price} LokTokens`}
                           </button>
@@ -520,7 +563,7 @@ export function PaletteGalleryPanel({ onBack, onSignIn }: Props) {
                         {owned ? (
                           <div className="mt-3 w-full border border-primary/40 px-3 py-2 text-center font-mono text-[10px] font-bold uppercase tracking-widest text-primary/70" data-testid={`status-lok-shop-unlock-${unlock.id}`}>Unlocked</div>
                         ) : (
-                          <button type="button" onClick={() => handleBuyUnlock(unlock.id)} disabled={signedIn && !affordable} className={`mt-3 flex w-full items-center justify-center gap-2 border px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-widest transition-colors ${affordable || !signedIn ? 'border-primary text-primary hover:bg-primary hover:text-primary-foreground' : 'cursor-not-allowed border-border text-muted-foreground/50'}`} data-testid={`button-buy-lok-shop-unlock-${unlock.id}`}>
+                          <button type="button" onClick={() => handleBuyUnlock(unlock.id)} disabled={signedIn && !affordable} className={`mt-3 flex min-h-11 w-full items-center justify-center gap-2 border px-2 py-2 font-mono text-[10px] font-bold uppercase tracking-widest transition-colors ${affordable || !signedIn ? 'border-primary text-primary hover:bg-primary hover:text-primary-foreground' : 'cursor-not-allowed border-border text-muted-foreground/50'}`} data-testid={`button-buy-lok-shop-unlock-${unlock.id}`}>
                             {signedIn && !affordable ? <Lock className="h-3 w-3" /> : null}
                             {!signedIn ? `${price} LokTokens · sign in` : affordable ? `Unlock · ${price} LokTokens` : `Need ${price} LokTokens`}
                           </button>
@@ -558,7 +601,7 @@ export function PaletteGalleryPanel({ onBack, onSignIn }: Props) {
                   })}
                 </div>
               )}
-              {category !== 'drops' && visibleCount < categoryLength ? <button type="button" onClick={() => setVisibleCount((count) => Math.min(categoryLength, count + (category === 'palettes' ? 24 : 8)))} className="mt-4 w-full border border-primary/40 bg-primary/5 px-4 py-3 font-mono text-[10px] font-bold uppercase tracking-widest text-primary">Show 8 more · {categoryLength - visibleCount} remaining</button> : null}
+              {category !== 'drops' && visibleCount < categoryLength ? <button type="button" onClick={() => setVisibleCount((count) => Math.min(categoryLength, count + (category === 'palettes' ? 24 : 8)))} className="mt-4 w-full border border-primary/40 bg-primary/5 px-4 py-3 font-mono text-[10px] font-bold uppercase tracking-widest text-primary">Show {Math.min(categoryLength - visibleCount, category === 'palettes' ? 24 : 8)} more · {categoryLength - visibleCount} remaining</button> : null}
             </div>
           </div>
         </section>

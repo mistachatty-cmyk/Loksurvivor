@@ -40,14 +40,14 @@ export interface StatusInfo {
 
 export const STATUS_INFO: Record<BattleStatusEffectType, StatusInfo> = {
   burn: { code: 'BRN', label: 'Burn', tone: 'bad', hint: 'Loses a little HP every round.' },
-  freeze: { code: 'FRZ', label: 'Freeze', tone: 'bad', hint: 'Chilled and sluggish.' },
-  slow: { code: 'SLO', label: 'Slow', tone: 'bad', hint: 'Lagging behind.' },
-  stun: { code: 'STN', label: 'Stun', tone: 'bad', hint: 'Rattled.' },
+  freeze: { code: 'FRZ', label: 'Freeze', tone: 'bad', hint: 'Loses speed while chilled.' },
+  slow: { code: 'SLO', label: 'Slow', tone: 'bad', hint: 'Loses speed.' },
+  stun: { code: 'STN', label: 'Stun', tone: 'bad', hint: 'Skips its next attack.' },
   shock: { code: 'SHK', label: 'Shock', tone: 'bad', hint: 'Loses HP and 10 SP every round.' },
   corrupt: { code: 'GLT', label: 'Glitch', tone: 'bad', hint: 'Loses HP to corrupted data every round.' },
-  empower: { code: 'PWR', label: 'Empower', tone: 'good', hint: 'Hits 30% harder.' },
+  empower: { code: 'PWR', label: 'Empower', tone: 'good', hint: 'Hits harder.' },
   shield: { code: 'SHD', label: 'Shield', tone: 'good', hint: 'Takes half damage.' },
-  leech: { code: 'LCH', label: 'Leech', tone: 'good', hint: 'Drains HP from the target.' },
+  leech: { code: 'LCH', label: 'Leech', tone: 'bad', hint: 'Loses HP to the pet that applied leech.' },
 };
 
 export interface StatusChip extends StatusInfo {
@@ -62,8 +62,15 @@ export function statusChips(pet: Pick<BattlePet, 'statusEffects'>): StatusChip[]
     const info = STATUS_INFO[effect.type];
     if (!info) continue;
     const existing = byType.get(effect.type);
-    if (!existing || effect.duration > existing.turns) {
-      byType.set(effect.type, { ...info, type: effect.type, turns: effect.duration });
+    if (existing) {
+      // The engine uses the first active boost/debuff; keep its current
+      // magnitude rather than showing a later stacked effect prematurely.
+      existing.turns = Math.max(existing.turns, effect.duration);
+    } else {
+      const hint = effect.type === 'empower' ? `Hits ${effect.value}% harder while this boost is active.`
+        : effect.type === 'freeze' || effect.type === 'slow' ? `Loses ${effect.value} speed while this effect is active.`
+        : info.hint;
+      byType.set(effect.type, { ...info, hint, type: effect.type, turns: effect.duration });
     }
   }
   return [...byType.values()];

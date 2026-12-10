@@ -1,0 +1,9 @@
+# Lok Chat — 0.58.0 Creator Mail
+Daily encouragement rotates 30 authored messages by local calendar day, independent of visits. No streak, push messages, or 365 images required. The notes are readable in Gallery and via /encouragement. A new note is selected on opening the gallery or using the command; no background scheduler. The permanent postcard route is separate. Four illustrated encouragement editions use existing scene art and arrive one at a time on Sundays. Three fictional misdelivered letters become available one at a time on Saturdays. Missing a week never loses a collectible. No real email is sent.
+
+Gallery scrolls to the latest newly discovered card with a brief scale/brightness reveal, with a reduced-motion fallback. The question-mark placeholders remain until discovery. Creator note panels appear only for collected cards.
+
+## Sketch workflow
+Twenty empty intake slots are in docs/chat-archive/sketch-intake-20.json. These are not collectibles and no fake sketch artwork was invented. Keep unpublished sketches outside public/ and the runtime catalog. When Eric approves a sketch and its public context, export a clean WebP/PNG/JPEG to public/art/chat-archive/<game>/<slug>.<ext>, add a stable namespaced ID (<game>:sketch-<slug>) and complete caption, game, title, attribution and creator note to publishedChatSketches.ts. Published entries join the daily postcard route and appear in the Sketches filter. The catalog test checks the asset exists and has a permitted path. No private working files, access tokens, hidden internal information or personal data. Client-side mystery cards are cosmetic, not confidentiality controls; published assets can be inspected before in-game discovery.
+
+Later: expand approved art-backed periodic encouragement editions; make polls an opt-in feedback feature (not implemented); expand the public archive in batches. Forgotten Door remains unchanged.

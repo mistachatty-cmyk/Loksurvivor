@@ -42,6 +42,10 @@ export type PartKey =
   | 'armR'
   | 'head'
   | 'face'
+  | 'eyes'
+  | 'gripL'
+  | 'gripR'
+  | 'cloth'
   | 'crest'
   | 'aura';
 
@@ -61,6 +65,10 @@ export interface SpritePart {
   color: keyof SpritePalette;
   /** Draw order; higher renders later. */
   z?: number;
+  /** Attached gear translates with the anchor but does not stretch with a limb. */
+  lockSize?: boolean;
+  /** Optional Forge stack index, used only when preparing editable Studio layers. */
+  assetLayer?: number;
 }
 
 /** Per-frame deltas applied to the base rig, keyed by part. */
@@ -69,6 +77,9 @@ export type FrameDelta = Partial<
 >;
 
 export type AnimName = 'idle' | 'walk' | 'attack' | 'hurt' | 'death';
+/** Runtime / workshop-only poses; the five Studio clips remain unchanged. */
+export type MovementAnim = 'dash' | 'crouch';
+export type RenderAnimName = AnimName | MovementAnim;
 
 export interface AnimClip {
   /** Milliseconds each frame is held. */
@@ -83,6 +94,7 @@ export interface SpriteRig {
   pixelHeight: number;
   parts: SpritePart[];
   anims: Record<AnimName, AnimClip>;
+  movement?: Record<MovementAnim, AnimClip>;
   /** Optional approved Character Studio v3 appearance; gameplay stays on this base rig. */
   studioV3?: import('./studio/v3Project').StudioProject;
 }
@@ -2264,7 +2276,7 @@ export interface UIThemeDef {
 }
 
 export type CosmeticTier = 'standard' | 'uncommon' | 'rare' | 'legendary';
-export type PaletteEffectKind = 'glow' | 'pulse' | 'prism' | 'flicker' | 'wave' | 'ember' | 'orbit' | 'echo' | 'cycle' | 'rain' | 'static' | 'bloom' | 'constellation';
+export type PaletteEffectKind = 'glow' | 'pulse' | 'prism' | 'flicker' | 'wave' | 'ember' | 'orbit' | 'echo' | 'cycle' | 'rain' | 'static' | 'bloom' | 'constellation' | 'dash-lattice' | 'vital-thread' | 'strike-foil';
 
 export interface PaletteEffectDef {
   kind: PaletteEffectKind;
@@ -3139,7 +3151,10 @@ export interface HudSnapshot {
     range: number;
     ghost: boolean;
     ghostPct: number;
-    expiresInSec: number;
+    /** Null is a permanent starter companion, not an infinite countdown. */
+    expiresInSec: number | null;
+    /** Actual remaining cooldown, including card haste and rider perks. */
+    attackReadyInMs: number;
     color: string;
   }>;
   /** Effects currently active on the player's enemies, grouped for HUD display. */

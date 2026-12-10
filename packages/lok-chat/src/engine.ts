@@ -321,7 +321,7 @@ export function createChatEngine(cast: ChatCast, options: { features?: () => Fea
   interface KnowledgeHit { cards: KnowledgeCard[]; qtype: QuestionType }
 
   const PREFERRED_KIND: Record<QuestionType, readonly string[]> = {
-    compare: ['weapon', 'enemy'], how_beat: ['enemy', 'faction', 'area'], how_use: ['weapon', 'passive', 'mechanic'],
+    compare: ['weapon', 'enemy'], stats: ['ecosystem', 'weapon', 'enemy'], how_beat: ['enemy', 'faction', 'area'], how_use: ['weapon', 'passive', 'mechanic'],
     where: ['area', 'enemy', 'weapon'], why: ['lore', 'faction', 'enemy'], who: ['crew', 'faction', 'enemy'], what: ['enemy', 'weapon', 'area', 'faction'],
   };
   const rank = (kinds: readonly string[], kind: string): number => { const i = kinds.indexOf(kind); return i < 0 ? 99 : i; };
@@ -609,7 +609,8 @@ export function createChatEngine(cast: ChatCast, options: { features?: () => Fea
     /* Knowledge: if the message names a thing in the world (or is a clear question about one), answer that. */
     const an = detectedIn.analysis;
     const skipForCrew = detectedIn.intent === 'crew' && !!detectedIn.subject;
-    const hit = an && on('knowledge') && options.knowledge && detectedIn.intent !== 'bye' && detectedIn.intent !== 'thanks' ? findKnowledge(an) : null;
+    const personalPreference = !!an && /^(?:do you like|what(?: is|s) your favou?rite)\b/.test(an.flat);
+    const hit = an && !personalPreference && on('knowledge') && options.knowledge && detectedIn.intent !== 'bye' && detectedIn.intent !== 'thanks' ? findKnowledge(an) : null;
     const hitIsCrewOpinion = !!hit && skipForCrew && (hit.qtype === 'what' || hit.qtype === 'who') && hit.cards[0]?.kind === 'crew';
 
     const toldAspects = (card: KnowledgeCard, told: readonly string[]): KnowledgeAspect[] => ASPECT_ORDER.filter((x) => card.facts[x] && !told.includes(x));

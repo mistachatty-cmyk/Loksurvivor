@@ -83,9 +83,12 @@ test.describe('interactive run controls', () => {
     expect(before).not.toBeNull();
     expect(handleBox).not.toBeNull();
     await page.mouse.move(handleBox!.x + 20, handleBox!.y + 10);
+    const storedBefore = await page.evaluate(() => JSON.parse(localStorage.getItem('survivor616.meta.v1')!).minimapPosition);
     await page.mouse.down();
-    await page.mouse.move(90, 300);
+    await page.mouse.move(90, 300, { steps: 5 });
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('survivor616.meta.v1')!).minimapPosition)).toEqual(storedBefore);
     await page.mouse.up();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('survivor616.meta.v1')!).minimapPosition)).not.toEqual(storedBefore);
     const after = await minimap.boundingBox();
     expect(after).not.toBeNull();
     expect(after!.x).toBeLessThan(before!.x);

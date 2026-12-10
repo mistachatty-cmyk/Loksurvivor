@@ -45,6 +45,7 @@ export interface RunGameBarProps {
   preview: readonly UpgradeDef[];
   /** The run is paused on the level-up (the player chose pausing level-ups). */
   paused: boolean;
+  padMenu?: boolean;
   rerollsLeft: number;
   onPick: (upgrade: UpgradeDef) => void;
   onReroll: () => void;
@@ -84,7 +85,7 @@ function SkillCard({ upgrade, ready, icon, onPick }: { upgrade: UpgradeDef; read
           : 'cursor-default border-white/15 bg-white/[0.04] opacity-50'
       }`}
       aria-label={`${upgrade.name}. ${upgrade.description}`}
-      data-testid={`button-upgrade-${upgrade.id}`}
+      data-pad-primary={ready ? true : undefined} data-testid={`button-upgrade-${upgrade.id}`}
       data-ready={ready ? 'true' : 'false'}
     >
       <span className="flex w-full items-center gap-1 [@media(max-height:430px)]:w-auto">
@@ -140,7 +141,7 @@ export function RunGameBar(props: RunGameBarProps) {
     <div
       className="pointer-events-none absolute inset-x-0 bottom-0 z-40"
       style={{ paddingBottom: 'max(0.3rem, env(safe-area-inset-bottom))', paddingLeft: 'max(0.3rem, env(safe-area-inset-left))', paddingRight: 'max(0.3rem, env(safe-area-inset-right))' }}
-      data-testid="run-game-bar"
+      data-pad-scope={props.padMenu ? true : undefined} data-testid="run-game-bar"
       data-ready={ready ? 'true' : 'false'}
     >
       {chips.length > 0 ? (
@@ -175,10 +176,10 @@ export function RunGameBar(props: RunGameBarProps) {
           </span>
           {ready ? (
             <>
-              <button type="button" onClick={onReroll} disabled={rerollsLeft <= 0} aria-label={t('run.bar.reroll')} className="flex h-4 shrink-0 items-center gap-0.5 border border-white/20 px-1 font-mono text-[8px] text-white/70 disabled:opacity-35" data-testid="button-upgrade-reroll">
+              <button type="button" onClick={onReroll} disabled={rerollsLeft <= 0} aria-label={t('run.bar.reroll')} className="flex min-h-6 shrink-0 items-center gap-0.5 border border-white/20 px-1 font-mono text-[8px] text-white/70 disabled:opacity-35" data-testid="button-upgrade-reroll">
                 <RefreshCw size={9} aria-hidden="true" />{rerollsLeft}
               </button>
-              <button type="button" onClick={onSkip} aria-label={t('run.bar.skip')} className="flex h-4 shrink-0 items-center border border-white/20 px-1 text-white/70" data-testid="button-upgrade-skip">
+              <button type="button" onClick={onSkip} aria-label={t('run.bar.skip')} className="flex min-h-6 shrink-0 items-center border border-white/20 px-1 text-white/70" data-testid="button-upgrade-skip">
                 <SkipForward size={9} aria-hidden="true" />
               </button>
             </>

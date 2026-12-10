@@ -1,3 +1,4 @@
+import { sceneGamepad } from '@/lib/sceneGamepad';
 /**
  * A walkable room: your selected character walks around a `RoomLayout`, and every object in it does one thing
  * (opens a panel, leads through a door, pulls the hall lever, shows a note). Used for the 616 bedroom and the
@@ -74,14 +75,17 @@ export function RoomScreen({ layout, skin, character, labelFor, onUse, onBack, t
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
+      if (k === 'escape' && !e.defaultPrevented && !document.querySelector('[aria-modal="true"]')) { onBack(); return; }
+      if (e.target instanceof HTMLElement && e.target.closest("button,input,textarea,select,a")) return;
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { keysRef.current.add(k); targetRef.current = null; e.preventDefault(); }
       if (k === 'e' || k === 'enter' || k === ' ') { const a = nearestAnchor(layout, posRef.current); if (a) { e.preventDefault(); use(a); } }
-      if (k === 'escape') onBack();
     };
     const up = (e: KeyboardEvent) => keysRef.current.delete(e.key.toLowerCase());
+    const clear = () => keysRef.current.clear();
+    window.addEventListener('blur', clear);
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
-    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
+    return () => { window.removeEventListener('blur', clear); window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
   }, [layout, onBack, use]);
 
   useEffect(() => {
@@ -92,6 +96,7 @@ export function RoomScreen({ layout, skin, character, labelFor, onUse, onBack, t
     let raf = 0;
     let last = performance.now();
     const start = last;
+    let actionHeld = true;
     const frame = (nowMs: number) => {
       const dt = Math.min(0.05, (nowMs - last) / 1000);
       last = nowMs;
@@ -109,6 +114,12 @@ export function RoomScreen({ layout, skin, character, labelFor, onUse, onBack, t
       if (keys.has('arrowright') || keys.has('d')) dx += 1;
       if (keys.has('arrowup') || keys.has('w')) dy -= 1;
       if (keys.has('arrowdown') || keys.has('s')) dy += 1;
+      const pad = sceneGamepad(canvas);
+      if (pad) {
+        if (pad.x !== 0 || pad.y !== 0) { dx = pad.x; dy = pad.y; targetRef.current = null; }
+        if (pad.action && !actionHeld) use(nearestAnchor(layout, posRef.current));
+      }
+      actionHeld = pad?.action ?? true;
       const tgt = targetRef.current;
       if (dx === 0 && dy === 0 && tgt) {
         const vx = tgt.pos.x - posRef.current.x, vy = tgt.pos.y - posRef.current.y;
@@ -123,7 +134,8 @@ export function RoomScreen({ layout, skin, character, labelFor, onUse, onBack, t
       movingRef.current = len > 0;
       if (len > 0) {
         const before = posRef.current;
-        posRef.current = stepAvatar(layout, before, (dx / len) * SPEED * dt, (dy / len) * SPEED * dt);
+        const divisor = Math.max(1, len);
+        posRef.current = stepAvatar(layout, before, (dx / divisor) * SPEED * dt, (dy / divisor) * SPEED * dt);
         if (dx !== 0) facingRef.current = dx > 0 ? 1 : -1;
         if (targetRef.current && posRef.current.x === before.x && posRef.current.y === before.y) targetRef.current = null;   // stuck: give up
       }
@@ -190,19 +202,19 @@ export function RoomScreen({ layout, skin, character, labelFor, onUse, onBack, t
 
   return (
     <div className="relative flex min-h-dvh flex-col bg-black text-white" data-testid={testId}>
-      <header className="flex items-center justify-between gap-3 px-4 py-3">
-        <button type="button" onClick={onBack} className="border border-white/25 px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest hover:border-white/70" data-testid={`${testId}-back`}>{t('room.back')}</button>
+      <header className="flex items-center justify-between gap-3 px-4 py-3 sm:pl-24">
+        <button type="button" onClick={onBack} className="border border-white/25 px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest hover:border-white/70" data-pad-back data-testid={`${testId}-back`}>{t('room.back')}</button>
         <h1 className="font-mono text-xs font-bold uppercase tracking-[.25em] text-white/80">{title}</h1>
         <span className="w-16" aria-hidden />
       </header>
-      <canvas ref={canvasRef} onPointerDown={onPointerDown} className="min-h-0 w-full flex-1 touch-none" style={{ imageRendering: 'pixelated' }} aria-label={title} data-testid={`${testId}-canvas`} />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <canvas ref={canvasRef} onPointerDown={onPointerDown} className="min-h-0 w-full flex-1 touch-none" style={{ imageRendering: 'pixelated' }} tabIndex={0} data-pad-world data-pad-primary aria-label={t('journey.room.canvas', { room: title })} data-testid={`${testId}-canvas`} />
+      <div className="pointer-events-none absolute inset-x-0 bottom-16 flex flex-col items-center gap-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-0">
         {notice ? <p className="pointer-events-auto max-w-md border border-white/25 bg-black/80 px-3 py-2 text-center font-mono text-[11px] uppercase tracking-widest text-amber-100" role="status" data-testid={`${testId}-notice`}>{notice}</p> : null}
         {focus ? (
           <button type="button" onClick={() => use(focus)} className="pointer-events-auto min-h-11 min-w-48 border border-cyan-200/70 bg-black/85 px-5 py-2 font-mono text-xs font-bold uppercase tracking-widest text-cyan-100 transition active:scale-95 hover:bg-cyan-950" data-testid={`${testId}-use`}>
             {labelFor(focus)}
           </button>
-        ) : <p className="font-mono text-[10px] uppercase tracking-widest text-white/45">{t('room.hint')}</p>}
+        ) : <p className="font-mono text-[10px] uppercase tracking-widest text-white/45">{t('room.hint')} {t('journey.room.padHint')}</p>}
       </div>
     </div>
   );

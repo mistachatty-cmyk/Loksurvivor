@@ -81,3 +81,18 @@ test('every message key the commands can return exists in en.json', () => {
   for (const key of commandMessageKeys()) assert.ok(typeof en[key] === 'string', `missing ${key}`);
   assert.ok(!JSON.stringify(Object.entries(en).filter(([key]) => key.startsWith('lokChat.cmd'))).toLowerCase().includes('signal'));
 });
+
+test('passage surprises are authored and harmless', () => {
+  for (let i = 0; i < 4; i++) {
+    assert.equal(say('/passage private token', i / 4).key, 'lokChat.cmd.passage.' + i);
+    assert.equal(say('/knock', i / 4).key, 'lokChat.cmd.passage.' + i);
+  }
+  assert.equal(say('/postcard', 0).key, 'lokChat.cmd.postcard.0');
+  assert.equal(say('/echo616').key, 'lokChat.cmd.echo616');
+  assert.equal(say('/rps constructor').key, 'lokChat.cmd.rps.usage');
+});
+
+test('gallery commands only open the local cosmetic gallery', () => {
+  assert.deepEqual(runChatCommand('/gallery', env()), { kind: 'open', view: 'gallery' });
+  assert.deepEqual(runChatCommand('/collection', env()), { kind: 'open', view: 'gallery' });
+});

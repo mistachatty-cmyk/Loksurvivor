@@ -31,6 +31,7 @@ describe('finding what was asked about', () => {
     assert.equal(detectQuestionType('how do i fix the salt rot', 1), 'how_use');
     assert.equal(detectQuestionType('how do i beat the salt rot', 1), 'how_beat');
     assert.equal(detectQuestionType('where is the fog horn', 1), 'where');
+    assert.equal(detectQuestionType('how many players can join the party', 1), 'stats');
     assert.equal(detectQuestionType('why was the lamp lit', 1), 'why');
     assert.equal(detectQuestionType('who is mara', 1), 'who');
     assert.equal(detectQuestionType('tell me about the stairs', 1), 'what');

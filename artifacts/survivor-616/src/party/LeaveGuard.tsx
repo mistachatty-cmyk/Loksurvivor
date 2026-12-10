@@ -3,7 +3,7 @@
  * Rush). Tap Leave (or Escape, or Start on a controller) and a small card asks once; B or Escape keeps playing,
  * Start again leaves. The match keeps running behind the card, which is fine for solo practice and the Lok Drop.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useT } from '@/lib/i18n';
 import { lokPad } from '../../../../lib/lok-universe/src/gamepad';
@@ -13,17 +13,24 @@ import { PartyButton } from './boardUi';
 export function LeaveGuard({ onLeave }: { onLeave: () => void }) {
   const t = useT();
   const [asking, setAsking] = useState(false);
+  const askingRef = useRef(asking);
+  askingRef.current = asking;
+  const leaveRef = useRef(onLeave);
+  leaveRef.current = onLeave;
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setAsking((v) => !v);
+      if (e.key === 'Escape' && !e.repeat) setAsking((v) => !v);
     };
     window.addEventListener('keydown', key);
     const off = lokPad.subscribe((f) => {
-      if (f.pressed.has('menu')) setAsking((v) => { if (v) onLeave(); return !v; });
+      if (f.pressed.has('menu')) {
+        if (askingRef.current) leaveRef.current();
+        else setAsking(true);
+      }
       else if (f.pressed.has('b')) setAsking(false);
     });
     return () => { window.removeEventListener('keydown', key); off(); };
-  }, [onLeave]);
+  }, []);
   return (
     <>
       {!asking ? (

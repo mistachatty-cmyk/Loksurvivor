@@ -47,8 +47,8 @@ export function findEntities(index: EntityIndex, flat: string): EntityMatch[] {
     for (let n = Math.min(index.maxWords, words.length - i); n >= 1; n -= 1) {
       const phrase = words.slice(i, i + n).join(' ');
       const cards = index.phrases.get(phrase);
-      // A lone short or very common word is not a name unless it is a whole card name.
-      if (cards && (n > 1 || phrase.length >= 4)) { hit = { phrase, cards }; i += n; break; }
+      // Explicit, unambiguous three-letter aliases (e.g. an app acronym) are valid; shorter words are never indexed.
+      if (cards && (n > 1 || phrase.length >= 4 || (phrase.length === 3 && cards.length === 1))) { hit = { phrase, cards }; i += n; break; }
     }
     if (hit) found.push(hit); else i += 1;
   }

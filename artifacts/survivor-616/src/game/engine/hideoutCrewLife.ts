@@ -171,9 +171,10 @@ export function syncCrew(
   rng: () => number,
   previousRange: { min: number; max: number } | null,
 ): void {
+  const added = new Set<string>();
   for (const w of wanted) {
     const existing = actors.get(w.id);
-    if (!existing) actors.set(w.id, createCrewActor(w.id, w.t, w.homeFrac, range, now, rng));
+    if (!existing) { actors.set(w.id, createCrewActor(w.id, w.t, w.homeFrac, range, now, rng)); added.add(w.id); }
     else {
       existing.homeFrac = w.homeFrac;
       existing.t = w.t ?? existing.t;
@@ -184,7 +185,7 @@ export function syncCrew(
   const rescale = previousRange !== null && widthBefore > 0 && (previousRange.min !== range.min || previousRange.max !== range.max);
   for (const a of actors.values()) {
     a.homeX = range.min + a.homeFrac * (range.max - range.min);
-    if (rescale) {
+    if (rescale && !added.has(a.id)) {
       const k = (range.max - range.min) / widthBefore;
       a.x = range.min + (a.x - previousRange!.min) * k;
       a.targetX = range.min + (a.targetX - previousRange!.min) * k;

@@ -82,3 +82,9 @@ export class FrameGovernor {
     return false;
   }
 }
+
+/** Bound TV backing pixels independently of CSS dimensions or reported DPR. */
+export function gameplayCanvasDpr(width: number, height: number, raw: number, consoleBrowser: boolean): number {
+  const ratio = Math.min(2, Math.max(0.1, Number.isFinite(raw) ? raw : 1));
+  return consoleBrowser ? Math.min(ratio, 1280 / Math.max(1, width), 720 / Math.max(1, height)) : ratio;
+}

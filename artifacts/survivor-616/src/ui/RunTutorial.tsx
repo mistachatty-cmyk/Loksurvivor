@@ -1,3 +1,5 @@
+import { activePad } from '@/lib/consolePad';
+import { getControls, GAMEPAD_BUTTON_NAMES } from '@/game/input/controls';
 /**
  * Coach cards for the first-match tutorial (steps are authored in `game/data/tutorial.ts`).
  * It only watches the world a few times a second and shows one card at a time; it never pauses, never
@@ -5,7 +7,7 @@
  */
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowUpCircle, Check, Flag, Gem, Move, PawPrint, Swords, Zap, type LucideIcon } from 'lucide-react';
+import { GameIcon } from './GameIcon';
 
 import {
   nextApplicableStep,
@@ -18,14 +20,8 @@ import {
 import type { World } from '@/game/engine/world';
 import { useT, type MessageKey } from '@/lib/i18n';
 
-const ICONS: Record<TutorialStepId, LucideIcon> = {
-  move: Move,
-  fight: Swords,
-  gems: Gem,
-  pet: PawPrint,
-  dash: Zap,
-  level: ArrowUpCircle,
-  survive: Flag,
+const ICONS: Record<TutorialStepId, string> = {
+  move: 'arrowR', fight: 'blade', gems: 'gem', pet: 'wolf', dash: 'speedster', level: 'rankUp', survive: 'guard',
 };
 
 const TICK_MS = 200;
@@ -45,6 +41,7 @@ function snapshotOf(world: World, start: { x: number; y: number }): TutorialSnap
 export function RunTutorial({ worldRef, onDone }: { worldRef: MutableRefObject<World | null>; onDone: () => void }) {
   const t = useT();
   const coarse = typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches ?? false);
+  const [padConnected, setPadConnected] = useState(false);
   const [index, setIndex] = useState<number | null>(null);
   const [finishedStep, setFinishedStep] = useState(false);
   const stateRef = useRef({ index: -1, shownAt: 0, doneAt: 0, start: null as { x: number; y: number } | null });
@@ -54,6 +51,7 @@ export function RunTutorial({ worldRef, onDone }: { worldRef: MutableRefObject<W
     const timer = window.setInterval(() => {
       const world = worldRef.current;
       if (!world || document.hidden) return;
+      setPadConnected(getControls().gamepad.enabled && Boolean(activePad()));
       if (!state.start) state.start = { x: world.player.x, y: world.player.y };
       const snapshot = snapshotOf(world, state.start);
       if (state.index < 0) {
@@ -91,8 +89,10 @@ export function RunTutorial({ worldRef, onDone }: { worldRef: MutableRefObject<W
 
   const step = index === null ? null : TUTORIAL_STEPS[index];
   if (!step) return null;
-  const Icon = ICONS[step.id];
-  const suffix = step.controlSpecific ? (coarse ? '.touch' : '.desktop') : '';
+  const suffix = step.controlSpecific ? (padConnected ? '.pad' : coarse ? '.touch' : step.id === 'dash' ? '.keyboard' : '.desktop') : '';
+  const controls = getControls();
+  const dashKey = controls.keys.dash === ' ' ? 'Space' : controls.keys.dash.toUpperCase();
+  const dashPad = GAMEPAD_BUTTON_NAMES[controls.gamepad.buttons.dash] ?? String(controls.gamepad.buttons.dash);
   const stepNumber = TUTORIAL_STEPS.slice(0, index ?? 0).length + 1;
 
   return (
@@ -109,14 +109,14 @@ export function RunTutorial({ worldRef, onDone }: { worldRef: MutableRefObject<W
         >
           <div className="flex items-start gap-3">
             <div className={`grid h-11 w-11 shrink-0 place-items-center border ${finishedStep ? 'border-emerald-300/60 bg-emerald-400/15 text-emerald-200' : 'border-cyan-200/40 bg-cyan-400/10 text-cyan-100'}`}>
-              {finishedStep ? <Check className="h-5 w-5" /> : <Icon className="h-5 w-5" />}
+              <GameIcon name={finishedStep ? 'check' : ICONS[step.id]} size={20} pop={finishedStep} />
             </div>
             <div className="min-w-0 flex-1">
               <p className="font-mono text-[9px] font-bold uppercase tracking-[0.25em] text-cyan-200/80">
                 {t('tutorial.kicker', { n: String(stepNumber), total: String(TUTORIAL_STEPS.length) })}
               </p>
               <h2 className="mt-0.5 text-sm font-black uppercase tracking-wide text-white">{t(`tutorial.${step.id}.title` as MessageKey)}</h2>
-              <p className="mt-1 text-xs leading-relaxed text-white/75">{t(`tutorial.${step.id}.body${suffix}` as MessageKey)}</p>
+              <p className="mt-1 text-xs leading-relaxed text-white/75">{t(`tutorial.${step.id}.body${suffix}` as MessageKey, { key: dashKey, button: dashPad })}</p>
             </div>
           </div>
           <div className="mt-2 flex items-center justify-between gap-2">

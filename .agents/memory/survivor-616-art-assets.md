@@ -55,3 +55,21 @@ renders *nothing* without CSS. `index.html` also carries a small inline
 critical block (dark ground, sans-serif stack, `#root` min-height) so a missing
 stylesheet degrades to a dark, readable shell instead of a default browser
 document. Any new backdrop surface should copy this, not reintroduce an `<img>`.
+
+## 2026-12-07 — Stop character-art iterations
+
+Eric explicitly rejected the assistant's V2 character designs at any point and
+asked for no further character work. Do not create or modify character designs,
+sprites, character-specific decoration, or character artwork in future passes.
+Preserve existing supplied originals. Focus instead on gameplay, interactions,
+lockpicking, usability, reliability, and small experiential details. The pending
+gameplay-only branch intentionally excludes the rejected V2 and 0.50.0 sprite
+decoration commits rather than incorporating them.
+
+### Follow-up — V1 refinement only
+
+Eric requested a further health pass, 20 extra Paint Gallery palettes, and
+improvements to existing V1 base models. V1 presentation refinement (framing,
+consistent scale, crisp existing art, rendering performance) and optional
+palette customization are welcome. Do not restart V2 design work or replace
+original artwork. Keep the previous rejected commits out of handoffs.

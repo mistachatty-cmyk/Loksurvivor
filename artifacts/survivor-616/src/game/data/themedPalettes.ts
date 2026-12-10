@@ -1,3 +1,5 @@
+import { REACTIVE_PALETTES } from './reactivePalettes';
+import { GALLERY_COMMISSIONS } from './galleryCommissions';
 import type { ThemedPaletteDef } from '@/game/types';
 import { BRAND_REGISTRY_PALETTES, GSIX_REGISTRY_PALETTES, POOL_PALETTES } from './gsixRegistryPalettes';
 
@@ -28,6 +30,10 @@ export const THEMED_PALETTES: ThemedPaletteDef[] = [
       glow: '#ff9800',
     },
   },
+  // December commissions: low-cost, visually distinct, gameplay-neutral.
+  { id: 'paper-circuit', name: 'Paper Circuit', description: 'Warm ivory paper, graphite seams and copper traces that roll like a printed circuit.', cost: 1, tier: 'standard', effect: { kind: 'wave', label: 'Copper trace', speed: 0.45, intensity: 0.45 }, palette: { ink: '#28231e', body: '#a59b87', bodyDark: '#5e5346', accent: '#f5ba78', accentBright: '#fff1d2', skin: '#bca18a', glow: '#d98248' } },
+  { id: 'mercury-moth', name: 'Mercury Moth', description: 'Pearlescent slate and silver wings with soft ultraviolet dust.', cost: 2, tier: 'uncommon', effect: { kind: 'constellation', label: 'Wing dust', speed: 0.42, intensity: 0.55 }, palette: { ink: '#10151f', body: '#5e718b', bodyDark: '#344254', accent: '#c0d4df', accentBright: '#e5f8ee', skin: '#b4a7bc', glow: '#bca4f7' } },
+  { id: 'rust-observatory', name: 'Rust Observatory', description: 'Oxidized teal, dark bronze and two tiny orange moons orbiting the old dome.', cost: 3, tier: 'rare', effect: { kind: 'orbit', label: 'Copper moons', speed: 0.5, intensity: 0.65 }, palette: { ink: '#132321', body: '#36746c', bodyDark: '#234943', accent: '#da9257', accentBright: '#ffe0a3', skin: '#c6a393', glow: '#ffb66b' } },
   {
     id: 'neon-night',
     name: 'Neon Night',
@@ -494,6 +500,8 @@ export const THEMED_PALETTES: ThemedPaletteDef[] = [
   { id: 'orbit-wedding', name: 'Orbit Wedding', description: 'Two gold lights circling a third, which is you, and nobody has said the vows.', cost: 4, tier: 'legendary', effect: { kind: 'orbit', label: 'Vows', speed: 0.6, intensity: 0.9 }, palette: { ink: '#140b18', body: '#4a2a5a', bodyDark: '#291732', accent: '#ffe08a', accentBright: '#fff1ca', skin: '#c7a692', glow: '#ff9ac8' } },
   { id: 'storm-drain-sunrise', name: 'Storm Drain Sunrise', description: 'The same gutter, but the rain is gold and every drop is a small sun.', cost: 4, tier: 'legendary', effect: { kind: 'rain', label: 'Golden rain', speed: 0.9, intensity: 0.9 }, palette: { ink: '#18100b', body: '#5a3a2a', bodyDark: '#322017', accent: '#ffd24a', accentBright: '#ffebae', skin: '#c9a88d', glow: '#ffa070' } },
   // The shared GSIX registry: Grand Rapids, Michigan, Midwest and Americana themes plus their midnight and retro16 remixes.
+  ...GALLERY_COMMISSIONS,
+  ...REACTIVE_PALETTES,
   ...GSIX_REGISTRY_PALETTES,
   ...BRAND_REGISTRY_PALETTES,
   ...POOL_PALETTES,

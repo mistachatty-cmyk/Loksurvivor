@@ -11,7 +11,8 @@
 import { press } from './press';
 import { LeaveGuard } from './LeaveGuard';
 import { BoardPicker } from './BoardPicker';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { readPartyControls, writePartyControls, nextPartyControls, PARTY_CONTROLS_EVENT } from './partyControls';
 import { CHARACTERS_BY_ID } from '@/game/data/characters';
 import { useT } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/i18n';
@@ -172,7 +173,7 @@ export function Results({
     data.unranked ? t('lokParty.results.unranked') : `${t('lokParty.results.ladder', { ladder: t('lokParty.ladder.solo'), rank: ladderLabel(r.lpAfter) })} (${r.lpChange >= 0 ? '+' : ''}${t('lokParty.results.lp', { lp: r.lpChange })})`,
     `${t('lokParty.results.pass', { tier: r.passTierAfter })}  ${t('lokParty.results.xp', { xp: r.passXpGained })}`,
     ...(r.firstWinOfDay ? [t('lokParty.results.firstWin')] : []),
-    ...r.bridgeGrants.filter((g) => g.game === 'survivor616').map((g) => t('lokParty.results.bridge', { cred: g.amount })),
+    ...r.bridgeGrants.filter((g) => g.game === 'survivor616').map((g) => t(meta.paid.includes(g.id) ? 'lokParty.results.bridge' : 'lokParty.results.bridgePending', { cred: g.amount })),
     ...(r.capsuleEarned ? [t('lokParty.results.capsule')] : []),
     t('lokParty.results.fragments', { count: r.keyFragmentsEarned }),
     ...(r.keysCompleted ? [t('lokParty.results.keyReady')] : []),
@@ -419,8 +420,15 @@ export function PracticeRun({ game, seed, pick, tier, getAudioContext, onDone }:
   );
 }
 
-export function Hub({ onPractice, missions, vault, onCrack, onVault, onBooth, onDaily, passport, onPick, onBack, t }: { onVault: () => void; onBooth: () => void; onDaily: () => void; passport: Passport; onPractice: (g: PracticeGame) => void; missions: LokPartyMeta['weekly']['missions']; vault: LokPartyMeta['vault']; onCrack: () => void; onPick: (m: Mode) => void; onBack: () => void; t: ReturnType<typeof useT> }) {
+export function Hub({ onPractice, missions, vault, onCrack, onVault, onBooth, onDaily, passport, pendingRewardCount, onPick, onBack, t }: { onVault: () => void; onBooth: () => void; onDaily: () => void; passport: Passport; pendingRewardCount: number; onPractice: (g: PracticeGame) => void; missions: LokPartyMeta['weekly']['missions']; vault: LokPartyMeta['vault']; onCrack: () => void; onPick: (m: Mode) => void; onBack: () => void; t: ReturnType<typeof useT> }) {
   const today = dayKey(Date.now());
+  const [controls, setControls] = useState(readPartyControls);
+  const practiceRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const sync = () => setControls(readPartyControls());
+    window.addEventListener(PARTY_CONTROLS_EVENT, sync);
+    return () => window.removeEventListener(PARTY_CONTROLS_EVENT, sync);
+  }, []);
   const streak = liveStreak(passport, today);
   return (
     <div className="absolute inset-0 overflow-y-auto" style={{ background: 'radial-gradient(ellipse at 50% 20%, #2a1d5c 0%, #07061a 70%)' }}>
@@ -429,6 +437,13 @@ export function Hub({ onPractice, missions, vault, onCrack, onVault, onBooth, on
           <div className="font-mono text-xs uppercase tracking-[.3em] text-cyan-300">{t('lokParty.title')}</div>
           <h1 className="mt-1 text-3xl font-black tracking-tight">{t('lokParty.hub.pick')}</h1>
         </div>
+        <div className="flex w-full max-w-xl flex-wrap justify-center gap-2">
+          <button type="button" className="min-h-11 rounded-xl border-2 border-cyan-200/70 bg-[#201933] px-4 text-xs font-black" onClick={() => { practiceRef.current?.scrollIntoView({ block: 'start' }); practiceRef.current?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true }); }} data-testid="button-party-jump-practice">{t('lokParty.games.title')}</button>
+          <button type="button" className="min-h-11 rounded-xl border-2 border-amber-200/70 bg-[#201933] px-4 text-xs font-black" onClick={() => writePartyControls(nextPartyControls(controls))} data-testid="button-party-hub-controls">{t('lokParty.controls.label')}: {t(`lokParty.controls.${controls}`)}</button>
+        </div>
+        {pendingRewardCount > 0 ? (
+          <p className="w-full max-w-xl rounded-xl border-2 border-amber-200/60 bg-[#201933] px-4 py-3 text-sm font-bold text-amber-100" role="status" data-testid="party-pending-rewards">{t('lokParty.hub.pendingRewards', { count: pendingRewardCount })}</p>
+        ) : null}
         <div className="grid w-full max-w-5xl gap-4 sm:grid-cols-3">
           {(['blitz', 'friends', 'drop'] as Mode[]).map((m) => (
             <CreamCard key={m}>
@@ -485,7 +500,7 @@ export function Hub({ onPractice, missions, vault, onCrack, onVault, onBooth, on
             </CreamCard>
           </div>
         </div>
-        <div className="w-full max-w-xl">
+        <div ref={practiceRef} className="w-full max-w-xl">
           <CreamCard>
             <div className="text-xl font-black">{t('lokParty.games.title')}</div>
             <p className="mt-1 text-sm opacity-80">{t('lokParty.games.pitch')}</p>

@@ -82,9 +82,11 @@
   filter: saturate(1.18) brightness(1.08);
 }
 
-/* The phone-only floating Back button must not sit on top of an open popup
-   (it covered the bottom of card/pack dialogs and invited mis-taps). */
-body:has([role='dialog'][aria-modal='true']) [data-testid='button-back-floating'] { display: none; }
+/* Global chrome cannot intercept a modal's Close or the live HUD's Pause.
+   Fullscreen remains available before a run and in Settings (including paused Settings). */
+body:has([role='dialog'][aria-modal='true']) [data-testid='button-back-floating'],
+body:has([role='dialog'][aria-modal='true']) [data-lok-screen],
+body:has([data-testid='screen-run']) [data-lok-screen] { display: none; }
 
 /* During combat the persistent soundtrack becomes a tiny edge transport so it
    cannot reserve a second top row or overlap the run timer. */
@@ -1506,4 +1508,16 @@ html[data-lok-backdrop] [data-testid='screen-slide'] > * > .bg-background:first-
 html[data-lok-backdrop] [data-testid='screen-slide'] .min-h-\[100dvh\].bg-background,
 html[data-lok-backdrop] [data-testid='screen-slide'] .min-h-screen.bg-background {
   background-color: hsl(var(--background) / 0.42);
+}
+
+/* The original model remains grounded while the cosmetic lighting animates.
+   Power saver keeps the preview readable without its decorative motion. */
+[data-cosmetic-preview][data-saving] :is(.cosmetic-aura, [class*="cosmetic-hat-"], .cosmetic-celebration),
+[data-cosmetic-preview][data-saving] .cosmetic-aura::before,
+[data-cosmetic-preview][data-saving] .cosmetic-aura::after { animation: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) [data-cosmetic-preview] :is(.cosmetic-aura, [class*="cosmetic-hat-"], .cosmetic-celebration),
+  :root:not([data-motion='full']) [data-cosmetic-preview] .cosmetic-aura::before,
+  :root:not([data-motion='full']) [data-cosmetic-preview] .cosmetic-aura::after { animation: none !important; }
 }

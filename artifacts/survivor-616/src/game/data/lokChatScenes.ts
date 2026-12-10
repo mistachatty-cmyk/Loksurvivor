@@ -33,6 +33,12 @@ export const CREW_SCENES: SceneDef[] = [
   s('pair:tape', ['cinder', 'patch-mercer'], [['a', 'Patch, how much tape is left?'], ['b', 'Enough for a miracle and a half.'], ['a', 'That is what I like to hear.']]),
   s('pair:keys', ['theo', 'latch-brooks'], [['a', 'Latch, your brass latch is smiling at me.'], ['b', 'It does that when it likes someone.'], ['a', 'I like it too.'], ['b', 'Do not open it. It is happy as it is.']]),
 
+  s('pair:little-colors', ['nyx', 'sable'], [['a', 'Sable, I saved a little blue paint for the booth.'], ['b', 'Put it by the records. The covers need some company.'], ['a', 'Only if you pick the music.']]),
+  s('pair:spare-key', ['pippa', 'latch-brooks'], [['a', 'Latch, I found a tiny key on my route.'], ['b', 'Keep it in a separate pocket. Small things wander.'], ['a', 'I will draw a map of the pocket.']]),
+  s('pair:quiet-watch', ['sarge', 'mara-vance'], [['a', 'Mara, take a seat before the next watch.'], ['b', 'Only if you take one too.'], ['a', 'Fair arrangement. Two chairs.']]),
+  s('pair:paper-cups', ['constance', 'mamajo'], [['a', 'Mama Jo, I have labeled the cups.'], ['b', 'Good. Now label one for yourself.'], ['a', 'An excellent amendment.']]),
+  s('pair:small-repair', ['cinder', 'theo'], [['a', 'Theo, the workbench light is steady again.'], ['b', 'I tightened the little screw underneath.'], ['a', 'Little repairs are the best kind.']]),
+
   /* Anyone, by weather */
   s('any:rain', undefined, [['a', 'Do you hear the rain on the roof, <b>?'], ['b', 'It is a good sound. It makes the whole place feel kept.'], ['a', 'Tea?'], ['b', 'Always.']], { weather: ['rain'] }),
   s('any:snow', undefined, [['a', 'It is <weather> out, <b>.'], ['b', 'Everything is quieter. I like it.'], ['a', 'Wear a scarf.'], ['b', 'Yes, <a>.']], { weather: ['snow'] }),

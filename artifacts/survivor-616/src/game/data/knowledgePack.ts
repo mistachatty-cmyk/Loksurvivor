@@ -5,7 +5,8 @@
  * counter-play lines derived from them, plus the hand-reviewed `knowledgeOverrides.ts`. Built lazily on the first
  * question, so it costs nothing until someone asks.
  */
-import type { KnowledgeAspect, KnowledgeCard, KnowledgePack, KnowledgeProfile } from '@lok/chat';
+import { compileKnowledgeCatalog, type KnowledgeAspect, type KnowledgeCard, type KnowledgePack, type KnowledgeProfile } from '@lok/chat';
+import { ECOSYSTEM_KNOWLEDGE } from './ecosystemKnowledge';
 
 import { AREAS } from '@/game/data/areas';
 import { ENEMIES, ENEMIES_BY_ID } from '@/game/data/enemies';
@@ -209,6 +210,15 @@ function build(): KnowledgePack {
     }));
   }
 
+  // Navigation and systems which already exist in the game; these are guides, not new unlocks.
+  const guides: KnowledgeCard[] = [
+    { id: 'guide:paint-gallery', kind: 'guide', name: 'Paint Gallery', aliases: ['paint galleria', 'palette shop', 'living pigments'], domains: ['general'], facts: { what: 'Browse color commissions and cosmetic effects in the Paint Gallery.', how: 'Select a palette to preview its colors and reaction before buying.', where: 'Look for the palette store in the hideout menus.', stats: 'Palettes and cosmetic effects do not change combat strength.' } },
+    { id: 'guide:chest-latch', kind: 'guide', name: 'Chest Latch', aliases: ['chest lock', 'lockpicking', 'lock picking'], domains: ['general'], facts: { what: 'Some caches offer an optional latch interaction.', how: 'Follow the on-screen latch prompts or use the regular opening flow.' } },
+    { id: 'guide:crew-chat', kind: 'guide', name: 'LOK Chat', aliases: ['crew chat', 'hideout chat'], domains: ['general'], facts: { what: 'Message rescued crew and contacts or ask the hideout group.', how: 'Use a conversation suggestion or ask a named question about the game.', where: 'Open chat from the navigation dock.' } },
+    { id: 'guide:neon-sleeve', kind: 'guide', name: 'The Neon Sleeve', aliases: ['neon sleeve shop'], domains: ['general'], facts: { what: 'A shop for Lock Packs, passive decks, duplicates and rare card variants.', where: 'Select The Neon Sleeve from the travel destinations.' } },
+  ];
+  cards.push(...guides);
+
   for (const c of LORE_CHRONICLES) {
     cards.push(withOverride({
       id: `lore:${c.id}`, kind: 'lore', name: c.title.split(':')[0]!.trim(), aliases: [c.title, ...(c.title.includes(':') ? [c.title.split(':').slice(1).join(':').trim()] : [])], domains: ['lore'],
@@ -216,7 +226,7 @@ function build(): KnowledgePack {
       terms: [c.codename],
     }));
   }
-  return { cards };
+  return compileKnowledgeCatalog(ECOSYSTEM_KNOWLEDGE, { cards });
 }
 
 let cached: KnowledgePack | null = null;

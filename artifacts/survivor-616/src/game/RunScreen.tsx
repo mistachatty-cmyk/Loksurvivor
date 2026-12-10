@@ -1,3 +1,5 @@
+import { gameplayCanvasDpr } from '@/lib/renderScale';
+import { FixedFrameClock, safeFrameDelta, consumeStepRequest } from '@/game/engine/fixedFrame';
 import { ViewportOverlay } from '@/ui/ViewportOverlay';
 import { GameIcon } from '@/ui/GameIcon';
 /**
@@ -96,6 +98,8 @@ import { useGyroInput } from '@/game/input/gyro';
 import { REEL_FACES, prizeToFaceIndex } from '@/game/data/prizes';
 import { WEAPONS_BY_ID } from '@/game/data/weapons';
 import { renderWorld, targetViewForWidth } from '@/game/render/draw';
+import { roadEffectPref, touchEffectPref, effectStrength } from '@/game/render/interactionPrefs';
+import { TouchEchoPool } from '@/game/render/touchEcho';
 import { detectRuntimePerformanceTier } from '@/game/performanceProfile';
 import { TacticalCamera } from '@/systems/TacticalCamera';
 import { FogRenderer, type Entity } from '@/systems/FogRenderer';
@@ -172,7 +176,7 @@ export interface RunScreenProps {
   areaOverride?: AreaDef;
   /** Sector Command: plays this mission on its authored map. */
   missionId?: string;
-  /** First-match tutorial: guided cards over the fight, at high graphics quality. */
+  /** First-match tutorial: guided cards over the fight, respecting device graphics preferences. */
   tutorial?: boolean;
   onTutorialDone?: () => void;
   onAbort: () => void;
@@ -281,6 +285,11 @@ export function RunScreen({
     [],
   );
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const touchEchoRef = useRef(new TouchEchoPool());
+  const roadEffectRef = useRef(1);
+  const touchEffectRef = useRef(1);
+  roadEffectRef.current = effectStrength(roadEffectPref.use());
+  touchEffectRef.current = effectStrength(touchEffectPref.use());
   const [tutorialOver, setTutorialOver] = useState(false);
   const endTutorial = useCallback(() => {
     setTutorialOver(true);
@@ -296,6 +305,7 @@ export function RunScreen({
   const ultRequestRef = useRef(false);
   const interactRequestRef = useRef(false);
   const gamepadHeldRef = useRef(new Set<number>());
+  const gamepadIdentityRef = useRef<string | null>(null);
   const dashRequestRef = useRef(false);
   const callInRequestRef = useRef(false);
   const lastMoveDirRef = useRef<{ x: number; y: number } | null>(null);
@@ -308,6 +318,7 @@ export function RunScreen({
     dy: 0,
   });
   const pointerModeRef = useRef<PointerMode>('none');
+  const gestureOwnerRef = useRef<number | null>(null);
   const cloudPointerIdRef = useRef<number | null>(null);
   const lastTapRef = useRef<TapRecord | null>(null);
   const freezeSelectPointerIdRef = useRef<number | null>(null);
@@ -383,6 +394,10 @@ export function RunScreen({
   const [openingAllLoot, setOpeningAllLoot] = useState(false);
   const [randomUpgradeReveal, setRandomUpgradeReveal] = useState<RandomUpgradeReveal | null>(null);
   const [liveDashboardOpen, setLiveDashboardOpen] = useState(false);
+  const [padLiveChoices, setPadLiveChoices] = useState(false);
+  const padMenuRef = useRef(false);
+  padMenuRef.current = liveDashboardOpen || padLiveChoices;
+  useEffect(() => { if (!choices.length || phase !== 'playing') setPadLiveChoices(false); }, [choices.length, phase]);
   const [hudIntelOpen, setHudIntelOpen] = useState(false);
   useEffect(() => {
     setLiveDashboardOpen(false);
@@ -463,9 +478,9 @@ export function RunScreen({
 
   // The run reads the pad itself while playing; menus take it over otherwise.
   useEffect(() => {
-    setPadGameplay(phase === 'playing' || phase === 'countdown');
+    setPadGameplay((phase === 'playing' && !liveDashboardOpen && !padLiveChoices) || phase === 'countdown');
     return () => setPadGameplay(false);
-  }, [phase]);
+  }, [phase, liveDashboardOpen, padLiveChoices]);
 
   // The command hint is a nudge, not a state: it clears itself.
   useEffect(() => {
@@ -482,6 +497,8 @@ export function RunScreen({
       setPauseSoundtrackOpen(false);
     }
     if (next !== 'playing') {
+      ultRequestRef.current = interactRequestRef.current = false;
+      dashRequestRef.current = callInRequestRef.current = false;
       setLiveDashboardOpen(false);
       // A rumble left running into a pause menu feels broken; cut it.
       stopHaptics();
@@ -525,7 +542,8 @@ export function RunScreen({
         minimapHazardSense: minimapUnlockTiers(meta).hazardSense,
         runAuraStyle: getRunAuraStyle(meta.activeRunAuraId),
         hatStyle: getHatStyle(meta.activeHatId),
-        paletteEffect: prefersReducedMotion || !meta.paletteAnimationsEnabled ? undefined : activeCharacterSkin.effect ?? getThemePalette(meta.activePaletteId)?.effect,
+        paletteEffect: prefersReducedMotion || !meta.paletteAnimationsEnabled || saving ? undefined : activeCharacterSkin.effect ?? getThemePalette(meta.activePaletteId)?.effect,
+        paletteEffectColors: activeCharacterSkin.effect ? activeCharacterSkin.palette : activeWorldPalette,
         effectMotionEnabled: !prefersReducedMotion && meta.paletteAnimationsEnabled,
         rescueAllyId,
         startingLokPets: meta.savedLokPets.filter((pet) => meta.selectedLokPetIds.includes(pet.id) && (pet.starter || pet.stamina > 0)).map((pet) => {
@@ -538,7 +556,7 @@ export function RunScreen({
           };
         }),
         modifiers: meta.runModifiers,
-        graphicsQuality: tutorial ? 'high' : meta.graphicsQuality,
+        graphicsQuality: meta.graphicsQuality,
         dropStyle: getDropStyle(meta.activeDropPackId),
         riderSaddle: meta.lokShopPerks.includes('rider-saddle'),
         damageNumberStyle: meta.damageNumberStyle,
@@ -583,6 +601,7 @@ export function RunScreen({
       const target = event.target instanceof Element ? event.target : null;
       if (document.querySelector('#viewport-overlays [aria-modal="true"]')) return;
       const key = event.key.toLowerCase();
+      if (key === 'escape' && padMenuRef.current) { event.preventDefault(); setPadLiveChoices(false); setLiveDashboardOpen(false); return; }
       if (key === 'escape' && phaseRef.current === 'paused' && (runSettingsOpenRef.current || pauseSoundtrackOpenRef.current)) {
         event.preventDefault();
         if (!event.repeat) { setRunSettingsOpen(false); setPauseSoundtrackOpen(false); }
@@ -658,11 +677,18 @@ export function RunScreen({
   const handlePointerDown = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
     if (phaseRef.current !== 'playing') return;
     if (dungeonTransition) return;
-    if (stickRef.current.active || pointerModeRef.current !== 'none') return;
-    (event.target as HTMLElement).setPointerCapture?.(event.pointerId);
-
     const canvas = canvasRef.current;
     const world = worldRef.current;
+
+    if (canvas && world && event.button === 0) {
+      const point = toWorldPoint(canvas, world, event.clientX, event.clientY, renderTargetViewRef.current);
+      touchEchoRef.current.add(point.x, point.y, performance.now());
+    }
+
+    // A second thumb can leave a cosmetic echo, but must not steal the active gesture.
+    if (stickRef.current.active || pointerModeRef.current !== 'none') return;
+    gestureOwnerRef.current = event.pointerId;
+    (event.target as HTMLElement).setPointerCapture?.(event.pointerId);
 
     // Sector Command: with command mode on, the pointer stops steering the
     // player entirely -- a drag marquee-selects units, a tap orders whatever
@@ -887,6 +913,12 @@ export function RunScreen({
       setStickVisual(idle);
       return;
     }
+    const canvas = canvasRef.current;
+    const world = worldRef.current;
+    if (canvas && world && phaseRef.current === 'playing' && !prefersReducedMotionNow() && world.graphicsQuality !== 'performance') {
+      const point = toWorldPoint(canvas, world, event.clientX, event.clientY, renderTargetViewRef.current);
+      touchEchoRef.current.add(point.x, point.y, performance.now(), true);
+    }
     let dx = event.clientX - stick.originX;
     let dy = event.clientY - stick.originY;
     const len = Math.hypot(dx, dy);
@@ -900,6 +932,8 @@ export function RunScreen({
   }, []);
 
   const endPointer = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    if (gestureOwnerRef.current !== event.pointerId) return;
+    gestureOwnerRef.current = null;
     const stick = stickRef.current;
     if (pointerModeRef.current === 'commandSelect') {
       const world = worldRef.current;
@@ -1008,7 +1042,9 @@ export function RunScreen({
     let hudAt = 0;
     let countdownLeft = 1500;
     let sizeCheckedAt = 0;
-    let accumulator = 0;
+    const clock = new FixedFrameClock(FIXED_STEP, MAX_SUBSTEPS);
+    let retryAt = -Infinity;
+    let failureReported = false;
     let lastRenderAt = -Infinity;
     let nextRenderAt = 0;
     let scheduledRate: number = frameRateModeRef.current;
@@ -1027,9 +1063,9 @@ export function RunScreen({
       const width = Math.max(1, rect.width);
       // Console browsers drive a TV: cap the backing store near 720p wide so fill rate holds up.
       // Saving power (low battery or Data Saver): one canvas pixel per screen point.
-      const maxRatio = isConsoleBrowser ? Math.min(2, 1280 / width) : isSavingPower() ? 1 : 2;
-      const ratio = Math.max(0.5, Math.min(window.devicePixelRatio || 1, maxRatio) * backingScale);
       const height = Math.max(1, rect.height);
+      const baseRatio = gameplayCanvasDpr(width, height, window.devicePixelRatio || 1, isConsoleBrowser);
+      const ratio = isConsoleBrowser ? baseRatio * backingScale : Math.max(0.5, Math.min(baseRatio, isSavingPower() ? 1 : 2) * backingScale);
       // Backing store must be whole pixels, so derive the scale from it --
       // comparing against a fractional product never matches.
       const backingW = Math.max(1, Math.round(width * ratio));
@@ -1055,8 +1091,7 @@ export function RunScreen({
     clipRecorderRef.current.start(world.now);
 
     const frameBody = (time: number) => {
-      raf = requestAnimationFrame(frame);
-      const dt = Math.min((time - last) / 1000, 0.1);
+      const dt = safeFrameDelta(time, last);
       last = time;
 
       if (time - sizeCheckedAt > 250) {
@@ -1065,6 +1100,14 @@ export function RunScreen({
         reportHordeView(view);
       }
 
+      if (phaseRef.current !== 'playing' || padMenuRef.current) {
+        const menuPad = activePad();
+        const held = gamepadHeldRef.current;
+        held.clear();
+        gamepadIdentityRef.current = menuPad ? `${menuPad.index}:${menuPad.id}` : null;
+        menuPad?.buttons.forEach((button, index) => { if (button.pressed) held.add(index); });
+      }
+      if (phaseRef.current !== 'playing') clock.reset();
       if (phaseRef.current === 'countdown') {
         countdownLeft -= dt * 1000;
         if (countdownLeft <= 0) setPhaseBoth('playing');
@@ -1094,7 +1137,7 @@ export function RunScreen({
         // Controller: the first connected pad steers (left stick or d-pad, only when nothing
         // else is steering) and its buttons trigger actions on the press, not while held.
         const controls = getControls();
-        const pad = controls.gamepad.enabled ? activePad() : null;
+        const pad = controls.gamepad.enabled && !padMenuRef.current ? activePad() : null;
         if (pad) {
           const isDown = (button: number) => Boolean(pad.buttons[button]?.pressed);
           if (moveX === 0 && moveY === 0) {
@@ -1103,6 +1146,12 @@ export function RunScreen({
             moveY = steer.y;
           }
           const held = gamepadHeldRef.current;
+          const identity = `${pad.index}:${pad.id}`;
+          if (gamepadIdentityRef.current !== identity) {
+            gamepadIdentityRef.current = identity;
+            held.clear();
+            pad.buttons.forEach((button, index) => { if (button.pressed) held.add(index); });
+          }
           for (const [name, button] of Object.entries(controls.gamepad.buttons)) {
             const down = isDown(button);
             if (down && !held.has(button)) {
@@ -1110,30 +1159,33 @@ export function RunScreen({
               else if (name === 'ultimate') ultRequestRef.current = true;
               else if (name === 'dash') dashRequestRef.current = true;
               else if (name === 'callin') callInRequestRef.current = true;
-              else if (name === 'pause' && phaseRef.current === 'playing' && !world.player.falling) setPhaseBoth('paused');
+              else if (name === 'zoom') setZoomLevel(tacticalCameraRef.current.cycleManualZoom());
+              else if (name === 'tactical') { tacticalCameraRef.current.toggleTacticalView(); setTacticalViewActive(tacticalCameraRef.current.isTactical()); }
+              else if (name === 'pause' && phaseRef.current === 'playing' && !world.player.falling) {
+                if (upgradeChoicesRef.current.length) { setPadLiveChoices(true); setLevelUpMinimized(false); }
+                else if (presentationRef.current.liveModeEnabled) setLiveDashboardOpen(true);
+                else setPhaseBoth('paused');
+              }
             }
             if (down) held.add(button); else held.delete(button);
           }
-        } else if (gamepadHeldRef.current.size > 0) {
+        } else if (!padMenuRef.current) {
+          gamepadIdentityRef.current = null;
           gamepadHeldRef.current.clear();
         }
 
         if (Math.hypot(moveX, moveY) > 0.15) lastMoveDirRef.current = { x: moveX, y: moveY };
-        if (dashRequestRef.current) {
+        if (phaseRef.current === 'playing' && dashRequestRef.current) {
           dashRequestRef.current = false;
           const dir = dashDirection({ x: moveX, y: moveY }, lastMoveDirRef.current, world.player.facing);
           dashPlayer(world, dir.x, dir.y);
         }
 
-        if (callInRequestRef.current) {
+        if (phaseRef.current === 'playing' && callInRequestRef.current) {
           callInRequestRef.current = false;
           callInCrew(world);
         }
 
-        let ultimate = ultRequestRef.current;
-        ultRequestRef.current = false;
-        let interact = interactRequestRef.current;
-        interactRequestRef.current = false;
 
         // Read the beat once per rendered frame and hold it across every
         // catch-up substep -- re-reading inside the loop would let one beat
@@ -1142,13 +1194,16 @@ export function RunScreen({
 
         // Fixed-step catch-up: a dropped frame must not slow the run down,
         // but a long stall must not stampede the simulation either.
-        accumulator = Math.min(accumulator + dt, FIXED_STEP * MAX_SUBSTEPS);
-        while (accumulator >= FIXED_STEP) {
-          accumulator -= FIXED_STEP;
+        if (phaseRef.current === 'playing') clock.add(dt);
+        else clock.reset();
+        while (clock.takeStep()) {
+          const ultimate = consumeStepRequest(ultRequestRef);
+          const interact = consumeStepRequest(interactRequestRef);
           stepWorld(world, FIXED_STEP, { moveX, moveY, ultimate, interact, audio });
-          ultimate = false;
-          interact = false;
-          if ((world.pendingLevelUps > 0 && levelUpPausesRef.current) || world.outcome !== 'running') break;
+          if ((world.pendingLevelUps > 0 && levelUpPausesRef.current) || world.outcome !== 'running') {
+            clock.reset();
+            break;
+          }
         }
 
         // Drain gameplay-SFX cues once per rendered frame, same reasoning as
@@ -1268,12 +1323,14 @@ export function RunScreen({
           : backingScale < 1 || visualPressure > 230
             ? 'reduced'
             : undefined;
+        touchEchoRef.current.prune(time);
+        const contact = phaseRef.current === 'playing' ? touchEchoRef.current.items : undefined;
         renderWorld(
           ctx,
           world,
           commanderTargetView
-            ? { ...view, targetViewOverride: commanderTargetView, visualBudget }
-            : { ...view, visualBudget },
+            ? { ...view, targetViewOverride: commanderTargetView, visualBudget, touchEchoes: contact, touchNow: time, roadEffectStrength: roadEffectRef.current, touchEffectStrength: touchEffectRef.current }
+            : { ...view, visualBudget, touchEchoes: contact, touchNow: time, roadEffectStrength: roadEffectRef.current, touchEffectStrength: touchEffectRef.current },
         );
 
         // Environmental Fog & Glowing Eyes Overlay
@@ -1423,11 +1480,19 @@ export function RunScreen({
     // The loop runs outside React's error boundaries, so a throw here would otherwise repeat every
     // frame and never reach the player. File it with LokErrorReport and pause the run so it cannot loop.
     const frame = (time: number) => {
+      raf = requestAnimationFrame(frame);
+      if (time < retryAt) { last = time; return; }
       try {
         frameBody(time);
+        failureReported = false;
       } catch (error) {
-        reporter.report({ error, kind: 'error', extra: { where: 'run-loop' } });
-        if (phaseRef.current === 'playing') setPhaseBoth('paused');
+        clock.reset();
+        retryAt = time + 500;
+        if (phaseRef.current === 'playing' || phaseRef.current === 'countdown') setPhaseBoth('paused');
+        if (!failureReported) {
+          failureReported = true;
+          reporter.report({ error, kind: 'error', extra: { where: 'run-loop' } });
+        }
       }
     };
 
@@ -1975,24 +2040,33 @@ export function RunScreen({
 
         {hud?.lokPets && hud.lokPets.length > 0 ? (
           <div className="flex gap-1.5 overflow-x-auto pb-0.5" data-testid="row-lokpets">
-            {hud.lokPets.map((pet) => (
-              <div
-                key={pet.uid}
-                title={`${pet.name} · ${pet.traitLabel} · ${pet.expiresInSec}s remaining`}
-                className={`flex min-h-9 min-w-[148px] items-center gap-2 border bg-black/80 px-2 py-1 font-mono text-[9px] uppercase tracking-wide ${pet.ghost ? 'border-white/25' : 'border-pink-400/50'}`}
-                style={{ color: pet.color, opacity: pet.ghost ? 0.68 : 1 }}
-              >
-                <span className="h-3 w-3 shrink-0 rotate-45 border" style={{ borderColor: pet.color, backgroundColor: `${pet.color}55`, boxShadow: `0 0 8px ${pet.color}` }} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-bold text-white">{pet.name}</span>
-                  <span className="block truncate opacity-80">{pet.traitLabel} · {pet.damage} dmg / {pet.cooldownMs}ms</span>
-                </span>
-                <span className="shrink-0 text-right opacity-80">
-                  <span className="block">{pet.ghost ? 'ghost' : `${pet.expiresInSec}s`}</span>
-                  <span className="block text-[8px]">{pet.silhouette}</span>
-                </span>
-              </div>
-            ))}
+            {hud.lokPets.map((pet) => {
+              const lifetime = pet.expiresInSec === null ? tr('run.petPartner') : `${pet.expiresInSec}s`;
+              const phaseLabel = pet.ghost ? tr('run.petGhost') : tr('run.petActive');
+              const ready = pet.attackReadyInMs <= 0;
+              const cooldownLabel = ready ? tr('run.petReady') : `${(pet.attackReadyInMs / 1000).toFixed(1)}s`;
+              return (
+                <div
+                  key={pet.uid}
+                  title={`${pet.name} · ${pet.traitLabel} · ${phaseLabel} · ${lifetime}`}
+                  className={`flex min-h-10 min-w-[148px] items-center gap-2 border bg-black/85 px-2 py-1 font-mono text-[9px] uppercase tracking-wide ${pet.ghost ? 'border-white/30' : 'border-pink-400/50'}`}
+                  data-testid={`hud-pet-${pet.uid}`}
+                >
+                  <GameIcon name="diamond" size={14} className="shrink-0" style={{ color: pet.color }} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-bold text-white">{pet.name}</span>
+                    <span className="block truncate text-white/65">{pet.traitLabel}</span>
+                    <span className="block text-[8px] font-bold" style={{ color: ready ? '#86efac' : '#bae6fd' }}>
+                      {tr('run.petAttack')}: {cooldownLabel}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-right text-white/90">
+                    <span className="block">{lifetime}</span>
+                    <span className="block text-[8px] text-white/65">{phaseLabel}</span>
+                  </span>
+                </div>
+              );
+            })}
           </div>
         ) : null}
 
@@ -2457,6 +2531,7 @@ export function RunScreen({
           choices={choices}
           preview={previewChoices}
           paused={phase === 'levelup'}
+          padMenu={padLiveChoices || phase === 'levelup'}
           rerollsLeft={hud?.rerollsRemaining ?? 0}
           onPick={pickUpgrade}
           onReroll={rerollChoices}
@@ -2616,6 +2691,7 @@ export function RunScreen({
             paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))',
             paddingLeft: 'max(0.75rem, env(safe-area-inset-left))',
           }}
+          data-pad-scope
           data-testid="overlay-levelup"
         >
           <div className="max-h-[60dvh] w-[min(75vw,260px)] space-y-2 overflow-y-auto border border-primary/40 bg-black/90 p-2 shadow-[0_0_24px_rgba(251,191,36,.16)]">
@@ -2642,6 +2718,7 @@ export function RunScreen({
                     onClick={() => pickUpgrade(upgrade)}
                     style={{ '--i': choiceIndex } as React.CSSProperties}
                     className="ui-rise-in flex w-full items-center gap-2 rounded-sm border border-white/20 bg-white/5 p-2 text-left transition hover:border-white/60 hover:bg-white/10 active:scale-[0.99]"
+                    data-pad-primary={upgrade.id === choices[0]?.id ? true : undefined}
                     data-testid={`button-upgrade-${upgrade.id}`}
                   >
                     {cardWeapon ? (
@@ -2682,6 +2759,7 @@ export function RunScreen({
       {phase === 'playing' && !meta.levelUpPausesEnabled && choices.length > 0 && !barUi ? (
         <div
           className={`pointer-events-none absolute bottom-3 left-3 z-40 ${levelUpMinimized ? 'w-fit' : 'w-[min(56vw,190px)]'}`}
+          data-pad-scope={padLiveChoices ? true : undefined}
           data-testid="panel-continuous-levelup"
         >
           <div className="pointer-events-auto space-y-1.5 border border-primary/40 bg-black/85 p-1.5 shadow-[0_0_18px_rgba(251,191,36,.16)]">
@@ -2722,6 +2800,7 @@ export function RunScreen({
                         type="button"
                         onClick={() => pickUpgrade(upgrade)}
                         className="flex w-full items-center gap-1.5 rounded-sm border border-white/20 bg-white/5 p-1.5 text-left transition hover:border-white/60 hover:bg-white/10 active:scale-[0.99]"
+                        data-pad-primary={upgrade.id === choices[0]?.id ? true : undefined}
                         data-testid={`button-continuous-upgrade-${upgrade.id}`}
                       >
                         {cardWeapon ? (
@@ -2771,7 +2850,7 @@ export function RunScreen({
       {/* Pause */}
       {(phase === 'paused' || (phase === 'playing' && liveDashboardOpen)) && !runSettingsOpen && !pauseSoundtrackOpen ? (
         <ViewportOverlay>
-        <div className={`${liveDashboardOpen ? 'pointer-events-none absolute inset-y-12 right-2 z-50 flex w-[min(78vw,420px)] items-start justify-end' : 'ui-fade-in absolute inset-0 z-50 flex items-center justify-center bg-black/72 p-3'}`} data-testid="overlay-paused">
+        <div className={`${liveDashboardOpen ? 'pointer-events-none absolute inset-y-12 right-2 z-50 flex w-[min(78vw,420px)] items-start justify-end' : 'ui-fade-in absolute inset-0 z-50 flex items-center justify-center bg-black/72 p-3'}`} data-pad-scope data-testid="overlay-paused">
           <div className="ui-pop-in pointer-events-auto max-h-full w-full max-w-4xl overflow-y-auto border border-cyan-200/30 bg-[#050911]/95 p-3 shadow-[0_0_36px_rgba(34,211,238,.16)]">
             <div className="mb-3 flex items-center justify-between gap-3"><div><p className="font-mono text-[9px] uppercase tracking-[.25em] text-cyan-200">Tactical dashboard</p><h2 className="text-xl font-black uppercase text-white">{liveDashboardOpen ? 'Live view' : 'Paused'}</h2></div><div className="flex gap-2">{liveDashboardOpen ? <button type="button" onClick={() => { setLiveDashboardOpen(false); setPhaseBoth('paused'); }} className="border border-amber-300/40 px-3 py-2 font-mono text-[10px] uppercase text-amber-100">Pause</button> : null}<button type="button" onClick={() => liveDashboardOpen ? setLiveDashboardOpen(false) : setPhaseBoth('playing')} className="border border-white/25 px-3 py-2 font-mono text-[10px] uppercase text-white">{liveDashboardOpen ? 'Close' : 'Resume'}</button></div></div>
             {!liveDashboardOpen ? (
@@ -2824,7 +2903,7 @@ export function RunScreen({
               </div>
             ) : null}
             <div className="grid gap-3 md:grid-cols-[1.4fr_1fr]">
-              {meta.pauseMapVisible ? <div className="min-h-44 border border-cyan-200/20 bg-[#08111a] p-3">{hud?.endless ? <div className="relative h-52 overflow-hidden"><Minimap map={hud.endless} expanded position={{x:0,y:0}} onPositionChange={() => undefined} onToggleExpanded={() => undefined} /></div> : <div className="grid h-44 place-items-center"><div className="relative h-32 w-52 border border-white/15 bg-[radial-gradient(circle_at_center,rgba(34,211,238,.16),transparent_55%)]"><span className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-cyan-300 shadow-[0_0_14px_#67e8f9]"/><span className="absolute left-2 top-2 font-mono text-[9px] uppercase text-white/45">{area.district}</span><span className="absolute bottom-2 right-2 font-mono text-[9px] uppercase text-white/45">{area.name}</span></div></div>}</div> : null}
+              {meta.pauseMapVisible ? <div className="min-h-44 border border-cyan-200/20 bg-[#08111a] p-3">{hud?.endless ? <div className="relative h-52 overflow-hidden"><Minimap map={hud.endless} expanded interactive={false} position={{x:0,y:0}} onPositionChange={() => undefined} onToggleExpanded={() => undefined} /></div> : <div className="grid h-44 place-items-center"><div className="relative h-32 w-52 border border-white/15 bg-[radial-gradient(circle_at_center,rgba(34,211,238,.16),transparent_55%)]"><span className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-cyan-300 shadow-[0_0_14px_#67e8f9]"/><span className="absolute left-2 top-2 font-mono text-[9px] uppercase text-white/45">{area.district}</span><span className="absolute bottom-2 right-2 font-mono text-[9px] uppercase text-white/45">{area.name}</span></div></div>}</div> : null}
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-2 font-mono text-[10px] uppercase"><span className="border border-emerald-400/30 bg-emerald-400/5 p-2 text-emerald-300 shadow-[0_0_10px_rgba(52,211,153,.08)]">HP {Math.ceil(hud?.hp ?? 0)}/{Math.ceil(hud?.maxHp ?? 0)}</span><span className="border border-emerald-400/30 bg-emerald-400/5 p-2 text-emerald-300">Level {hud?.level ?? 1}</span><span className="border border-emerald-400/30 bg-emerald-400/5 p-2 text-emerald-300">Kills {hud?.kills ?? 0}</span><span className="border border-red-400/30 bg-red-400/5 p-2 text-red-300 shadow-[0_0_10px_rgba(248,113,113,.08)]">Threats {challenges.length}</span></div>
                 <div><p className="mb-1 font-mono text-[9px] uppercase tracking-widest text-white/50">Weapons</p>{hud?.loadout.weapons.map((weapon) => <div key={weapon.id} className="flex justify-between border-b border-white/10 py-1 text-xs text-white"><span>{weapon.name}</span><span className="text-emerald-300">Lv {weapon.level}</span></div>)}</div>
@@ -2837,7 +2916,7 @@ export function RunScreen({
               type="button"
               onClick={() => liveDashboardOpen ? setLiveDashboardOpen(false) : setPhaseBoth('playing')}
               className="w-full rounded-sm border border-white/25 bg-white/10 px-4 py-3 font-bold uppercase tracking-widest text-white"
-              data-testid="button-resume"
+              data-pad-primary data-pad-back data-testid="button-resume"
             >
               {liveDashboardOpen ? 'Close dashboard' : 'Resume'}
             </button>
@@ -2895,7 +2974,7 @@ export function RunScreen({
 
       {phase === 'paused' && runSettingsOpen ? (
         <ViewportOverlay>
-        <div className="absolute inset-0 z-[70] overflow-y-auto bg-background" data-testid="overlay-run-settings">
+        <div className="absolute inset-0 z-[70] overflow-y-auto bg-background" data-pad-scope data-testid="overlay-run-settings">
           <SettingsPanel onBack={() => setRunSettingsOpen(false)} />
         </div>
         </ViewportOverlay>
@@ -2903,7 +2982,7 @@ export function RunScreen({
 
       {phase === 'paused' && pauseSoundtrackOpen ? (
         <ViewportOverlay>
-        <div className="ui-fade-in absolute inset-0 z-[70] overflow-y-auto bg-background" data-testid="overlay-pause-soundtrack">
+        <div className="ui-fade-in absolute inset-0 z-[70] overflow-y-auto bg-background" data-pad-scope data-testid="overlay-pause-soundtrack">
           <MusicPanel onBack={() => setPauseSoundtrackOpen(false)} />
         </div>
         </ViewportOverlay>
@@ -2914,6 +2993,7 @@ export function RunScreen({
         <ViewportOverlay>
         <div
           className={meta.liveModeEnabled ? 'absolute bottom-20 right-2 z-50 flex max-h-[42dvh] w-[min(58vw,220px)] flex-col items-center justify-center overflow-y-auto border border-blue-300/45 bg-black/90 p-2 shadow-[0_0_28px_rgba(96,165,250,.25)]' : 'absolute inset-0 z-50 flex max-h-dvh flex-col items-center justify-center overflow-y-auto bg-black/92 px-4 py-6'}
+          data-pad-scope
           data-testid="overlay-reel"
         >
           <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.4em] text-white/50">Blue Box</p>

@@ -1,3 +1,4 @@
+import { ModalFocus } from './ModalFocus';
 import { overlayContainer } from './ViewportOverlay';
 /**
  * Full-screen operator viewer. Opened from a roster tile's magnifier (or by
@@ -96,10 +97,9 @@ export function OperatorInspector({ entries, startId, selectedId, onSelect, onCl
   );
 
   useEffect(() => {
-    dialogRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { event.preventDefault(); onClose(); }
-      else if (event.key === 'ArrowRight') { event.preventDefault(); go(1); }
+      if (event.defaultPrevented || (event.target instanceof HTMLInputElement && event.target.type === 'range')) return;
+      if (event.key === 'ArrowRight') { event.preventDefault(); go(1); }
       else if (event.key === 'ArrowLeft') { event.preventDefault(); go(-1); }
       else if (event.key === '+' || event.key === '=') setZoomStep((s) => Math.min(maxStep, (s ?? maxStep) + 1));
       else if (event.key === '-') setZoomStep((s) => Math.max(1, (s ?? maxStep) - 1));
@@ -113,6 +113,7 @@ export function OperatorInspector({ entries, startId, selectedId, onSelect, onCl
 
   // Portaled to the body so it sits above the page's own stacking contexts (floating Back, music button).
   return createPortal(
+    <ModalFocus onClose={onClose}>
     <div
       ref={dialogRef}
       tabIndex={-1}
@@ -238,7 +239,8 @@ export function OperatorInspector({ entries, startId, selectedId, onSelect, onCl
           </button>
         </aside>
       </div>
-    </div>,
+    </div>
+    </ModalFocus>,
     overlayContainer(),
   );
 }

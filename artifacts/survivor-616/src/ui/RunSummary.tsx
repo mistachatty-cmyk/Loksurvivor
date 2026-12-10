@@ -1,3 +1,4 @@
+import { runAdvice } from '@/game/data/playerJourney';
 /**
  * Post-run debrief. Owned by the design pass -- keep the export name and
  * props stable.
@@ -48,7 +49,7 @@ const RunRecapPlayer = lazy(() => import('@lok/recap/player').then((module) => (
 export interface RunSummaryProps {
   result: RunResult;
   onReturnToHub: () => void;
-  onRetry: () => void;
+  onRetry?: () => void;
   /** The map that naturally comes next, when the player can play it and the offer is switched on. */
   nextMap?: { name: string; onPlay: () => void };
   onOpenArchive?: (variantId: string) => void;
@@ -233,6 +234,73 @@ export function RunSummary({ result, onReturnToHub, onRetry, nextMap, onOpenArch
       className={positive ? 'border-t-8 border-primary' : 'border-t-8 border-destructive'}
     >
       <div className="max-w-4xl mx-auto w-full space-y-8 mt-4">
+        <section className="border border-primary/35 bg-black/70 p-4 sm:p-5" data-testid="run-next-action">
+          <p className="font-mono text-xs font-black uppercase tracking-widest text-primary">{t('journey.debrief.title')}</p>
+          <p className="my-2 text-sm leading-relaxed text-white/85">{t(`journey.debrief.${runAdvice({ ...result, endless: area.endless })}`)}</p>
+          <div className="mb-4 flex flex-wrap gap-x-5 gap-y-1 font-mono text-xs text-white/70">
+            <span>{t('journey.debrief.time', { time: formatClock(result.survivedSec) })}</span>
+            <span>{t('journey.debrief.kills', { count: result.kills })}</span>
+            <span>{t('journey.debrief.level', { level: result.level })}</span>
+          </div>
+          {/* Actions */}
+          <div className="flex flex-col gap-3" data-testid="run-summary-actions">
+            <button
+              type="button"
+              onClick={onReturnToHub}
+              className="min-h-14 w-full bg-primary px-4 py-4 text-sm font-black uppercase tracking-widest text-primary-foreground transition-colors hover:bg-white"
+              data-pad-primary={!onRetry && (!positive || !nextMap) ? true : undefined}
+              data-testid="button-return-hub"
+            >
+              {t('summary.headToHideout')}
+            </button>
+            {nextMap ? (
+              <button
+                type="button"
+                onClick={nextMap.onPlay}
+                className="flex min-h-14 w-full flex-col items-center justify-center border border-primary bg-primary/10 px-4 py-3 text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
+                data-pad-primary={positive ? true : undefined}
+                data-testid="button-next-map"
+              >
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] opacity-80">{t('summary.nextMap')}</span>
+                <span className="text-sm font-black uppercase tracking-widest">{nextMap.name}</span>
+              </button>
+            ) : null}
+            <div className="flex flex-col gap-3 sm:flex-row">
+              {onRetry ? <button
+                type="button"
+                onClick={onRetry}
+                className="flex-1 border border-border bg-card py-4 text-sm font-black uppercase tracking-widest text-white transition-colors hover:border-primary"
+                data-pad-primary={!positive || !nextMap ? true : undefined}
+                data-testid="button-run-again"
+              >
+                {t('summary.runItBack')}
+              </button> : null}
+              {challengeCode ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(challengeCode).then(() => setCodeCopied(true)).catch(() => undefined);
+                  }}
+                  className="inline-flex flex-1 items-center justify-center gap-2 border border-border bg-card py-4 text-sm font-black uppercase tracking-widest text-white transition-colors hover:border-primary"
+                  data-testid="button-copy-challenge-code"
+                  title={challengeCode}
+                >
+                  {codeCopied ? t('challenge.copied') : t('challenge.copy')}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => setShareOpen(true)}
+                className="inline-flex flex-1 items-center justify-center gap-2 border border-primary/40 bg-primary/5 py-4 text-sm font-black uppercase tracking-widest text-primary transition-colors hover:border-primary"
+                data-testid="button-share-recap"
+              >
+                <Share2 className="h-4 w-4" aria-hidden="true" />
+                {t('summary.share')}
+              </button>
+            </div>
+          </div>
+
+        </section>
         <LokJarNudge onOpenShop={onOpenLokShop} />
 
         {fieldCreature ? (
@@ -1006,61 +1074,6 @@ export function RunSummary({ result, onReturnToHub, onRetry, nextMap, onOpenArch
             )}
           </div>
         )}
-
-        {/* Actions */}
-        <div className="flex flex-col gap-3 pt-4" data-testid="run-summary-actions">
-          <button
-            type="button"
-            onClick={onReturnToHub}
-            className="min-h-14 w-full bg-primary px-4 py-4 text-sm font-black uppercase tracking-widest text-primary-foreground transition-colors hover:bg-white"
-            data-testid="button-return-hub"
-          >
-            {t('summary.headToHideout')}
-          </button>
-          {nextMap ? (
-            <button
-              type="button"
-              onClick={nextMap.onPlay}
-              className="flex min-h-14 w-full flex-col items-center justify-center border border-primary bg-primary/10 px-4 py-3 text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
-              data-testid="button-next-map"
-            >
-              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] opacity-80">{t('summary.nextMap')}</span>
-              <span className="text-sm font-black uppercase tracking-widest">{nextMap.name}</span>
-            </button>
-          ) : null}
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <button
-              type="button"
-              onClick={onRetry}
-              className="flex-1 border border-border bg-card py-4 text-sm font-black uppercase tracking-widest text-white transition-colors hover:border-primary"
-              data-testid="button-run-again"
-            >
-              {t('summary.runItBack')}
-            </button>
-            {challengeCode ? (
-              <button
-                type="button"
-                onClick={() => {
-                  void navigator.clipboard?.writeText(challengeCode).then(() => setCodeCopied(true)).catch(() => undefined);
-                }}
-                className="inline-flex flex-1 items-center justify-center gap-2 border border-border bg-card py-4 text-sm font-black uppercase tracking-widest text-white transition-colors hover:border-primary"
-                data-testid="button-copy-challenge-code"
-                title={challengeCode}
-              >
-                {codeCopied ? t('challenge.copied') : t('challenge.copy')}
-              </button>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => setShareOpen(true)}
-              className="inline-flex flex-1 items-center justify-center gap-2 border border-primary/40 bg-primary/5 py-4 text-sm font-black uppercase tracking-widest text-primary transition-colors hover:border-primary"
-              data-testid="button-share-recap"
-            >
-              <Share2 className="h-4 w-4" aria-hidden="true" />
-              {t('summary.share')}
-            </button>
-          </div>
-        </div>
 
         {shareOpen ? (
           <Suspense fallback={null}>

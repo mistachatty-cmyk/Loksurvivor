@@ -7,6 +7,471 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
+      "number": 307,
+      "version": "0.67.0",
+      "date": "2026-12-10",
+      "publishedAt": "2026-12-10T13:03:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Couch play foundations",
+      "body": [
+        "Local Arena controllers retain their seats when another controller disconnects.",
+        "Move with the D-pad or left stick in the focused Arena canvas.",
+        "Solo, Arena and Crew console canvases share a bounded TV rendering resolution."
+      ]
+    },
+    {
+      "number": 306,
+      "version": "0.66.0",
+      "date": "2026-12-10",
+      "publishedAt": "2026-12-10T13:02:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Safer crowd processing",
+      "body": [
+        "Spatial collision cells now handle negative coordinates without confusing them with empty slots.",
+        "Invalid spatial keys cannot corrupt the collision lookup.",
+        "Reduce repeated arithmetic for bouncing loot and electrical enemy chains."
+      ]
+    },
+    {
+      "number": 305,
+      "version": "0.65.0",
+      "date": "2026-12-10",
+      "publishedAt": "2026-12-10T13:01:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Steadier engine timing",
+      "body": [
+        "Ultimate and interaction presses wait for the next simulation step on high-refresh displays.",
+        "Pause transitions discard leftover simulation time and queued actions.",
+        "Reduce decorative weather work at the lowest visual budget, keeping road feedback and gameplay lighting."
+      ]
+    },
+    {
+      "number": 304,
+      "version": "0.64.0",
+      "date": "2026-12-10",
+      "publishedAt": "2026-12-10T13:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Small touches, easier controls",
+      "body": [
+        "The chest latch moves controller focus to the next unfinished dial and then to Release.",
+        "Reconnect controllers without accidentally confirming a menu or triggering held run actions.",
+        "Adjust road rhythm and touch echo strength independently, and jump between settings sections with bumpers."
+      ]
+    },
+    {
+      "number": 303,
+      "version": "0.63.0",
+      "date": "2026-12-10",
+      "publishedAt": "2026-12-10T12:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "A controller-friendly collection",
+      "body": [
+        "Browse Lok Chat conversations, albums, filters and mystery cards using controller bumpers.",
+        "Request a postcard or daily encouragement without typing a command.",
+        "Change dropdown filters with left and right; jump between roster, palette and shop sections."
+      ]
+    },
+    {
+      "number": 302,
+      "version": "0.62.0",
+      "date": "2026-12-10",
+      "publishedAt": "2026-12-10T11:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "A clearer path for controllers",
+      "body": [
+        "Use the bumpers to jump between map categories and unlocked maps in the level picker.",
+        "Menu focus follows aligned controls more reliably and stays visible on crowded screens.",
+        "Xbox virtual controller keys can navigate menus when the browser does not expose a native controller."
+      ]
+    },
+    {
+      "number": 301,
+      "version": "0.61.0",
+      "date": "2026-12-10",
+      "publishedAt": "2026-12-10T10:34:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "A road you can touch",
+      "body": [
+        "Tap the playfield to send a small ripple through the ground, even with music off.",
+        "Drag to steer and leave a short trail of contact echoes; music adds a second accent.",
+        "Reduced motion and lightweight settings keep a simple contact marker without affecting controls."
+      ]
+    },
+    {
+      "number": 300,
+      "version": "0.60.0",
+      "date": "2026-12-10",
+      "publishedAt": "2026-12-10T02:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "The road finds its rhythm",
+      "body": [
+        "Road markings carry traveling musical waves, with stronger accents on downbeats.",
+        "Street lights, rain ripples and fireflies respond to different parts of the music.",
+        "The effects respect reduced motion and lightweight graphics settings without changing combat."
+      ]
+    },
+    {
+      "number": 299,
+      "version": "0.59.0",
+      "date": "2026-12-09",
+      "publishedAt": "2026-12-09T17:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "The album shelf",
+      "body": [
+        "Choose a game album to browse its collection and see how many cards remain.",
+        "Multiple new discoveries now reveal in sequence rather than skipping earlier cards."
+      ]
+    },
+    {
+      "number": 298,
+      "version": "0.58.0",
+      "date": "2026-12-09",
+      "publishedAt": "2026-12-09T16:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Letters for the road",
+      "body": [
+        "Read a rotating daily encouragement note and collect occasional misdelivered weekend letters in Lok Chat.",
+        "Newly found gallery cards scroll into view and reveal with a gentle animation, respecting reduced motion.",
+        "The creator archive supports published sketches and development notes, ready for approved original artwork."
+      ]
+    },
+    {
+      "number": 297,
+      "version": "0.57.0",
+      "date": "2026-12-09",
+      "publishedAt": "2026-12-09T15:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "The traveling post",
+      "body": [
+        "Collect daily postcards, odd-hour discoveries and a quiet passage keepsake through Lok Chat.",
+        "Browse the new gallery by game, series, collectible type and discovery status. Your local collection survives clearing chat history.",
+        "Survivor inventory remains separate, with a shortcut to the cosmetic collection. Cross-game correspondence begins with three fictional guest postcards."
+      ]
+    },
+    {
+      "number": 296,
+      "version": "0.56.0",
+      "date": "2026-12-09",
+      "publishedAt": "2026-12-09T14:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "The quiet passage",
+      "body": [
+        "Hidden chat commands reveal little surprises from the hideout, without affecting rewards or progression.",
+        "Clearing a conversation now cancels pending replies, and old offer buttons are checked again before they can act.",
+        "Public crew chat no longer runs developer commands; shared chat receives an explicit selection of gameplay context."
+      ]
+    },
+    {
+      "number": 295,
+      "version": "0.55.0",
+      "date": "2026-12-09",
+      "publishedAt": "2026-12-09T13:15:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "The wider Lok world",
+      "body": [
+        "Ask the crew about sixteen connected games, tools and services, including Lok Party, Queens N Kings, Mech Arena, LokForge, LokPet and shared music.",
+        "Explore linked topics directly from the chat suggestions. Questions about player counts can use the actual game directory.",
+        "A reviewed offline knowledge catalog keeps new ecosystem content easy to add, validate and reuse without changing the conversation engine."
+      ]
+    },
+    {
+      "number": 294,
+      "version": "0.54.0",
+      "date": "2026-12-09",
+      "publishedAt": "2026-12-09T11:40:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Around the hideout",
+      "body": [
+        "Join the hideout group conversation with one-tap greetings, advice and weather questions. Crew respond individually in their own voices.",
+        "Conversation follow-ups now retain their topic and question context. Ask about the Paint Gallery, chest latch, chat and the Neon Sleeve, or review your last district.",
+        "Five new crew scenes, separate contact drafts and larger touch controls improve everyday hideout conversations."
+      ]
+    },
+    {
+      "number": 293,
+      "version": "0.53.0",
+      "date": "2026-12-07",
+      "publishedAt": "2026-12-07T17:41:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Living Pigments",
+      "body": [
+        "Nine new Paint Gallery commissions remix the existing GSIX color library, with clearer shadows, body tones and highlights. Browse Living Pigments, then test the selected reaction before purchasing.",
+        "Dodge folds unfurl and settle, woven threads reflect health, and metallic foil facets react to attacks. Three new personal finishes bring the same visual effects to the original fighter silhouettes without altering stats or progression.",
+        "World blending preserves clearer pixel-art value separation. Palette effects stay anchored when combined with a rotating aura, and personal effects keep their own pigment colors. Performance mode uses simplified geometry."
+      ]
+    },
+    {
+      "number": 292,
+      "version": "0.52.0",
+      "date": "2026-12-07",
+      "publishedAt": "2026-12-07T17:25:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "The pigment atelier",
+      "body": [
+        "Twenty original Paint Gallery commissions span pigment, textile, metal, ceramic and photographic colors: eight still palettes and twelve animated palettes across all four tiers.",
+        "Open the new collection directly, filter by rarity, preview six color roles, and see the chosen commission on Valor before buying.",
+        "Original V1 cosmetic previews share a stable pose footprint. Decorative effects move around the original model, not through its proportions. Power saving keeps the preview still, and only the selected swatches animate.",
+        "Shop ownership checks now skip repeated catalog scans; reserve and brand palettes cannot be bought through the local action. Existing ownership, pricing and combat power remain intact."
+      ]
+    },
+    {
+      "number": 291,
+      "version": "0.51.0",
+      "date": "2026-12-07",
+      "publishedAt": "2026-12-07T13:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "A little treasure ritual",
+      "body": [
+        "The rare Lucky Chest now opens with a small, optional three-dial cache alignment scene. Each notch clicks into place, and the reveal shows what was found.",
+        "A direct-open shortcut gives exactly the same reward without the puzzle. Cancel without spending anything; the cache still follows the original appearance window and one-claim limit.",
+        "An accessible chest shortcut appears when the cache is available, and the hideout no longer displays unavailable caches. Keyboard, touch and controller navigation use the same controls."
+      ]
+    },
+    {
+      "number": 290,
+      "version": "0.49.0",
+      "date": "2026-12-07",
+      "publishedAt": "2026-12-07T12:50:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Movement with its own anatomy",
+      "body": [
+        "Thirteen distinct non-human operators now use anatomy-specific dodge poses: quadrupeds move diagonal hoof pairs, swimmers ripple, serpents undulate, floaters glide, and crawlers alternate leg groups.",
+        "Mawheel braces inside its wheel instead of swinging fictional legs. Digital Russel lowers its comb and hops forward; Cryo-Mantis raises its four blades while ducking.",
+        "The original silhouettes, colors, five standard clips, timing, character abilities and game balance are preserved."
+      ]
+    },
+    {
+      "number": 289,
+      "version": "0.48.0",
+      "date": "2026-12-07",
+      "publishedAt": "2026-12-07T12:47:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Dodge with character",
+      "body": [
+        "Existing dodge actions now play a four-pose brace, launch and recovery sequence, with agile, protective and held-gear movement styles. Game speed and damage are unchanged.",
+        "Inspect Dash and Crouch in the Assets workshop with the same pixel scale across every action. Crouch is a workshop pose, not a new combat control.",
+        "Held props and loose clothing follow movement anchors. Approved Studio artwork keeps its original directional clips and the editable 192-frame format stays intact."
+      ]
+    },
+    {
+      "number": 288,
+      "version": "0.47.0",
+      "date": "2026-12-07",
+      "publishedAt": "2026-12-07T12:40:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Gear in motion",
+      "body": [
+        "Choose the striking hand and place extra held pieces independently in either hand. Extended attacks now keep rigid props attached to the outer grip instead of stretching or sliding into the arm.",
+        "Capes, tattered hems and scarf ends have secondary motion during walking and attacks. The original resting artwork and unmodified roster remain intact.",
+        "Staff keeper and Shieldbearer join the motion library, with wardstaff, fieldshield and relayblade available in the Assets wardrobe. Left-handed attacks and the extra layers survive share codes and Studio export."
+      ]
+    },
+    {
+      "number": 287,
+      "version": "0.46.0",
+      "date": "2026-12-06",
+      "publishedAt": "2026-12-06T19:20:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "More layers, more character",
+      "body": [
+        "Stack up to four extra accessories, back items or held pieces over the independent equipment slots. Adjust their color and pixel position, remove them individually, and undo changes without rebuilding an operator.",
+        "Duelist, Sharpshooter and Sneak join the reusable motion library with hand gestures, braced attacks and distinct walking posture. Compatible pixel eyes blink and follow the head without changing eyewear.",
+        "Extra gear follows its original body anchor and keeps its proportions. Forge sharing preserves the full assembly; Studio exports named extra layers wherever its layer budget allows."
+      ]
+    },
+    {
+      "number": 286,
+      "version": "0.45.0",
+      "date": "2026-12-06",
+      "publishedAt": "2026-12-06T18:22:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Build operators from the assets up",
+      "body": [
+        "The Forge Assets tab presents 210 part choices across 15 independent character slots, with isolated previews, color selection, a live assembled operator and undo support.",
+        "Six reusable motion sets work across outfit combinations. Inspect idle, walk, attack, hurt and death poses before saving or sharing a design; select a replay or inspect individual frames.",
+        "Open a separate, layered eight-view Character Studio draft directly from the assembly. Your Forge design and old drafts remain intact.",
+        "Nine more existing operators gain expressive motion. Five additional pixel-art wardrobe pieces join the catalog without replacing any original characters."
+      ]
+    },
+    {
+      "number": 285,
+      "version": "0.44.0",
+      "date": "2026-12-06",
+      "publishedAt": "2026-12-06T18:07:41Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Original operators, more expressive motion",
+      "body": [
+        "Twelve familiar operators have individual idle gestures and weapon-specific attack poses. The original pixel characters and colors are unchanged.",
+        "Faces and staff details follow the moving sprite; guests hold their attack poses, and primary aura and orbit weapons animate when firing or making contact.",
+        "Portraits redraw only when their animation frame changes. Unused directional calculations and temporary combat arrays are removed.",
+        "Character Studio has more editing room, preserves custom Forge detail in editable drafts, and adds more argyle and clothing detail options."
+      ]
+    },
+    {
+      "number": 284,
+      "version": "0.43.46",
+      "date": "2026-12-06",
+      "publishedAt": "2026-12-06T16:36:22Z",
+      "kind": "bugfix",
+      "categoryLabel": "Bugfix",
+      "categoryColor": "#34d399",
+      "categoryLore": "Small repairs keep the block moving.",
+      "title": "Lok Party result sync and hideout reward recovery",
+      "body": [
+        "Old, malformed and conflicting minigame reports can no longer overwrite the current round. Guests accept only a complete set of placements for the active round.",
+        "First-win Cred stays pending until the real Survivor save records its receipt. Interrupted saves retry safely, including preserving older receipt keys on reload; a full daily allowance defers the grant rather than consuming it. No payout limits or ranked rules changed.",
+        "Lok Party now tells you when hideout delivery is waiting instead of reporting a reward as sent prematurely."
+      ]
+    },
+    {
+      "number": 283,
+      "version": "0.43.45",
+      "date": "2026-12-06",
+      "publishedAt": "2026-12-06T15:06:10Z",
+      "kind": "bugfix",
+      "categoryLabel": "Bugfix",
+      "categoryColor": "#34d399",
+      "categoryLore": "Small repairs keep the block moving.",
+      "title": "Lok Party control handoff and pause reliability",
+      "body": [
+        "Choose controls or jump straight into practice from the Party hub. All ten arenas now honor Touch mode, and deliberate directional movement takes over from stale mouse aim.",
+        "The shared minigame pause freezes the entrance, effects and match clock and clears held input. Only the active arena owns pause; controller Y opens a leave confirmation.",
+        "Ring Run Rush and Lok Drop have a safe exit during board rounds. The device calibration card stays out of Lok Party, and interrupted touches no longer become phantom taps."
+      ]
+    },
+    {
+      "number": 282,
+      "version": "0.43.44",
+      "date": "2026-12-06",
+      "publishedAt": "2026-12-06T14:51:00Z",
+      "kind": "bugfix",
+      "categoryLabel": "Bugfix",
+      "categoryColor": "#34d399",
+      "categoryLore": "Small repairs keep the block moving.",
+      "title": "Crowd performance, companion readiness and new commissions",
+      "body": [
+        "Million Horde moves its waiting crowd with fewer repeated coordinate reads and divisions, keeping the same member, actor and promotion budgets.",
+        "Starter companions now show Partner instead of an infinite countdown; timed companions show their remaining time, phase and actual attack cooldown. LokPet battle status descriptions reflect the current effect, and Leech is marked as harmful to its target.",
+        "Paper Circuit, Mercury Moth and Rust Observatory join the palette gallery. Search by name or effect, filter to owned commissions, and clear the filters with one action."
+      ]
+    },
+    {
+      "number": 281,
+      "version": "0.43.43",
+      "date": "2026-12-06",
+      "publishedAt": "2026-12-06T03:50:00Z",
+      "kind": "bugfix",
+      "categoryLabel": "Bugfix",
+      "categoryColor": "#34d399",
+      "categoryLore": "Small repairs keep the block moving.",
+      "title": "Safer saves, smoother map handling and collection controls",
+      "body": [
+        "Controller Back now recognizes close actions across more collection and detail screens. Threat cards are keyboard-selectable, detail panels retain focus, and the floating fullscreen control stays out of open dialogs and the run HUD.",
+        "The two-tab save warning no longer accepts a damaged or unreadable save as progress. Endless minimap dragging saves its position when released instead of writing the entire profile on every movement.",
+        "Lev Nanite Phantoms and Singularity Colossi use the run seed for their special attacks so the same seed and inputs produce consistent behavior."
+      ]
+    },
+    {
+      "number": 280,
+      "version": "0.43.42",
+      "date": "2026-12-06",
+      "publishedAt": "2026-12-06T01:30:00Z",
+      "kind": "bugfix",
+      "categoryLabel": "Bugfix",
+      "categoryColor": "#34d399",
+      "categoryLore": "Small repairs keep the block moving.",
+      "title": "A clearer route through Survivor 616",
+      "body": [
+        "Run reports now start with the replay, next district and hideout actions, plus a short tip based on your run. The hideout guide points to ready companions, evolution paths and unexplored districts.",
+        "Companion changes can be saved without visiting the optional Look Lab. Mission retries and reload recovery preserve the original launch context.",
+        "Controller movement reaches rooms, crew runs and loading playgrounds; arena seats support mixed keyboard and controllers. First-run coaching uses the connected controller or rebound keyboard button and respects graphics preferences."
+      ]
+    },
+    {
+      "number": 279,
+      "version": "0.43.41",
+      "date": "2026-12-05",
+      "publishedAt": "2026-12-05T19:45:00Z",
+      "kind": "bugfix",
+      "categoryLabel": "Bugfix",
+      "categoryColor": "#34d399",
+      "categoryLore": "Small repairs keep the block moving.",
+      "title": "Quiet hideout visits and controller menus",
+      "body": [
+        "Rescued allies now visit the walking scene one at a time with varied gaps. Character sizes are bounded and recalculate when the screen changes; room services and the full crew roster remain available.",
+        "Map selection has a clearer Play action, controller focus can reach scrolled cards, and level-up and pause menus keep navigation inside their own controls. Press the bound pause button during live upgrade choices to navigate them without stopping the world."
+      ]
+    },
+    {
       "number": 278,
       "version": "0.43.40",
       "date": "2026-12-02",

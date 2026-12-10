@@ -6,6 +6,7 @@
  * reads as pixel art without needing image atlases.
  */
 
+import { dashPoseElapsed, playerMovementAnim } from '@/game/sprites/movementMotion';
 import { LOK_BOTS_BY_ID } from '@/game/data/lokBots';
 import { CURSES } from '@/game/data/twists';
 import { wagonButtons } from '@/game/engine/world';
@@ -17,7 +18,9 @@ import { drawGlyph } from '../../ui/lokGlyphCanvas';
 import { drawRescue, drawRescuePointer } from './rescueArt';
 import { drawDungeonChest, drawDungeonEntrances, drawDungeonExit } from './objectiveArt';
 import type { LokGlyphKey } from '../../ui/lokGlyphs.generated';
-import { shakeScale } from '@/anim/motion';
+import { drawTouchEchoes, type TouchEcho } from './touchEcho';
+import { roadRhythm, roadLaneWave, QUIET_ROAD, type RoadRhythm } from './roadRhythm';
+import { prefersReducedMotion, shakeScale } from '@/anim/motion';
 import { bassShakeAmount, bassShakeThreshold, runBassShaker } from '@/anim/bassShake';
 import { beatBus } from '@/game/audio/beatBus';
 import { ENEMY_QUIRKS_BY_ID } from '@/game/data/enemyQuirks';
@@ -34,6 +37,8 @@ import { evolvedRig } from '@/game/engine/petEvolution';
 import { ALLIES_BY_ID } from '@/game/data/progression';
 import type { AreaSky, EnemyDef, ObstacleDef, SpritePalette, StormCloudMode } from '@/game/types';
 import { buildingSupplyPoint, getBuildingPrefab } from '@/game/engine/chunks';
+import { isReactivePalette } from '@/game/data/reactivePalettes';
+import { drawReactivePalette, reactivePaletteAmount } from './reactivePalette';
 import { blendSpritePalettes } from '@/game/data/characterSkins';
 
 import { drawRig, drawShadow, studioDirection } from './sprite';
@@ -95,6 +100,10 @@ export interface Viewport {
   overlay?: boolean;
   /** With `overlay`, keep whatever the caller already drew on the canvas (the reveal layer) instead of clearing it first. */
   preserve?: boolean;
+  roadEffectStrength?: number;
+  touchEffectStrength?: number;
+  touchEchoes?: readonly TouchEcho[];
+  touchNow?: number;
 }
 
 type ViewBounds = { left: number; top: number; right: number; bottom: number };
@@ -256,7 +265,7 @@ function drawAuthoredGroundTiles(ctx: CanvasRenderingContext2D, w: World) {
 }
 
 /** Small, deterministic bits of city dressing that sit between the combat props. */
-function drawStreetDressing(ctx: CanvasRenderingContext2D, w: World, left: number, top: number, right: number, bottom: number) {
+function drawStreetDressing(ctx: CanvasRenderingContext2D, w: World, left: number, top: number, right: number, bottom: number, rhythm: RoadRhythm = QUIET_ROAD) {
   // Purely cosmetic (per the comment above) and an unconditional per-viewport-cell
   // cost independent of enemy count -- skip entirely at the lowest quality tier.
   if (w.graphicsQuality === 'performance') return;
@@ -283,9 +292,20 @@ function drawStreetDressing(ctx: CanvasRenderingContext2D, w: World, left: numbe
         ctx.lineTo(x + 142, y + 34 + n * 18);
         ctx.stroke();
         ctx.setLineDash([]);
+        if (!dungeon && rhythm.lane > .01) {
+          const wave = roadLaneWave(rhythm, x / step, y / step);
+          ctx.strokeStyle = accent;
+          ctx.globalAlpha = .08 * rhythm.lane + .36 * wave;
+          ctx.lineWidth = 2 + 2 * rhythm.bass;
+          ctx.beginPath();
+          ctx.moveTo(x + 18, y + 34 + n * 18);
+          ctx.lineTo(x + 18 + (124 * (.3 + .7 * wave)), y + 34 + n * 18);
+          ctx.stroke();
+          ctx.lineWidth = 2;
+        }
       }
       if (!dungeon && n > 0.78) {
-        ctx.globalAlpha = 0.16;
+        ctx.globalAlpha = 0.16 + rhythm.phrase * .26;
         ctx.strokeStyle = accent;
         ctx.beginPath();
         ctx.moveTo(x + 20, y + 150);
@@ -659,7 +679,7 @@ function drawBirds(ctx: CanvasRenderingContext2D, w: World, left: number, top: n
 const FIREFLY_CELL = 260;
 
 /** A handful of road stretches glow with small clusters of hovering light bugs. */
-function drawRoadFireflies(ctx: CanvasRenderingContext2D, w: World, left: number, top: number, right: number, bottom: number) {
+function drawRoadFireflies(ctx: CanvasRenderingContext2D, w: World, left: number, top: number, right: number, bottom: number, rhythm: RoadRhythm = QUIET_ROAD) {
   const clip = clipToArena(w, left, top, right, bottom);
   const startX = Math.floor(clip.left / FIREFLY_CELL) * FIREFLY_CELL;
   const startY = Math.floor(clip.top / FIREFLY_CELL) * FIREFLY_CELL;
@@ -675,13 +695,13 @@ function drawRoadFireflies(ctx: CanvasRenderingContext2D, w: World, left: number
       const count = 3 + Math.floor(hashCell(gx - 4, gy + 4) * 4);
       for (let i = 0; i < count; i += 1) {
         const seed = hashCell(gx + i * 7.3, gy - i * 3.1);
-        const orbitR = 14 + seed * 30;
+        const orbitR = (14 + seed * 30) * (1 + .22 * rhythm.ripple);
         const orbitSpeed = i % 2 === 0 ? 1 : -1;
         const angle = w.now / (700 + seed * 500) * orbitSpeed + seed * Math.PI * 2;
         const fx = cx + Math.cos(angle) * orbitR;
         const fy = cy + Math.sin(angle * 1.3) * orbitR * 0.6;
-        const glow = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(w.now / (240 + seed * 200) + seed * 10));
-        const r = 10 + glow * 6;
+        const glow = Math.min(1, 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(w.now / (240 + seed * 200) + seed * 10)) + .35 * rhythm.sparkle);
+        const r = 10 + glow * 6 + rhythm.bass * 4;
         const gradient = ctx.createRadialGradient(fx, fy, 0, fx, fy, r);
         gradient.addColorStop(0, `rgba(214, 245, 140, ${0.55 * glow})`);
         gradient.addColorStop(1, 'rgba(214, 245, 140, 0)');
@@ -963,7 +983,7 @@ function drawAtmosphericParticles(
  */
 const PUDDLE_TILE = 64;
 
-function drawPuddleRipples(ctx: CanvasRenderingContext2D, w: World, left: number, top: number, right: number, bottom: number, intensity: number) {
+function drawPuddleRipples(ctx: CanvasRenderingContext2D, w: World, left: number, top: number, right: number, bottom: number, intensity: number, rhythm: RoadRhythm = QUIET_ROAD) {
   if (intensity <= 0) return;
   const clip = clipToArena(w, left, top, right, bottom);
   const startX = Math.floor(clip.left / PUDDLE_TILE) * PUDDLE_TILE;
@@ -979,8 +999,8 @@ function drawPuddleRipples(ctx: CanvasRenderingContext2D, w: World, left: number
       const py = y + 14 + noise * 12;
       for (let i = 0; i < 3; i += 1) {
         const t = ((w.now / 1400) + i / 3 + noise * 7) % 1;
-        const radius = 3 + t * 19;
-        ctx.globalAlpha = (1 - t) * 0.45 * intensity;
+        const radius = 3 + t * 19 + rhythm.ripple * 5;
+        ctx.globalAlpha = (1 - t) * (0.45 + rhythm.ripple * .2) * intensity;
         ctx.beginPath();
         ctx.ellipse(px, py, radius, radius * 0.4, 0, 0, Math.PI * 2);
         ctx.stroke();
@@ -1595,10 +1615,10 @@ function timeOfDayTint(phase: number): string {
   return `rgba(${r}, ${g}, ${bl}, ${alpha.toFixed(3)})`;
 }
 
-function drawLightPool(ctx: CanvasRenderingContext2D, w: World) {
+function drawLightPool(ctx: CanvasRenderingContext2D, w: World, rhythm: RoadRhythm = QUIET_ROAD) {
   // The player's pool of light breathes with the low end -- the most legible
   // beat cue on screen, because it moves the whole frame rather than a sprite.
-  const radius = 340 * (w.audio.source === 'none' ? 1 : 1 + 0.16 * w.audio.bands.sub + 0.1 * w.beatPulse);
+  const radius = 340 * (1 + .16 * rhythm.bass + .10 * rhythm.lane + .05 * rhythm.phrase);
   const gradient = ctx.createRadialGradient(w.player.x, w.player.y, 20, w.player.x, w.player.y, radius);
   gradient.addColorStop(0, 'rgba(255,255,255,0.075)');
   gradient.addColorStop(0.55, 'rgba(255,255,255,0.03)');
@@ -2945,7 +2965,7 @@ function glowSprite(color: string, radius: number): HTMLCanvasElement | null {
   return sprite;
 }
 
-function drawObjectLighting(ctx: CanvasRenderingContext2D, w: World, bounds: ViewBounds) {
+function drawObjectLighting(ctx: CanvasRenderingContext2D, w: World, bounds: ViewBounds, rhythm: RoadRhythm = QUIET_ROAD) {
   const LIGHT_MARGIN = 280;
   for (const prop of w.breakables) {
     if (prop.broken || !prop.chainActive || prop.landedHeatActive || (!prop.vx && !prop.vy) || !isNearView(prop.x, prop.y, bounds, LIGHT_MARGIN)) continue;
@@ -3044,10 +3064,11 @@ function drawObjectLighting(ctx: CanvasRenderingContext2D, w: World, bounds: Vie
     const pulse = b.kind === 'neon-sign' ? neonFlicker(w.now, b.uid) : 1;
     ctx.save();
     ctx.globalAlpha = pulse;
+    const swell = b.kind === 'street-lamp' ? rhythm.bass * .14 : b.kind === 'neon-sign' ? rhythm.sparkle * .18 : 0;
     // The glow is the same soft disc every frame, so it is painted once to a small sprite and stamped.
     const glow = glowSprite(color, radius);
     if (glow) {
-      ctx.drawImage(glow, b.x - glow.width / 2, b.y - glow.height / 2);
+      ctx.drawImage(glow, b.x - glow.width * (1+swell) / 2, b.y - glow.height * (1+swell) / 2, glow.width * (1+swell), glow.height * (1+swell));
     } else {
       const gradient = ctx.createRadialGradient(b.x, b.y, 4, b.x, b.y, radius);
       gradient.addColorStop(0, `${color}55`);
@@ -6015,10 +6036,10 @@ function drawActors(
     drawShadow(ctx, p.x, p.y + 2, p.radius * (1 - fallProgress * 0.65));
 
     if (p.dashUntil > w.now) {
-      const dashProgress = clamp((w.now - p.dashStartedAt) / 180, 0, 1);
+      const dashProgress = dashPoseElapsed(w.now, p.dashStartedAt, p.dashUntil) / 180;
       ctx.save();
       ctx.lineCap = 'round';
-      for (let i = 4; i >= 1; i -= 1) {
+      for (let i = w.effectMotionEnabled ? 4 : 1; i >= 1; i -= 1) {
         ctx.globalAlpha = (1 - i / 5) * (1 - dashProgress * 0.35);
         ctx.strokeStyle = w.character.palette.accentBright;
         ctx.lineWidth = 3 + (5 - i);
@@ -6054,6 +6075,7 @@ function drawActors(
     const accent = w.character.palette.accentBright;
     const glow = w.character.palette.glow;
     const phase = w.now / 1000;
+    ctx.save(); // isolate all aura transforms from palette effects
     if (w.runAuraStyle === 'radar-sweep') {
       ctx.translate(p.x, p.y + 2);
       ctx.rotate(phase * 2.4);
@@ -6345,19 +6367,23 @@ function drawActors(
       ctx.restore();
     }
 
+    ctx.restore(); // outer ring context remains active
     const paletteEffect = w.paletteEffect;
     // Effect colors follow the equipped theme, so a gold-rain palette rains gold, not the fighter's own accent.
-    const fxAccent = w.worldColorPalette?.accentBright ?? accent;
-    const fxGlow = w.worldColorPalette?.glow ?? glow;
+    const fxAccent = w.paletteEffectColors?.accentBright ?? w.worldColorPalette?.accentBright ?? accent;
+    const fxGlow = w.paletteEffectColors?.glow ?? w.worldColorPalette?.glow ?? glow;
     if (paletteEffect) {
       const cycle = phase * Math.PI * 2 * paletteEffect.speed;
       const intensity = paletteEffect.intensity;
       ctx.translate(p.x, p.y + 2);
       ctx.strokeStyle = paletteEffect.kind === 'prism' ? fxAccent : fxGlow;
-      ctx.shadowColor = paletteEffect.kind === 'prism' ? w.character.palette.accent : fxGlow;
+      ctx.shadowColor = paletteEffect.kind === 'prism' ? (w.paletteEffectColors?.accent ?? w.character.palette.accent) : fxGlow;
       ctx.shadowBlur = 8 + intensity * 14;
       ctx.lineWidth = 1.5 + intensity * 1.5;
-      if (paletteEffect.kind === 'glow') {
+      if (isReactivePalette(paletteEffect.kind)) {
+        const amount = reactivePaletteAmount(paletteEffect.kind, w.now, p.dashUntil, p.dashStartedAt, p.hp, p.maxHp, p.anim === 'attack', p.animStartedAt, w.effectMotionEnabled);
+        drawReactivePalette(ctx, paletteEffect.kind, p.radius, amount, intensity, fxAccent, fxGlow, w.graphicsQuality === 'performance');
+      } else if (paletteEffect.kind === 'glow') {
         ctx.globalAlpha = 0.28 + Math.sin(cycle) * 0.08;
         ctx.beginPath();
         ctx.ellipse(0, 0, p.radius + 18, (p.radius + 18) * 0.44, 0, 0, Math.PI * 2);
@@ -6372,7 +6398,7 @@ function drawActors(
         for (let i = 0; i < 3; i += 1) {
           const offset = Math.sin(cycle + i * 2.1) * 5;
           ctx.globalAlpha = (0.22 + i * 0.09) * intensity;
-          ctx.strokeStyle = [w.character.palette.accent, w.character.palette.accentBright, w.character.palette.glow][i]!;
+          ctx.strokeStyle = i === 0 ? (w.paletteEffectColors?.accent ?? w.character.palette.accent) : i === 1 ? fxAccent : fxGlow;
           ctx.beginPath();
           ctx.ellipse(offset, i - 1, p.radius + 11 + i * 4, (p.radius + 11 + i * 4) * 0.4, 0, 0, Math.PI * 2);
           ctx.stroke();
@@ -6546,7 +6572,7 @@ function drawActors(
           ctx.restore();
         }
         ctx.globalAlpha = 0.5 + open * 0.4;
-        ctx.fillStyle = w.character.palette.accentBright;
+        ctx.fillStyle = fxAccent;
         ctx.beginPath();
         ctx.arc(0, 0, 2 + open, 0, Math.PI * 2);
         ctx.fill();
@@ -6566,7 +6592,7 @@ function drawActors(
         pts.forEach(([x, y], i) => {
           const tw = 0.55 + 0.45 * Math.sin((w.effectMotionEnabled ? phase * 4 : 0) + i * 2.3);
           ctx.globalAlpha = Math.min(1, (0.4 + intensity * 0.5) * tw);
-          ctx.fillStyle = i % 2 ? w.character.palette.accentBright : fxAccent;
+          ctx.fillStyle = i % 2 ? fxAccent : fxGlow;
           ctx.fillRect(x - 2.5, y - 0.75, 5, 1.5);
           ctx.fillRect(x - 0.75, y - 2.5, 1.5, 5);
         });
@@ -6622,18 +6648,19 @@ function drawActors(
       ctx.shadowColor = w.character.palette.glow;
       ctx.shadowBlur = 13 + Math.sin(w.now / 180) * 3;
     }
+    const poseAnim = playerMovementAnim(p.anim, w.outcome === 'running', p.falling, w.effectMotionEnabled, p.dashUntil, w.now);
     drawRig(
       ctx,
       w.character.rig,
       w.character.palette,
-      p.anim,
-      w.now - p.animStartedAt,
+      poseAnim,
+      poseAnim === 'dash' ? dashPoseElapsed(w.now, p.dashStartedAt, p.dashUntil) : p.anim === 'idle' && !w.effectMotionEnabled ? 0 : w.now - p.animStartedAt,
       p.x,
       p.y + 2 + fallProgress * 12,
       p.facing,
       scale * (1 - fallProgress * 0.72) * musicVisual(w, w.character.react, 'scale'),
       {
-        direction: studioDirection(p.vx, p.vy, p.facing),
+        direction: w.character.rig.studioV3?.approvalState === 'approved' ? studioDirection(p.vx, p.vy, p.facing) : undefined,
         flash: w.now < p.hitFlashUntil,
         outline: true,
         alpha: blink ? 0.45 : stealthed ? stealthAlpha : 1,
@@ -7162,7 +7189,7 @@ function drawActors(
       enemy.facing,
       SPRITE_SCALE * sizeClassScale(enemy.def) * (enemy.radius / enemy.baseRadius) * (1 - fallProgress * 0.72) * musicVisual(w, enemy.def.react, 'scale'),
       {
-        direction: studioDirection(enemy.vx, enemy.vy, enemy.facing),
+        direction: enemy.def.rig.studioV3?.approvalState === 'approved' ? studioDirection(enemy.vx, enemy.vy, enemy.facing) : undefined,
         // In a packed crowd every enemy flashing white at once blots the screen out, so only a third of them flash.
         flash: w.now < enemy.hitFlashUntil && (w.enemies.length < 45 || enemy.uid % 3 === 0),
         outline: outlineEnemies || enemy.def.family === 'Boss' || enemy.def.sizeClass === 'giant',
@@ -7379,12 +7406,12 @@ function drawGuests(ctx: CanvasRenderingContext2D, w: World) {
       guest.character.rig,
       guest.character.palette,
       guest.anim,
-      w.now - guest.animStartedAt,
+      guest.anim === 'idle' && !w.effectMotionEnabled ? 0 : w.now - guest.animStartedAt,
       guest.x,
       guest.y + 2,
       guest.facing,
       SPRITE_SCALE,
-      { flash: w.now < guest.hitFlashUntil, outline: true, alpha: 1 },
+      { direction: guest.character.rig.studioV3?.approvalState === 'approved' ? studioDirection(guest.vx, guest.vy, guest.facing) : undefined, flash: w.now < guest.hitFlashUntil, outline: true, alpha: 1 },
     );
     ctx.save();
     ctx.font = 'bold 10px ui-monospace, SFMono-Regular, Menlo, monospace';
@@ -7855,6 +7882,7 @@ export function renderWorld(ctx: CanvasRenderingContext2D, w: World, view: Viewp
   const profile = SKY_PROFILES[sky];
   // Settings toggle: some players would rather birds/fireflies stay put
   // through bad weather than duck out of sight for it.
+  const rhythm = overlay || sky === 'roofed' ? QUIET_ROAD : roadRhythm(w.audio, {beat:w.beatPulse, downbeat:w.downbeatPulse, onset:w.onsetPulse}, prefersReducedMotion(), visualBudget === 'minimal' || w.graphicsQuality === 'performance', view.roadEffectStrength);
   const showBirds = profile.birds || !w.wildlifeSheltersInRain;
   const showFireflies = profile.fireflies || !w.wildlifeSheltersInRain;
   const cloudPuffs = overlay ? [] : computeCloudPuffs(w, profile, left, top, right, bottom);
@@ -7878,28 +7906,29 @@ export function renderWorld(ctx: CanvasRenderingContext2D, w: World, view: Viewp
       ctx.fillRect(left, top, right - left, bottom - top);
       ctx.globalAlpha = 1;
     }
-    drawCloudShadows(ctx, cloudPuffs, profile);
+    if (visualBudget !== 'minimal') drawCloudShadows(ctx, cloudPuffs, profile);
     drawWetSheen(ctx, w, left, top, right, bottom, profile.rain);
     drawCityMapFeatures(ctx, w);
     drawEndlessRouteEvent(ctx, w);
     drawBuildingInterior(ctx, w);
-    drawStreetDressing(ctx, { ...w, area: { ...w.area, ground } }, left, top, right, bottom);
+    drawStreetDressing(ctx, { ...w, area: { ...w.area, ground } }, left, top, right, bottom, rhythm);
     drawMapSetPieces(ctx, w);
     drawMillionHordeCrowd(ctx, w, viewBounds);
-    drawLightPool(ctx, w);
+    drawLightPool(ctx, w, rhythm);
     drawLandmark(ctx, w);
     drawDistrictIncursion(ctx, w);
-    drawObjectLighting(ctx, w, viewBounds);
+    drawObjectLighting(ctx, w, viewBounds, rhythm);
     if (sky !== 'roofed') {
       drawSteamVents(ctx, w, left, top, right, bottom);
-      if (showFireflies) drawRoadFireflies(ctx, w, left, top, right, bottom);
-      if (profile.litter) drawWindLitter(ctx, w, left, top, right, bottom);
-      drawPuddleRipples(ctx, w, left, top, right, bottom, profile.rain);
+      if (showFireflies && visualBudget !== 'minimal') drawRoadFireflies(ctx, w, left, top, right, bottom, rhythm);
+      if (profile.litter && visualBudget !== 'minimal') drawWindLitter(ctx, w, left, top, right, bottom);
+      drawPuddleRipples(ctx, w, left, top, right, bottom, profile.rain, rhythm);
     }
     drawBeacons(ctx, w);
     drawArenaEdges(ctx, w, { left, top, right, bottom });
     drawFog(ctx, w, left, top, right, bottom);
     drawDungeonRoomBorder(ctx, w);
+    if (view.touchEchoes?.length) drawTouchEchoes(ctx, view.touchEchoes, view.touchNow ?? 0, groundAccent(w), prefersReducedMotion(), visualBudget === 'minimal' || w.graphicsQuality === 'performance', rhythm.lane, zoom, view.touchEffectStrength);
   }
   drawPersistentAura(ctx, w);
   drawRescue(ctx, w);

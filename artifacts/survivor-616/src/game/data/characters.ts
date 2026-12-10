@@ -1,3 +1,7 @@
+import { refineCreatureMovement } from '@/game/sprites/creatureMotion';
+import { withMovementMotion } from '@/game/sprites/movementMotion';
+import { applyOperatorMotion, EXTRA_ORIGINAL_MOTION } from '@/game/sprites/operatorMotion';
+import { refineCharacterMotion } from '@/game/sprites/characterMotion';
 import { arachnidRig, blobRig, eelRig, expressiveRig, giantRig, humanoidRig, quadrupedRig, roosterRig, serpentRig, triangleRig } from '@/game/sprites/rigs';
 import type { CharacterDef, SpriteRig } from '@/game/types';
 import { palette } from './authoring';
@@ -2403,6 +2407,14 @@ export const CHARACTERS: CharacterDef[] = [
   ...NEW_CAST_WAVE_2,
   ...NEW_CAST_STREET_LIFE,
 ];
+
+for (const character of CHARACTERS) {
+  character.rig = refineCharacterMotion(character.id, character.rig);
+  const extra = EXTRA_ORIGINAL_MOTION[character.id];
+  if (extra) character.rig = applyOperatorMotion(character.rig, extra);
+  else if (!character.rig.movement) character.rig = withMovementMotion(character.rig, character.id === 'shade' || character.id === 'lilstinger' ? 'agile' : character.id === 'glacierwarden' || character.id === 'riftwitch' || character.id === 'finblum' || character.id === 'artisanvalor' ? 'staff' : character.id === 'foreman' || character.id === 'masky' ? 'brawler' : 'steady');
+  character.rig = refineCreatureMovement(character.id, character.rig);
+}
 
 export const CHARACTERS_BY_ID: Record<string, CharacterDef> = Object.fromEntries(
   CHARACTERS.map((c) => [c.id, c]),

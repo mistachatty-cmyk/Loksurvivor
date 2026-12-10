@@ -1,3 +1,4 @@
+import { ModalFocus } from './ModalFocus';
 import { ViewportOverlay } from './ViewportOverlay';
 import { useState, useMemo } from 'react';
 import { GameIcon } from './GameIcon';
@@ -139,6 +140,7 @@ export function CardMatrixChartModal({
 
   return (
     <ViewportOverlay>
+    <ModalFocus onClose={onClose}>
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 p-3 sm:p-6 backdrop-blur-md"
       role="dialog"
@@ -174,7 +176,7 @@ export function CardMatrixChartModal({
               type="button"
               onClick={onClose}
               className="grid h-8 w-8 place-items-center border border-white/20 bg-black/50 text-white/70 hover:border-white/50 hover:text-white"
-              aria-label="Close chart modal"
+              data-pad-back aria-label="Close chart modal"
             >
               <X className="h-4 w-4" />
             </button>
@@ -899,6 +901,7 @@ export function CardMatrixChartModal({
         </div>
       </div>
     </div>
+    </ModalFocus>
     </ViewportOverlay>
   );
 }

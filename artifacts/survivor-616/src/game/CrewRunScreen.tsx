@@ -1,3 +1,6 @@
+import { gameplayCanvasDpr, isConsoleBrowser } from '@/lib/renderScale';
+import { safeFrameDelta } from '@/game/engine/fixedFrame';
+import { sceneGamepad } from '@/lib/sceneGamepad';
 /**
  * Crew run: an open co-op room built on the arena's relay. One crewmate hosts; the others drop in and out at
  * any time, from the Crew overlay or the "your crew is in a run" prompt, and the room keeps going. Everyone
@@ -228,9 +231,11 @@ export function CrewRunScreen({ role, crewId, characterId, areaId, onExit }: Cre
       keysRef.current.add(event.key.toLowerCase());
     };
     const up = (event: KeyboardEvent) => keysRef.current.delete(event.key.toLowerCase());
+    const clear = () => keysRef.current.clear();
+    window.addEventListener('blur', clear);
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
-    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
+    return () => { window.removeEventListener('blur', clear); window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
   }, []);
 
   // The run loop.
@@ -260,10 +265,10 @@ export function CrewRunScreen({ role, crewId, characterId, areaId, onExit }: Cre
     let view: Viewport = { width: 1, height: 1, dpr: 1 };
 
     const resize = (): Viewport => {
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
       const rect = canvas.getBoundingClientRect();
       const width = Math.max(1, rect.width);
       const height = Math.max(1, rect.height);
+      const ratio = gameplayCanvasDpr(width, height, window.devicePixelRatio || 1, isConsoleBrowser());
       const bw = Math.max(1, Math.round(width * ratio));
       const bh = Math.max(1, Math.round(height * ratio));
       if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
@@ -274,13 +279,15 @@ export function CrewRunScreen({ role, crewId, characterId, areaId, onExit }: Cre
     const myMove = (): ArenaMove => {
       const stick = stickRef.current;
       if (stick) return quantize(stickToMove(stick.dx, stick.dy, STICK_RADIUS));
-      return quantize(readArenaInputs(keysRef.current, 1)[0]!);
+      const pad = sceneGamepad(canvas);
+      if (pad && (pad.x || pad.y)) return quantize({ moveX: pad.x, moveY: pad.y });
+      return quantize(readArenaInputs(keysRef.current, 1, [])[0]!);
     };
 
     const frame = (time: number) => {
       raf = requestAnimationFrame(frame);
       if (document.hidden) { last = time; return; }
-      const dt = Math.min((time - last) / 1000, 0.1);
+      const dt = safeFrameDelta(time, last);
       last = time;
       if (time - sizeAt > 250) { sizeAt = time; view = resize(); }
       const mine = myMove();
@@ -398,7 +405,7 @@ export function CrewRunScreen({ role, crewId, characterId, areaId, onExit }: Cre
   const outcome = worldRef.current?.outcome ?? 'cleared';
   return (
     <div className="relative h-dvh w-full touch-none select-none overflow-hidden bg-black" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} data-testid="crewrun-screen">
-      <canvas ref={canvasRef} className="block h-full w-full" />
+      <canvas ref={canvasRef} className="block h-full w-full" tabIndex={ended ? -1 : 0} data-pad-world data-pad-primary aria-label={t('journey.crew.canvas')} />
       {stickView ? (
         <div className="pointer-events-none fixed" style={{ left: stickView.ox - STICK_RADIUS, top: stickView.oy - STICK_RADIUS, width: STICK_RADIUS * 2, height: STICK_RADIUS * 2 }}>
           <div className="h-full w-full rounded-full border border-white/30 bg-white/5" />
@@ -433,11 +440,11 @@ export function CrewRunScreen({ role, crewId, characterId, areaId, onExit }: Cre
       </div>
 
       {ended ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/75 px-6 text-center font-mono text-white" data-testid="crewrun-over">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/75 px-6 text-center font-mono text-white" data-pad-scope data-testid="crewrun-over">
           <div className="text-xl font-black uppercase tracking-widest">{t(outcome === 'cleared' ? 'crewrun.cleared' : 'crewrun.fell')}</div>
           <div className="space-y-1 text-sm">{board.map((row) => <div key={row.id}>{row.name}: {row.kills}</div>)}</div>
           <p className="max-w-sm text-xs text-white/60">{t('crewrun.unranked')}</p>
-          <button type="button" onClick={onExit} className="border border-white/40 px-4 py-2 text-xs font-bold uppercase tracking-widest hover:bg-white/10" data-testid="button-crewrun-done">{t('crewrun.back')}</button>
+          <button type="button" onClick={onExit} className="border border-white/40 px-4 py-2 text-xs font-bold uppercase tracking-widest hover:bg-white/10" data-pad-primary data-pad-back data-testid="button-crewrun-done">{t('crewrun.back')}</button>
         </div>
       ) : null}
     </div>

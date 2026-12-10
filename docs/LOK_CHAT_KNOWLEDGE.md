@@ -50,3 +50,33 @@ New app: pass `knowledge: { pack, profiles }` to `createChatEngine`.
 ## Not done yet
 List questions ("which enemy teleports?"), per-person voice frames, discovery spoiler gates, the general-world pack, richer `how` text for factions, searching the
 lokserver-knowledge doc as cards, a UI chip showing who to ask.
+
+## Ecosystem authoring (0.55.0)
+
+Survivor now compiles an additional reviewed catalog from
+`artifacts/survivor-616/src/game/data/ecosystemKnowledge.ts`. These entries
+cover connected games, tools, account and collection services. Descriptions
+refer to established project concepts and do not assert live uptime or feature
+availability. Party capacity is derived from the existing shared directory;
+the Queens N Kings destination comes from the vendored invite registry.
+
+For future content:
+
+1. Add one catalog record with a stable ID, name, aliases, short factual
+   clauses, related IDs, source reference and review date. Prefer verified
+   manifest or directory fields for changing facts.
+2. The package-level `compileKnowledgeCatalog` merges packs and rejects
+   duplicate IDs and missing review metadata; `validateKnowledgePack` checks
+   references, unsafe text, ambiguous names and fact length.
+3. From the game folder run
+   `node --import tsx scripts/export-ecosystem-knowledge.ts` to refresh
+   `docs/LOK_CHAT_ECOSYSTEM_CATALOG.md`. Use `--check` to detect stale output.
+4. Run game and shared chat suites. Add a golden question for new question
+   types, not a separate engine branch for each game.
+5. A consumer of @lok/chat can compose other reviewed packs using the same
+   compiler, without importing Survivor cast data. The related-question helper
+   returns canonical prompts, never user text. The active Survivor UI exposes
+   two related cards when available.
+
+No runtime web requests or LLM calls are required. Unverified multiplayer
+details, pricing, availability and current releases should not be invented.

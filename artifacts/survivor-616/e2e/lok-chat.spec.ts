@@ -193,3 +193,51 @@ test.describe('LOK Chat', () => {
     await expect(page.getByTestId('lok-chat-thread')).not.toContainText(/storefronts|streetlight/i);
   });
 });
+
+test('contact drafts remain private and group shortcuts do not require typing', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await page.addInitScript(() => localStorage.setItem('survivor616.meta.v1', JSON.stringify({ version: 5, onboarded: true, totalRuns: 3, hideoutArrivalEnabled: false, starterLokPetOnboardingComplete: true, rescuedAllyIds: ['vee', 'mamajo'] })));
+  await page.goto('/?screen=hub');
+  await page.getByTestId('dock-chat').click();
+  await page.getByTestId('lok-chat-row-vee').click();
+  await page.getByTestId('lok-chat-input').fill('a private draft');
+  await page.getByTestId('lok-chat-row-mamajo').click();
+  await expect(page.getByTestId('lok-chat-input')).toHaveValue('');
+  await page.getByTestId('lok-chat-row-vee').click();
+  await expect(page.getByTestId('lok-chat-input')).toHaveValue('a private draft');
+  await page.getByTestId('lok-chat-row-channel').click();
+  await page.getByTestId('lok-chat-group-quick-hello').click();
+  await expect(page.getByTestId('lok-chat-channel-mine')).toHaveCount(1);
+  await expect(page.getByTestId('lok-chat-group-quick-hello')).toBeEnabled({ timeout: 15000 });
+});
+
+test('ecosystem questions expose related game suggestions', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem('survivor616.meta.v1', JSON.stringify({ version: 5, onboarded: true, totalRuns: 3, hideoutArrivalEnabled: false, starterLokPetOnboardingComplete: true, rescuedAllyIds: ['vee'] })));
+  await page.goto('/?screen=hub');
+  await page.getByTestId('dock-chat').click();
+  await page.getByTestId('lok-chat-quick-x:ecosystem-guide').click();
+  await expect(page.getByTestId('lok-chat-thread')).toContainText(/GSix Arcade/i);
+  const related = page.getByTestId('lok-chat-quick-x:related:ecosystem:queens');
+  await expect(related).toBeEnabled({ timeout: 12000 });
+  await related.click();
+  await expect(page.getByTestId('lok-chat-thread')).toContainText(/strategy game|royal armies/i, { timeout: 12000 });
+});
+
+test('traveling postcard gallery collects, filters and persists on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => { if (!localStorage.getItem('survivor616.meta.v1')) localStorage.setItem('survivor616.meta.v1', JSON.stringify({version:5,onboarded:true,totalRuns:3,hideoutArrivalEnabled:false,starterLokPetOnboardingComplete:true,hideoutEvents:'off',rescuedAllyIds:['vee']})); });
+  await page.goto('/?screen=hub');
+  await page.getByTestId('dock-chat').click();
+  await page.getByTestId('button-lok-chat-gallery').click();
+  await page.getByRole('button', {name:'Request a postcard'}).click();
+  await page.getByTestId('button-lok-chat-gallery').click();
+  await page.getByRole('button', {name:'Collected',exact:true}).click();
+  await expect(page.getByText('Last Light on the Street')).toBeVisible();
+  await page.screenshot({path: 'test-results/lok-chat-gallery-mobile.png'});
+  await page.reload();
+  await page.getByTestId('dock-chat').click();
+  await page.getByTestId('button-lok-chat-gallery').click();
+  await page.getByRole('button', {name:'Collected',exact:true}).click();
+  await expect(page.getByText('Last Light on the Street')).toBeVisible();
+});
