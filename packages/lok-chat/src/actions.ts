@@ -16,6 +16,7 @@ import {
   type ChatReply,
   type DetectedIntent,
 } from './engine';
+import { publicChatContext } from './publicContext';
 import { featureOn, type FeatureFlags } from './features';
 import { localDay } from './moods';
 import { pickScenes, type ScenePerson } from './scenes';
@@ -72,8 +73,10 @@ export function createChatActions({ engine, store, features, pace }: ChatActions
     onDelivered?: () => void;
   }): SendResult {
     const { allyId, buildContext, now, rng } = input;
+    const generation = store.generation();
+    const active = () => store.generation() === generation && on('chat');
     const before = threadOf(store.get(), allyId);
-    const ctx = { ...buildContext(allyId, before.affinity), conv: before.conv, day: localDay(now), events: store.get().events };
+    const ctx = { ...publicChatContext(buildContext(allyId, before.affinity)), conv: before.conv, day: localDay(now), events: store.get().events };
     const detected = input.detected ?? engine.detectIntent(input.text, ctx.others);
     const reply = engine.replyToIntent(detected, ctx, rng, before.recent);
     // Quick people answer fast and slow ones take their time; long replies sometimes come as two bubbles.
@@ -94,15 +97,16 @@ export function createChatActions({ engine, store, features, pace }: ChatActions
     });
 
     setTimeout(() => {
+      if (!active()) { input.onDelivered?.(); return; }
       deliver(allyId, parts[0]!, now + delayMs);
       const finish = (extra: number): void => {
         if (tierUp) {
-          const warmer = buildContext(allyId, threadOf(store.get(), allyId).affinity);
-          setTimeout(() => deliver(allyId, engine.proactiveLine('tierUp', warmer, rng), now + delayMs + extra + 1400), input.instant ? 300 : 1400);
+          const warmer = publicChatContext(buildContext(allyId, threadOf(store.get(), allyId).affinity));
+          setTimeout(() => { if (active()) deliver(allyId, engine.proactiveLine('tierUp', warmer, rng), now + delayMs + extra + 1400); }, input.instant ? 300 : 1400);
         }
         input.onDelivered?.();
       };
-      if (parts[1]) setTimeout(() => { deliver(allyId, parts[1]!, now + delayMs + secondMs); finish(secondMs); }, secondMs);
+      if (parts[1]) setTimeout(() => { if (!active()) { input.onDelivered?.(); return; } deliver(allyId, parts[1]!, now + delayMs + secondMs); finish(secondMs); }, secondMs);
       else finish(0);
     }, delayMs);
 
@@ -137,7 +141,7 @@ export function createChatActions({ engine, store, features, pace }: ChatActions
       }),
     });
     for (const pick of picks) {
-      const ctx = input.buildContext(pick.id, threadOf(store.get(), pick.id).affinity);
+      const ctx = publicChatContext(input.buildContext(pick.id, threadOf(store.get(), pick.id).affinity));
       const text = engine.proactiveLine(pick.kind, ctx, input.rng);
       store.update((s) => setProactiveAt(appendMessage(s, pick.id, { id: store.newMessageId(input.now), from: pick.id, text, at: input.now }, { unread: openThreadId !== pick.id }), pick.id, input.now));
     }
@@ -200,10 +204,15 @@ export function createChatActions({ engine, store, features, pace }: ChatActions
   }): string[] {
     if (!on('group') || input.people.length === 0) return [];
     const { people, rng, now } = input;
+    const generation = store.generation();
     store.update((s) => logChannel(s, { id: store.newMessageId(now), from: ME, text: input.text, at: now }));
     const detected = engine.detectIntent(input.text, people);
     const named = detected.subject && people.some((p) => p.id === detected.subject!.id) ? detected.subject.id : undefined;
-    const shuffled = [...people].sort(() => rng() - 0.5).map((p) => p.id);
+    const shuffled = people.map(p => p.id);
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.min(i, Math.floor(rng() * (i + 1)));
+      [shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!];
+    }
     const order = [...(named ? [named] : []), ...shuffled.filter((id) => id !== named)];
     const count = Math.min(order.length, 1 + (rng() < 0.55 ? 1 : 0) + (rng() < 0.25 ? 1 : 0));
     const responders = order.slice(0, count);
@@ -212,14 +221,14 @@ export function createChatActions({ engine, store, features, pace }: ChatActions
     const channelTexts = store.get().channel.map((e) => e.text);
     responders.forEach((id, i) => {
       const person = people.find((p) => p.id === id)!;
-      const ctx = { ...input.buildContext(id, threadOf(store.get(), id).affinity), conv: emptyConv(), day, events: [], oneShot: true };
+      const ctx = { ...publicChatContext(input.buildContext(id, threadOf(store.get(), id).affinity)), conv: emptyConv(), day, events: [], oneShot: true };
       // The first person named is being talked about, not asked; answer a mention of them as a story.
-      const intent = detected.intent === 'crew' && detected.subject?.id === id ? { intent: 'story' as const } : { intent: detected.intent, subject: detected.subject };
+      const intent = detected.intent === 'crew' && detected.subject?.id === id ? { intent: 'story' as const } : detected;
       const reply = engine.replyToIntent(intent, ctx, rng, channelTexts);
       wait += input.instant ? 300 : (i === 0 ? 800 : 1100) + typingMs(reply.text, 0.8);
       const at = now + wait;
       setTimeout(() => {
-        store.update((s) => logChannel(s, { id: store.newMessageId(at), from: id, text: reply.text, at, roomName: person.room }));
+        if (store.generation() === generation && on('group')) store.update((s) => logChannel(s, { id: store.newMessageId(at), from: id, text: reply.text, at, roomName: person.room }));
         if (i === responders.length - 1) input.onDelivered?.();
       }, wait);
     });

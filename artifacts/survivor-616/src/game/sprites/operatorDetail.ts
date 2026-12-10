@@ -149,6 +149,11 @@ export const HAIR: Record<string, Feature> = {
 /* ------------------------------------------------------------------ */
 
 export const HEADWEAR: Record<string, Feature> = {
+  splitvisor: (g, c) => [
+    part('crest', g.head.x - 1, topRow(g), g.head.w + 2, 2, 'ink', 7.5),
+    part('crest', g.head.x, topRow(g) - 1, Math.max(1, Math.floor(g.head.w / 2) - 1), 1, c, 7.6),
+    part('crest', headRight(g) - Math.max(1, Math.floor(g.head.w / 2) - 1), topRow(g) - 1, Math.max(1, Math.floor(g.head.w / 2) - 1), 1, 'accentBright', 7.6),
+  ],
   none: () => [],
   beanie: (g, c) => [
     part('crest', g.head.x - 1, topRow(g) - 1, g.head.w + 2, 2, c, 7.5),
@@ -480,6 +485,21 @@ const midX = (g: OperatorGeo) => g.torso.x + Math.floor(g.torso.w / 2);
 const torsoTop = (g: OperatorGeo) => g.torso.y + g.torso.h;
 
 export const TOPS: Record<string, Feature> = {
+  patchwork: (g, c) => [
+    part('torso', g.torso.x, g.torso.y, g.torso.w, g.torso.h, 'bodyDark', 3.1),
+    part('torso', g.torso.x + 1, g.torso.y + 1, Math.max(1, Math.floor(g.torso.w / 2) - 1), Math.max(1, Math.floor(g.torso.h / 2)), c, 3.2),
+    part('torso', midX(g), torsoTop(g) - 3, Math.max(1, Math.floor(g.torso.w / 2) - 1), 2, 'accentBright', 3.2),
+    part('torso', midX(g), g.torso.y, 1, g.torso.h, 'ink', 3.3),
+  ],
+  argyle: (g, c) => {
+    const out = [part('torso', g.torso.x, g.torso.y, g.torso.w, g.torso.h, 'bodyDark', 3.1)];
+    for (let y = g.torso.y + 1; y < torsoTop(g) - 1; y += 4) {
+      for (let x = g.torso.x + 1; x < g.torso.x + g.torso.w - 2; x += 4) {
+        out.push(part('torso', x + 1, y, 1, 3, c, 3.2), part('torso', x, y + 1, 3, 1, c, 3.2));
+      }
+    }
+    return out;
+  },
   plain: () => [],
   jacket: (g, c) => [
     part('torso', midX(g), g.torso.y, 1, g.torso.h, 'ink', 3.3),
@@ -613,6 +633,12 @@ export const TOPS: Record<string, Feature> = {
 };
 
 export const SHOULDERS: Record<string, Feature> = {
+  splitmantle: (g, c) => [
+    part('torso', g.torso.x - 1, torsoTop(g) - 2, 3, 2, c, 4.6),
+    part('torso', g.torso.x + g.torso.w - 2, torsoTop(g) - 2, 3, 2, c, 4.6),
+    part('torso', g.torso.x, torsoTop(g) - 3, 1, 1, 'accentBright', 4.7),
+    part('torso', g.torso.x + g.torso.w - 1, torsoTop(g) - 3, 1, 1, 'accentBright', 4.7),
+  ],
   none: () => [],
   pads: (g, c) => [
     part('torso', g.torso.x - 1, torsoTop(g) - 2, 2, 2, c, 4.5),
@@ -656,6 +682,10 @@ function armParts(g: OperatorGeo, f: (side: 'L' | 'R', a: Rect) => SpritePart[])
 }
 
 export const SLEEVES: Record<string, Feature> = {
+  banded: (g, c) => armParts(g, (s, a) => {
+    const key = s === 'L' ? 'armL' : 'armR', z = s === 'L' ? 2.5 : 4.5;
+    return Array.from({ length: Math.ceil(a.h / 2) }, (_, i) => part(key, a.x, a.y + i * 2, a.w, 1, c, z));
+  }),
   none: () => [],
   cuffs: (g, c) => armParts(g, (s, a) => [part(s === 'L' ? 'armL' : 'armR', a.x, a.y, a.w, 1, c, s === 'L' ? 2.5 : 4.5)]),
   gloves: (g, c) => armParts(g, (s, a) => [part(s === 'L' ? 'armL' : 'armR', a.x, a.y, a.w, 2, c, s === 'L' ? 2.5 : 4.5)]),
@@ -702,6 +732,11 @@ export const LEGWEAR: Record<string, Feature> = {
 };
 
 export const BOOTS: Record<string, Feature> = {
+  anklebrace: (g, c) => g.legs.flatMap(l => [
+    part(l.key, l.x, l.y, l.w, 1, 'ink', 1.5),
+    part(l.key, l.x, l.y + 1, l.w, 1, c, 1.6),
+    part(l.key, l.x + Math.floor(l.w / 2), l.y + 2, 1, 1, 'accentBright', 1.7),
+  ]),
   none: () => [],
   boots: (g, c) => g.legs.map((l) => part(l.key, l.x, l.y, l.w, Math.min(2, l.h), c, 1.6)),
   sneakers: (g, c) => g.legs.flatMap((l) => [
@@ -773,6 +808,12 @@ export const ACCESSORIES: Record<string, Feature> = {
 };
 
 export const BACKS: Record<string, Feature> = {
+  relaypack: (g, c) => [
+    part('torso', g.torso.x - 3, g.torso.y + 1, 3, Math.max(3, g.torso.h - 2), 'ink', 2.2),
+    part('torso', g.torso.x - 3, g.torso.y + 2, 2, 2, c, 2.3),
+    part('torso', g.torso.x - 2, torsoTop(g) - 1, 1, 3, c, 2.3),
+    part('torso', g.torso.x - 3, torsoTop(g) + 2, 3, 1, 'glow', 2.3),
+  ],
   none: () => [],
   backpack: (g, c) => [part('torso', g.torso.x - 3, g.torso.y + 1, 3, Math.max(3, g.torso.h - 2), c, 2.2)],
   guitar: (g, c) => [
@@ -844,6 +885,12 @@ export const BACKS: Record<string, Feature> = {
 };
 
 export const HELD: Record<string, Feature> = {
+  tuningfork: (g, c) => g.armR ? [
+    part('armR', g.armR.x + 1, g.armR.y - 1, 1, 6, 'ink', 4.6),
+    part('armR', g.armR.x, g.armR.y + 4, 3, 1, c, 4.7),
+    part('armR', g.armR.x, g.armR.y + 5, 1, 3, c, 4.7),
+    part('armR', g.armR.x + 2, g.armR.y + 5, 1, 3, 'accentBright', 4.7),
+  ] : [],
   none: () => [],
   mic: (g, c) => g.armR ? [
     part('armR', g.armR.x, g.armR.y - 1, 1, 3, 'ink', 4.6),
@@ -909,6 +956,28 @@ export const HELD: Record<string, Feature> = {
   flag: (g, c) => g.armR ? [
     part('armR', g.armR.x + 1, g.armR.y - 1, 1, 8, 'ink', 4.6),
     part('armR', g.armR.x + 2, g.armR.y + 5, 4, 3, c, 4.7),
+  ] : [],
+  wardstaff: (g, c) => g.armR ? [
+    part('armR', g.armR.x + 1, g.armR.y - 3, 1, 12, 'ink', 4.6),
+    part('armR', g.armR.x, g.armR.y + 8, 3, 3, 'bodyDark', 4.7),
+    part('armR', g.armR.x - 1, g.armR.y + 9, 5, 1, c, 4.7),
+    part('armR', g.armR.x + 1, g.armR.y + 9, 1, 1, 'glow', 4.8),
+    part('armR', g.armR.x + 1, g.armR.y + 11, 1, 1, 'accentBright', 4.8),
+    part('armR', g.armR.x + 1, g.armR.y - 2, 1, 1, c, 4.7),
+  ] : [],
+  fieldshield: (g, c) => g.armR ? [
+    part('armR', g.armR.x - 1, g.armR.y, 6, 6, 'ink', 4.6),
+    part('armR', g.armR.x, g.armR.y - 1, 4, 1, 'ink', 4.6),
+    part('armR', g.armR.x, g.armR.y + 1, 4, 4, c, 4.7),
+    part('armR', g.armR.x + 1, g.armR.y + 2, 2, 2, 'bodyDark', 4.8),
+    part('armR', g.armR.x + 1, g.armR.y + 4, 2, 1, 'accentBright', 4.8),
+  ] : [],
+  relayblade: (g, c) => g.armR ? [
+    part('armR', g.armR.x + 1, g.armR.y - 2, 1, 4, 'ink', 4.6),
+    part('armR', g.armR.x, g.armR.y + 1, 3, 1, c, 4.7),
+    part('armR', g.armR.x + 1, g.armR.y + 2, 2, 6, 'bodyDark', 4.7),
+    part('armR', g.armR.x + 1, g.armR.y + 3, 1, 5, 'accentBright', 4.8),
+    part('armR', g.armR.x + 1, g.armR.y + 8, 1, 1, c, 4.8),
   ] : [],
 };
 
@@ -1018,7 +1087,44 @@ export function canDetailRig(rig: SpriteRig): boolean {
   return Boolean(geo) && rig.pixelHeight <= 32 && rig.parts.length <= 16;
 }
 
-function build(rig: SpriteRig, look: OperatorLook, geo: OperatorGeo): SpritePart[] {
+export const EXTRA_LAYER_SLOTS = ['accessory', 'back', 'held'] as const;
+export type ExtraLayerSlot = typeof EXTRA_LAYER_SLOTS[number];
+export interface OperatorExtraLayer {
+  slot: ExtraLayerSlot;
+  asset: string;
+  color: Col;
+  x: number;
+  y: number;
+  /** Left hand is optional; absent keeps the original right-hand placement. */
+  hand?: 'left';
+}
+export const MAX_EXTRA_LAYERS = 4;
+const EXTRA_TABLES = { accessory: ACCESSORIES, back: BACKS, held: HELD };
+const BLINK_EYES = new Set(['dots', 'wide', 'tall', 'big']);
+// A held prop is mirrored around the matching arm, never resized. Its new
+// grip key is driven by the posed arm's outer edge, not the arm origin.
+function heldParts(geo: OperatorGeo, asset: string, color: Col, left: boolean, articulate: boolean): SpritePart[] {
+  const parts = HELD[asset]!(geo, color);
+  if (!articulate && !left) return parts;
+  if (left && (!geo.armL || !geo.armR)) return [];
+  return parts.map(p => ({ ...p, key: left ? 'gripL' : 'gripR', lockSize: true,
+    x: left ? geo.armL!.x + geo.armL!.w - (p.x - geo.armR!.x) - p.w : p.x,
+    y: left ? p.y + geo.armL!.y - geo.armR!.y : p.y }));
+}
+
+/** Split only the loose hem, preserving the exact original resting pixels. */
+function backParts(geo: OperatorGeo, asset: string, color: Col, animate: boolean): SpritePart[] {
+  const parts = BACKS[asset]!(geo, color);
+  if (!animate || (asset !== 'cape' && asset !== 'tattered')) return parts;
+  return parts.flatMap(p => {
+    const hem = Math.min(p.h, Math.max(0, geo.torso.y - p.y + 1));
+    if (!hem) return [p];
+    const lower: SpritePart = { ...p, key: 'cloth', h: hem, lockSize: true };
+    return hem === p.h ? [lower] : [lower, { ...p, y: p.y + hem, h: p.h - hem }];
+  });
+}
+
+function build(rig: SpriteRig, look: OperatorLook, geo: OperatorGeo, layers: readonly OperatorExtraLayer[], animateEyes: boolean, heldHand?: 'left'): SpritePart[] {
   const extra: SpritePart[] = [];
   const headgear = hasBaseHeadgear(rig, geo);
   const faceCovered = hasBaseFaceCover(rig, geo);
@@ -1027,20 +1133,24 @@ function build(rig: SpriteRig, look: OperatorLook, geo: OperatorGeo): SpritePart
     extra.push(...HEADWEAR[look.headwear]!(geo, look.headwearColor));
   }
   if (!faceCovered) {
-    extra.push(...EYES[look.eyes]!(geo, look.eyeColor));
+    extra.push(...EYES[look.eyes]!(geo, look.eyeColor).map(p => animateEyes && BLINK_EYES.has(look.eyes) ? { ...p, key: 'eyes' as const } : p));
     extra.push(...BROWS[look.brows]!(geo, look.browColor));
     extra.push(...MOUTHS[look.mouth]!(geo, look.mouthColor));
     extra.push(...MARKS[look.mark]!(geo, look.markColor));
   }
-  extra.push(...TOPS[look.top]!(geo, look.topColor));
+  extra.push(...TOPS[look.top]!(geo, look.topColor).map((p, i) => animateEyes && look.top === 'scarf' && i === 1 ? { ...p, key: 'cloth' as const, lockSize: true } : p));
   extra.push(...SHOULDERS[look.shoulders]!(geo, look.shoulderColor));
   extra.push(...SLEEVES[look.sleeves]!(geo, look.sleeveColor));
   extra.push(...BELTS[look.belt]!(geo, look.beltColor));
   extra.push(...LEGWEAR[look.legwear]!(geo, look.legwearColor));
   extra.push(...BOOTS[look.boots]!(geo, look.bootsColor));
   extra.push(...ACCESSORIES[look.accessory]!(geo, look.accessoryColor));
-  extra.push(...BACKS[look.back]!(geo, look.backColor));
-  extra.push(...HELD[look.held]!(geo, look.heldColor));
+  extra.push(...backParts(geo, look.back, look.backColor, animateEyes));
+  extra.push(...heldParts(geo, look.held, look.heldColor, heldHand === 'left', animateEyes || heldHand === 'left'));
+  for (const [assetLayer, layer] of layers.entries()) {
+    const make = EXTRA_TABLES[layer.slot]?.[layer.asset];
+    if (make) extra.push(...(layer.slot === 'held' ? heldParts(geo, layer.asset, layer.color, layer.hand === 'left', true) : layer.slot === 'back' ? backParts(geo, layer.asset, layer.color, animateEyes) : make(geo, layer.color)).map(p => ({ ...p, x: p.x + layer.x, y: p.y + layer.y, lockSize: true, assetLayer })));
+  }
   return extra.flatMap((p) => {
     // Nothing is allowed to poke far above the sprite's frame; trim instead of dropping.
     if (p.y >= -1) return [p];
@@ -1055,10 +1165,10 @@ function build(rig: SpriteRig, look: OperatorLook, geo: OperatorGeo): SpritePart
  * a rig with no features to add comes back identical in silhouette. The
  * original rig is never mutated.
  */
-export function applyOperatorLook(rig: SpriteRig, look: OperatorLook): SpriteRig {
+export function applyOperatorLook(rig: SpriteRig, look: OperatorLook, layers: readonly OperatorExtraLayer[] = [], animateEyes = false, heldHand?: 'left'): SpriteRig {
   const geo = readOperatorGeo(rig);
   if (!geo) return rig;
-  const extra = build(rig, look, geo);
+  const extra = build(rig, look, geo, layers, animateEyes, heldHand);
   const faceCovered = hasBaseFaceCover(rig, geo);
   const basePartsOut = rig.parts.filter((p) => !(p.key === 'face' && !faceCovered && look.eyes !== 'none'));
   // Back items and tails stick out behind the sprite; keep the shadow/aura box honest.

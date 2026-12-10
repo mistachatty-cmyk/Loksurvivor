@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cyclePath, nextPartyControls, padWanted, pickPath } from './partyControls';
+import { cyclePath, nextPartyControls, padWanted, pickPath, partyDirection, partyPointerAllowed } from './partyControls';
 
 const opts = [{ id: 'left', dx: -100, dy: 0 }, { id: 'up', dx: 0, dy: -100 }, { id: 'right', dx: 100, dy: 10 }];
 
@@ -25,4 +25,17 @@ test('modes: auto follows the controller, gamepad forces it, touch ignores it', 
   assert.equal(padWanted('touch', true), false);
   assert.equal(nextPartyControls('auto'), 'pad');
   assert.equal(nextPartyControls('touch'), 'auto');
+});
+
+test('directional steering wins over stale pointer aim, but Touch ignores a connected pad', () => {
+  const pad = { connected: true, lx: 0.6, ly: -0.2, down: new Set(['right']) };
+  assert.deepEqual(partyDirection('auto', 0, 0, pad), { x: 0.6, y: -0.2 });
+  assert.deepEqual(partyDirection('touch', 0, 0, pad), { x: 0, y: 0 });
+  assert.deepEqual(partyDirection('auto', -1, 0, pad), { x: -1, y: 0 });
+  assert.deepEqual(partyDirection('pad', 0, 0, { ...pad, connected: false }), { x: 0, y: 0 });
+  assert.deepEqual(partyDirection('auto', 0, 0, { ...pad, lx: 0, ly: 0 }), { x: 1, y: 0 });
+  assert.equal(partyPointerAllowed('pad', true), false);
+  assert.equal(partyPointerAllowed('pad', false), true);
+  assert.equal(partyPointerAllowed('auto', true), true);
+  assert.equal(partyPointerAllowed('touch', true), true);
 });

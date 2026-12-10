@@ -4,10 +4,10 @@
  * Replaces `Map<number, T[]>` for the per-step enemy grid and the obstacle
  * grid: lookups are a multiplicative hash plus a short linear probe (no
  * boxed-key hashing), and bucket arrays are recycled on `clear()` so a rebuild
- * allocates nothing once the grid has warmed up. Keys must be non-negative
- * 31-bit integers (the world's `cx * 4096 + cy` cell keys always are).
+ * allocates nothing once the grid has warmed up. Keys are signed 32-bit integers; negative world coordinates are supported.
+ * Non-integer or out-of-range keys are ignored rather than corrupting probes.
  */
-const EMPTY = -1;
+const validKey = (key: number): boolean => (key | 0) === key;
 
 export class CellGrid<T> {
   /** Number of occupied cells. */
@@ -21,33 +21,35 @@ export class CellGrid<T> {
 
   constructor(initialBits = 11) {
     this.bits = initialBits;
-    this.keys = new Int32Array(1 << initialBits).fill(EMPTY);
+    this.keys = new Int32Array(1 << initialBits);
     this.buckets = new Array(1 << initialBits);
   }
 
   get(key: number): T[] | undefined {
+    if (!validKey(key)) return undefined;
     const keys = this.keys;
     const mask = keys.length - 1;
     let slot = Math.imul(key, 0x9e3779b1) >>> (32 - this.bits);
     for (;;) {
       const k = keys[slot]!;
+      if (this.buckets[slot] === undefined) return undefined;
       if (k === key) return this.buckets[slot];
-      if (k === EMPTY) return undefined;
       slot = (slot + 1) & mask;
     }
   }
 
   add(key: number, item: T): void {
+    if (!validKey(key)) return;
     const keys = this.keys;
     const mask = keys.length - 1;
     let slot = Math.imul(key, 0x9e3779b1) >>> (32 - this.bits);
     for (;;) {
       const k = keys[slot]!;
+      if (this.buckets[slot] === undefined) break;
       if (k === key) {
         this.buckets[slot]!.push(item);
         return;
       }
-      if (k === EMPTY) break;
       slot = (slot + 1) & mask;
     }
     if ((this.size + 1) * 2 > keys.length) {
@@ -89,7 +91,6 @@ export class CellGrid<T> {
       bucket.length = 0;
       this.pool.push(bucket);
       this.buckets[slot] = undefined;
-      this.keys[slot] = EMPTY;
     }
     used.length = 0;
     this.size = 0;
@@ -100,7 +101,7 @@ export class CellGrid<T> {
     const oldBuckets = this.buckets;
     const oldUsed = this.used;
     this.bits += 1;
-    this.keys = new Int32Array(1 << this.bits).fill(EMPTY);
+    this.keys = new Int32Array(1 << this.bits);
     this.buckets = new Array(1 << this.bits);
     this.used = [];
     const mask = this.keys.length - 1;
@@ -108,7 +109,7 @@ export class CellGrid<T> {
       const old = oldUsed[i]!;
       const key = oldKeys[old]!;
       let slot = Math.imul(key, 0x9e3779b1) >>> (32 - this.bits);
-      while (this.keys[slot] !== EMPTY) slot = (slot + 1) & mask;
+      while (this.buckets[slot] !== undefined) slot = (slot + 1) & mask;
       this.keys[slot] = key;
       this.buckets[slot] = oldBuckets[old];
       this.used.push(slot);

@@ -9,6 +9,8 @@
 import { addBounty, advanceBounties, isHuntAreaId, emptyBountyState, markCelebrated, normalizeBountyState, respondToBounty, type Bounty } from '@/game/data/bounties';
 import { SEASON_MODES } from '@/game/data/seasonalPalette';
 import { saveGuard } from '@/lib/saveGuard';
+import { LOK_PARTY_META_KEY, loadLokPartyMeta } from '@/party/lokPartyMeta';
+import { acknowledgePartyGrants, nextSurvivorGrant, isPartyGrantReceiptKey, partyGrantClaimKey, partyPaidToday, validSurvivorGrantId, PARTY_OUTBOX_EVENT, PARTY_RECEIPT_EVENT } from '@/party/partyGrantBridge';
 import { ENEMY_QUIRKS, ENEMY_QUIRKS_BY_ID } from '@/game/data/enemyQuirks';
 import {
   createContext,
@@ -1106,7 +1108,7 @@ function normalizeHideoutEventHistory(value: unknown): SavedLokPet['hideoutEvent
 function normalizeHideoutClaims(value: unknown): Record<string, number> {
   if (!isRecord(value)) return {};
   const entries = Object.entries(value).filter(
-    ([id, at]) => id.length > 0 && id.length <= 48 && typeof at === 'number' && Number.isFinite(at) && at > 0,
+    ([id, at]) => id.length > 0 && (id.length <= 48 || isPartyGrantReceiptKey(id)) && typeof at === 'number' && Number.isFinite(at) && at > 0,
   ) as Array<[string, number]>;
   return trimClaims(Object.fromEntries(entries.slice(0, MAX_CLAIMS * 4)));
 }
@@ -1787,14 +1789,16 @@ export function serializeMeta(meta: MetaState): string {
   return JSON.stringify(meta, null, 2);
 }
 
-function saveMeta(meta: MetaState) {
+function saveMeta(meta: MetaState): boolean {
   // Another tab changed the save: wait for the player to choose which copy to keep.
-  if (!saveGuard.requestWrite()) return;
+  if (!saveGuard.requestWrite()) return false;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(meta));
+    return true;
   } catch (error) {
     // A full or blocked storage quota must not break the game.
     console.warn('Could not save progress.', error);
+    return false;
   }
 }
 
@@ -3547,7 +3551,7 @@ function coreReducer(state: StoreState, action: Action): StoreState {
 
     case 'buyPalette': {
       const palette = THEMED_PALETTES_BY_ID[action.id];
-      if (!palette || state.meta.ownedPaletteIds.includes(palette.id) || state.meta.lootTokens < palette.cost) return state;
+      if (!palette || palette.availability || hasCatalogItem(state.meta, 'palettes', palette.id, state.meta.ownedPaletteIds) || state.meta.lootTokens < palette.cost) return state;
       return {
         ...state,
         meta: {
@@ -4014,10 +4018,12 @@ function coreReducer(state: StoreState, action: Action): StoreState {
     case 'claimLokPartyGrant': {
       // Lok Party's once-a-day bridge. One-way, idempotent by id, and paid through the same
       // capped choke point as every hideout reward, so Party can never inflate 616's economy.
-      const key = `lokparty:${action.grantId}`;
-      if (state.meta.hideoutClaims[key] !== undefined) return state;
+      if (state.devStash || state.meta.devModeAllUnlocks || !validSurvivorGrantId(action.grantId, action.cred, action.now)) return state;
+      const key = partyGrantClaimKey(action.grantId);
+      if (state.meta.hideoutClaims[key] !== undefined || partyPaidToday(state.meta.hideoutClaims, action.now)) return state;
       const paid = grantWithFallback(state.meta, { cred: action.cred }, undefined, { now: action.now, elixirCap: ELIXIR_CAP });
-      if (!paid.paid) return state;
+      // Leave the full grant pending when the remaining daily allowance is insufficient.
+      if (paid.applied.cred !== action.cred) return state;
       return { ...state, meta: { ...paid.meta, hideoutClaims: trimClaims({ ...paid.meta.hideoutClaims, [key]: action.now }) } };
     }
 
@@ -4913,12 +4919,10 @@ export interface MetaContextValue {
   setHideoutChoiceEvents: (mode: MetaState['hideoutChoiceEvents']) => void;
   activateHideoutProp: (propId: string, seed: number) => void;
   lookThroughSpyglass: () => void;
-  openLuckyChest: (seed: number) => void;
+  openLuckyChest: (seed: number, now?: number) => void;
   /** Gives the player the Ball. The LokShop purchase will call this. */
   grantBall: () => void;
   collectHideoutPickup: (kindId: string) => void;
-  /** Lok Party first-win bridge: pays capped cred once per grant id. */
-  claimLokPartyGrant: (grantId: string, cred: number) => void;
   playWithLokPet: (petId: string, verbId: string, seed: number, musicPlaying: boolean) => void;
   resolveChoiceEvent: (eventId: string, choiceId: string, seed: number, petId?: string, propId?: string) => void;
   careForLokPet: (id: string) => void;
@@ -5005,9 +5009,38 @@ export function MetaProvider({ children }: { children: ReactNode }) {
     lastCardPackReveal: null,
   }));
 
+  const [partyOutboxRevision, retryPartyOutbox] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
-    saveMeta(persistableMeta(state));
-  }, [state.meta, state.devStash]);
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === LOK_PARTY_META_KEY) retryPartyOutbox();
+    };
+    const onVisibility = () => { if (!document.hidden) retryPartyOutbox(); };
+    window.addEventListener(PARTY_OUTBOX_EVENT, retryPartyOutbox);
+    window.addEventListener('storage', onStorage);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener(PARTY_OUTBOX_EVENT, retryPartyOutbox);
+      window.removeEventListener('storage', onStorage);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
+
+  useEffect(() => {
+    const real = persistableMeta(state);
+    if (!saveMeta(real)) return;
+    // Only acknowledge an outbox after the real Survivor snapshot is durable.
+    // This also recovers a crash between the two independent localStorage writes.
+    try {
+      const store = window.localStorage;
+      if (!store.getItem(LOK_PARTY_META_KEY)) return;
+      const ids = acknowledgePartyGrants(store, real.hideoutClaims);
+      if (ids.length) window.dispatchEvent(new CustomEvent(PARTY_RECEIPT_EVENT, { detail: ids }));
+      if (state.devStash || state.meta.devModeAllUnlocks) return;
+      const now = Date.now();
+      const pending = nextSurvivorGrant(loadLokPartyMeta(store), real.hideoutClaims, now);
+      if (pending) dispatch({ type: 'claimLokPartyGrant', grantId: pending.id, cred: pending.amount, now });
+    } catch { /* unreadable Party storage must never interrupt Survivor */ }
+  }, [state.meta, state.devStash, partyOutboxRevision]);
 
   // Another tab wrote the save: stop overwriting it until the player picks a copy (see SaveGuardBanner).
   useEffect(() => {
@@ -5202,9 +5235,8 @@ export function MetaProvider({ children }: { children: ReactNode }) {
   const resolveChoiceEvent = useCallback((eventId: string, choiceId: string, seed: number, petId?: string, propId?: string) => dispatch({ type: 'resolveChoiceEvent', eventId, choiceId, seed, now: Date.now(), petId, propId }), []);
   const playWithLokPet = useCallback((petId: string, verbId: string, seed: number, musicPlaying: boolean) => dispatch({ type: 'playWithLokPet', petId, verbId, seed, now: Date.now(), musicPlaying }), []);
   const collectHideoutPickup = useCallback((kindId: string) => dispatch({ type: 'collectHideoutPickup', kindId, now: Date.now() }), []);
-  const claimLokPartyGrant = useCallback((grantId: string, cred: number) => dispatch({ type: 'claimLokPartyGrant', grantId, cred, now: Date.now() }), []);
   const grantBall = useCallback(() => dispatch({ type: 'grantBall' }), []);
-  const openLuckyChestAction = useCallback((seed: number) => dispatch({ type: 'openLuckyChest', now: Date.now(), seed }), []);
+  const openLuckyChestAction = useCallback((seed: number, now = Date.now()) => dispatch({ type: 'openLuckyChest', now, seed }), []);
   const lookThroughSpyglass = useCallback(() => dispatch({ type: 'lookThroughSpyglass', now: Date.now() }), []);
   const activateHideoutProp = useCallback((propId: string, seed: number) => dispatch({ type: 'activateHideoutProp', propId, seed, now: Date.now() }), []);
   const careForLokPet = useCallback((id: string) => dispatch({ type: 'careForLokPet', id, now: Date.now() }), []);
@@ -5515,7 +5547,6 @@ export function MetaProvider({ children }: { children: ReactNode }) {
       openLuckyChest: openLuckyChestAction,
       grantBall,
       collectHideoutPickup,
-      claimLokPartyGrant,
       playWithLokPet,
       resolveChoiceEvent,
       careForLokPet,

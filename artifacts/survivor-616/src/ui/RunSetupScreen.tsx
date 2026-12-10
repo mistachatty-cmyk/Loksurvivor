@@ -1,3 +1,6 @@
+import { useSfxPlayer } from '@/game/audio/useSfxPlayer';
+import { getActiveSoundPackStyle } from '@/game/data/soundPacks';
+import { useT } from '@/lib/i18n';
 import { ArrowLeft, Check, Circle, Cpu, Grid3X3, Monitor, PawPrint, Pencil, Sparkles } from 'lucide-react';
 import { Fragment, useState } from 'react';
 
@@ -55,6 +58,7 @@ function selectClass(selected: boolean) {
 }
 
 export function RunSetupScreen({ intent, areaId, challengeIds = [], onBack, onComplete }: RunSetupScreenProps) {
+  const t = useT();
   const {
     meta,
     unlockedAreas,
@@ -71,9 +75,10 @@ export function RunSetupScreen({ intent, areaId, challengeIds = [], onBack, onCo
     equipUiTheme,
     selectUiThemeSwatch,
   } = useMeta();
+  const sfx = useSfxPlayer(getActiveSoundPackStyle(meta.activeSoundPackId), meta.sfxEnabled);
   const [step, setStep] = useState<SetupStep>('companion');
   const [direction, setDirection] = useState<'right' | 'left'>('right');
-  const [selectedPetIds, setSelectedPetIds] = useState<string[]>(meta.selectedLokPetIds);
+  const [selectedPetIds, setSelectedPetIds] = useState<string[]>(() => meta.selectedLokPetIds.filter(id => meta.savedLokPets.some(p => p.id === id && p.stamina > 0)).slice(0, lokPetTeamCapacity(selectedCharacter)));
   const [namesOpenId, setNamesOpenId] = useState<string | null>(null);
   const [artStyle, setArtStyle] = useState(meta.lokPetArtStyle);
   const [graphicsQuality, setGraphicsQualityChoice] = useState(meta.graphicsQuality);
@@ -97,7 +102,7 @@ export function RunSetupScreen({ intent, areaId, challengeIds = [], onBack, onCo
   const runtimeTier = detectRuntimePerformanceTier();
   const customMap = areaId ? meta.customMaps.find((map) => map.id === areaId) : undefined;
   const briefingArea = areaId ? unlockedAreas.find((area) => area.id === areaId) ?? (customMap ? customMapToArea(customMap) : undefined) : undefined;
-  const briefingPets = meta.savedLokPets.filter((pet) => meta.selectedLokPetIds.includes(pet.id) && (pet.starter || pet.stamina > 0));
+  const briefingPets = meta.savedLokPets.filter((pet) => selectedPetIds.includes(pet.id) && pet.stamina > 0);
   const briefingContracts = availableChallengeContracts(meta).filter((contract) => challengeIds.includes(contract.id));
   const briefingModifiers = Object.entries(meta.runModifiers)
     .filter(([, enabled]) => enabled)
@@ -105,6 +110,7 @@ export function RunSetupScreen({ intent, areaId, challengeIds = [], onBack, onCo
 
   // One slot behaves like a radio button, as before; Collector characters can take a full team.
   const togglePet = (id: string) => {
+    sfx.play('uiClick');
     setSelectedPetIds((current) => {
       if (capacity <= 1) return [id];
       if (current.includes(id)) return current.filter((x) => x !== id);
@@ -114,6 +120,7 @@ export function RunSetupScreen({ intent, areaId, challengeIds = [], onBack, onCo
 
   const goToStep = (next: SetupStep) => {
     if (next === step) return;
+    sfx.play('uiNav');
     setDirection(next === 'look' ? 'right' : 'left');
     setStep(next);
   };
@@ -124,6 +131,7 @@ export function RunSetupScreen({ intent, areaId, challengeIds = [], onBack, onCo
   };
 
   const saveLookAndFinish = () => {
+    setLokPetLoadout(selectedPetIds);
     setLokPetArtStyle(artStyle);
     setGraphicsQuality(graphicsQuality);
     setUiBorderStyle(borderStyle);
@@ -151,8 +159,8 @@ export function RunSetupScreen({ intent, areaId, challengeIds = [], onBack, onCo
               </div>
             </div>
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-t border-white/10 pt-3 font-mono text-[9px] uppercase tracking-wider text-white/55">
-              <span>Move: WASD / arrows or touch pad</span>
-              <span>Dash: Space or touch button</span>
+              <span>Move: WASD / arrows, touch or left stick</span>
+              <span>Dash: Shift, touch or B (default)</span>
               <span>Modifiers: {briefingModifiers.length ? briefingModifiers.join(', ') : 'Standard rules'}</span>
               {briefingContracts.length ? <span className="text-amber-200">Contracts: {briefingContracts.map((contract) => contract.name).join(', ')}</span> : <span>No optional contracts</span>}
             </div>
@@ -221,8 +229,9 @@ export function RunSetupScreen({ intent, areaId, challengeIds = [], onBack, onCo
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <button
                 type="button"
-                onClick={() => setSelectedPetIds([])}
+                onClick={() => { sfx.play('uiClick'); setSelectedPetIds([]); }}
                 className={`min-h-36 border p-4 text-left transition ${selectedPetIds.length === 0 ? selectClass(true) : selectClass(false)}`}
+                aria-pressed={selectedPetIds.length === 0}
                 data-testid="button-run-setup-no-pet"
               >
                 <span className="grid h-14 w-14 place-items-center border border-white/20 bg-black/40 text-white/55"><PawPrint className="h-7 w-7" /></span>
@@ -239,12 +248,13 @@ export function RunSetupScreen({ intent, areaId, challengeIds = [], onBack, onCo
                     tabIndex={0}
                     onClick={() => togglePet(pet.id)}
                     onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
+                      if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
                         event.preventDefault();
                         togglePet(pet.id);
                       }
                     }}
                     className={`relative min-h-36 cursor-pointer border p-4 text-left transition ${selected ? selectClass(true) : selectClass(false)}`}
+                    aria-pressed={selected}
                     data-testid={`button-run-setup-pet-${pet.id}`}
                   >
                     {selected ? <Check className="absolute right-3 top-3 h-4 w-4 text-pink-100" /> : null}
@@ -288,14 +298,17 @@ export function RunSetupScreen({ intent, areaId, challengeIds = [], onBack, onCo
               </p>
             ) : null}
 
+            <div className="mt-5 flex flex-wrap gap-3">
+            <button type="button" data-pad-primary onClick={() => { setLokPetLoadout(selectedPetIds); onComplete(); }} className="min-h-14 bg-primary px-6 py-3 text-sm font-black uppercase text-primary-foreground hover:bg-white active:scale-[.98] transition" data-testid="button-run-setup-save-companion">{t(isLaunch ? 'journey.setup.play' : 'journey.setup.save')}</button>
             <button
               type="button"
               onClick={continueWithCompanion}
-              className="mt-5 flex min-h-14 w-full items-center justify-center gap-2 bg-cyan-100 px-6 py-4 text-sm font-black uppercase tracking-[.18em] text-slate-950 transition hover:bg-white sm:w-auto"
+              className="flex min-h-14 w-full items-center justify-center gap-2 border border-cyan-100/60 bg-cyan-100 px-6 py-4 text-sm font-black uppercase tracking-[.18em] text-slate-950 transition hover:bg-white sm:w-auto"
               data-testid="button-run-setup-next"
             >
               Next · Set your look <ArrowLeft className="h-4 w-4 rotate-180" />
             </button>
+            </div>
           </section>
         ) : (
           <section className="mt-5" data-lokpet-art-style={artStyle} data-ui-border-style={borderStyle} data-lokpet-border-style={lokPetBorderStyle} data-character-border-style={characterBorderStyle}>
@@ -304,7 +317,7 @@ export function RunSetupScreen({ intent, areaId, challengeIds = [], onBack, onCo
                 <p className="font-mono text-[10px] font-black uppercase tracking-[.22em] text-cyan-200">2 · Optional · Look Lab</p>
                 <h2 className="mt-1 text-xl font-black uppercase">Make it yours</h2>
               </div>
-              <button type="button" onClick={() => onComplete()} className="min-h-10 px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-white/55 hover:text-white" data-testid="button-run-setup-skip-look">
+              <button type="button" onClick={() => { setLokPetLoadout(selectedPetIds); onComplete(); }} className="min-h-10 px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-white/55 hover:text-white" data-testid="button-run-setup-skip-look">
                 Skip look · use saved
               </button>
             </div>

@@ -1,3 +1,5 @@
+import { openLokChat } from '@/lib/lokChatOpen';
+import { lokChatFeatureOn } from '@/lib/lokChatSetting';
 import { useEffect, useMemo, useRef } from 'react';
 import { Boxes, Coins, Hammer, KeyRound, PackageOpen, Sparkles } from 'lucide-react';
 
@@ -91,8 +93,9 @@ export function InventoryPanel({ onBack, onOpenCardShop }: { onBack: () => void;
   return (
     <ScreenLayout title={t('inv.title')} subtitle={t('inv.subtitle')} onBack={onBack}>
       <div className="space-y-8" data-testid="section-inventory">
+        {lokChatFeatureOn('chat') && <section data-pad-group="inventory-gallery" className="border border-amber-300/30 bg-amber-400/5 p-3"><h3 className="font-black text-amber-100">{t('lokChat.galleryTitle')}</h3><p className="my-2 text-xs text-white/65">{t('lokChat.galleryInventoryLink')}</p><button type="button" onClick={() => openLokChat('gallery')} className="min-h-11 border border-amber-300/50 px-3 text-xs font-bold text-amber-100">{t('lokChat.galleryOpen')}</button></section>}
         {/* Sealed packs: stacked by kind, opened right here. */}
-        <section data-testid="section-inventory-packs">
+        <section data-pad-group="inventory-packs" data-testid="section-inventory-packs">
           <SectionTitle
             icon={PackageOpen}
             aside={

@@ -11,6 +11,8 @@ import { useEffect, useRef } from 'react';
 import { CHARACTERS_BY_ID } from '@/game/data/characters';
 import { RING_STYLES } from '@/game/data/ringRuns';
 import { drawRig, drawShadow } from '@/game/render/sprite';
+import { prefersReducedMotion } from '@/anim/motion';
+import { partyDirection, partyPointerAllowed, padWanted, readPartyControls, PARTY_CONTROLS_EVENT } from './partyControls';
 import { useT } from '@/lib/i18n';
 import { ENTRANCE, PODIUM_MS } from './minigameKit';
 import { drawEntrance, drawPodium } from './stageArt';
@@ -181,7 +183,7 @@ export function RingRushArena({ seed, roster, onDone, getAudioContext }: Props) 
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
-    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const calm = prefersReducedMotion();
     const juice = createJuice(getAudioContext, { motion: calm ? 0 : 1, bpm: 128 });
     const state: RushState = createRingRush(seed, rosterRef.current);
     const me = state.runners.findIndex((r) => !r.bot);
@@ -212,6 +214,7 @@ export function RingRushArena({ seed, roster, onDone, getAudioContext }: Props) 
     const hopAt = state.runners.map(() => -999);
     let finished = false;
 
+    let mode = readPartyControls();
     const resize = () => {
       dpr = Math.min(isSavingPower() ? 1 : 2, window.devicePixelRatio || 1);
       canvas.width = Math.round(canvas.clientWidth * dpr);
@@ -232,12 +235,14 @@ export function RingRushArena({ seed, roster, onDone, getAudioContext }: Props) 
       input.target = Math.max(-1, Math.min(1, ((px - offX) / fit - MID) / HALF));
     };
     const down = (e: PointerEvent) => {
+      if (!partyPointerAllowed(mode, lokPad.frame.connected)) return;
       e.preventDefault();
+      canvas.setPointerCapture?.(e.pointerId);
       if (intro < ENTRANCE.countdownAt) intro = ENTRANCE.countdownAt;
       aim(e);
     };
     const move = (e: PointerEvent) => {
-      if (e.pressure > 0 || e.buttons > 0) aim(e);
+      if (partyPointerAllowed(mode, lokPad.frame.connected) && (e.pressure > 0 || e.buttons > 0)) aim(e);
     };
     const lift = () => {
       input.target = null;
@@ -249,6 +254,10 @@ export function RingRushArena({ seed, roster, onDone, getAudioContext }: Props) 
       if (e.type === 'keydown') keys.add(k);
       else keys.delete(k);
     };
+    const clear = () => { keys.clear(); input.target = null; input.mx = 0; };
+    const sync = () => { mode = readPartyControls(); clear(); };
+    window.addEventListener('blur', clear);
+    window.addEventListener(PARTY_CONTROLS_EVENT, sync);
     window.addEventListener('resize', resize);
     canvas.addEventListener('pointerdown', down);
     canvas.addEventListener('pointermove', move);
@@ -258,7 +267,8 @@ export function RingRushArena({ seed, roster, onDone, getAudioContext }: Props) 
     window.addEventListener('keyup', key);
     setPadGameplay(true);
     const offPad = lokPad.subscribe((f) => {
-      if (f.pressed.has('a') || f.pressed.has('menu')) {
+      if (!padWanted(mode, f.connected)) return;
+      if (f.pressed.has('a')) {
         if (intro < ENTRANCE.countdownAt) intro = ENTRANCE.countdownAt;
       }
     });
@@ -411,8 +421,8 @@ export function RingRushArena({ seed, roster, onDone, getAudioContext }: Props) 
         while (acc >= STEP && !state.over) {
           acc -= STEP;
           input.mx = (keys.has('arrowright') || keys.has('d') ? 1 : 0) - (keys.has('arrowleft') || keys.has('a') ? 1 : 0);
-          const pf = lokPad.frame;
-          if (input.mx === 0 && pf.connected) input.mx = pf.lx || (pf.down.has('right') ? 1 : 0) - (pf.down.has('left') ? 1 : 0);
+          input.mx = partyDirection(mode, input.mx, 0, lokPad.frame).x;
+          if (input.mx || !partyPointerAllowed(mode, lokPad.frame.connected)) input.target = null;
           stepRingRush(state, state.runners.map((r) => (r.index === me ? input : null)), STEP);
           for (const e of state.events) {
             const runner = state.runners[e.index];
@@ -458,6 +468,8 @@ export function RingRushArena({ seed, roster, onDone, getAudioContext }: Props) 
 
     return () => {
       cancelAnimationFrame(raf);
+      window.removeEventListener('blur', clear);
+      window.removeEventListener(PARTY_CONTROLS_EVENT, sync);
       window.removeEventListener('resize', resize);
       canvas.removeEventListener('pointerdown', down);
       canvas.removeEventListener('pointermove', move);

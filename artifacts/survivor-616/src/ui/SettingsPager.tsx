@@ -43,7 +43,7 @@ export function SettingsPager({ standard, controls, endgame }: { standard: React
 
   return (
     <div className="mx-auto max-w-5xl">
-      <div role="tablist" aria-label={t('settings.tabs.aria')} className="relative mb-5 flex border border-border bg-card/60" data-testid="settings-tabs">
+      <div data-pad-group="settings-tabs" role="tablist" aria-label={t('settings.tabs.aria')} className="relative mb-5 flex border border-border bg-card/60" data-testid="settings-tabs">
         {tab('standard', t('settings.tabs.standard'))}
         {tab('controls', (<span className="inline-flex items-center justify-center gap-1.5"><Gamepad2 className="h-3.5 w-3.5 text-cyan-300" />{t('settings.tabs.controls')}</span>))}
         {accessible ? tab('endgame', (<span className="inline-flex items-center justify-center gap-1.5"><Sparkles className="h-3.5 w-3.5 text-fuchsia-300" />{t('settings.tabs.endgame')}</span>)) : null}
@@ -54,7 +54,7 @@ export function SettingsPager({ standard, controls, endgame }: { standard: React
         />
       </div>
       <div className="overflow-x-clip">
-        <div key={page} className={direction === 'right' ? 'settings-slide-from-right' : 'settings-slide-from-left'} role="tabpanel" data-testid={`page-settings-${page}`}>
+        <div key={page} className={direction === 'right' ? 'settings-slide-from-right' : 'settings-slide-from-left'} data-pad-group="settings-content" role="tabpanel" data-testid={`page-settings-${page}`}>
           {page === 'standard' ? standard : page === 'controls' ? controls : endgame}
         </div>
       </div>

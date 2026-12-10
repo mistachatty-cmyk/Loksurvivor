@@ -298,7 +298,8 @@ function CharacterDetail({
   const selectedSkinId = selectedSkin.id;
   const worldPalette = meta.activePaletteId === DEFAULT_PALETTE_ID ? undefined : getActivePalette(meta.activePaletteId);
   const displayPalette = resolveCharacterCosmeticPalette(character, selectedSkinId, worldPalette, meta.worldPaletteBlendEnabled);
-  const paletteEffect = meta.paletteAnimationsEnabled ? selectedSkin.effect?.kind ?? getThemePalette(meta.activePaletteId)?.effect?.kind : undefined;
+  const selectedEffect = selectedSkin.effect ?? getThemePalette(meta.activePaletteId)?.effect;
+  const paletteEffect = meta.paletteAnimationsEnabled ? selectedEffect?.kind : undefined;
 
   return (
     <div
@@ -306,7 +307,7 @@ function CharacterDetail({
       data-testid={`section-character-detail-${character.id}`}
     >
       <div className="flex shrink-0 items-center gap-3">
-        <CosmeticPreview rig={character.rig} palette={displayPalette} aura={getRunAuraStyle(meta.activeRunAuraId)} hat={getHatStyle(meta.activeHatId)} celebration={getCelebrationStyle(meta.activeCelebrationId)} paletteEffect={paletteEffect} compact />
+        <CosmeticPreview rig={character.rig} palette={displayPalette} aura={getRunAuraStyle(meta.activeRunAuraId)} hat={getHatStyle(meta.activeHatId)} celebration={getCelebrationStyle(meta.activeCelebrationId)} paletteEffect={paletteEffect} effectPalette={selectedSkin.effect ? selectedSkin.palette : worldPalette} effectIntensity={selectedEffect?.intensity} compact />
         <div className="min-w-0">
           {character.rarity === 'legendary' ? <span className="font-mono text-[8px] font-black uppercase tracking-[0.22em] text-amber-300">Legendary</span> : null}
           <h3 className="terminal-glow truncate text-lg font-black uppercase leading-tight text-white">{character.name}</h3>
@@ -315,7 +316,7 @@ function CharacterDetail({
         </div>
       </div>
 
-      <div className={`border border-primary/20 bg-black/20 p-3 ${inline ? 'min-w-[16rem] flex-1' : ''}`} data-testid={`character-skins-${character.id}`}>
+      <div className={`border border-primary/20 bg-black/20 p-3 ${inline ? 'min-w-[16rem] flex-1' : ''}`} data-pad-group="roster-skins" data-testid={`character-skins-${character.id}`}>
         <div className="flex items-center justify-between gap-2">
           <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-primary">Personal skins</p>
           <span className="font-mono text-[8px] uppercase text-muted-foreground">{meta.worldPaletteBlendEnabled ? 'World blend on' : 'Personal only'}</span>
@@ -335,18 +336,21 @@ function CharacterDetail({
                 disabled={locked}
                 aria-pressed={selected}
                 aria-label={`${skin.name}${locked ? skin.totalKillsRequired ? `, ${skin.totalKillsRequired.toLocaleString()} lifetime defeats required` : skin.crewRequired ? `, rescue ${skin.crewRequired} crew to unlock` : ', complete episode to unlock' : ''}`}
-                className={`min-w-0 border p-1.5 text-left transition-colors ${skin.tier === 'ultimate' ? 'border-amber-200/35 bg-gradient-to-br from-violet-950/65 via-black/35 to-amber-950/55 hover:border-amber-100/70' : 'border-white/15 bg-black/25'} ${selected ? 'ring-1 ring-primary' : ''} disabled:opacity-55`}
+                title={skin.description}
+                className={`min-h-12 min-w-0 border p-1.5 text-left transition-colors ${skin.tier === 'ultimate' ? 'border-amber-200/35 bg-gradient-to-br from-violet-950/65 via-black/35 to-amber-950/55 hover:border-amber-100/70' : 'border-white/15 bg-black/25'} ${selected ? 'ring-1 ring-primary' : ''} disabled:opacity-55`}
                 data-testid={`button-character-skin-${skin.style}`}
               >
                 <span className="flex h-5 overflow-hidden border border-white/10">
-                  {[skin.palette.body, skin.palette.accent, skin.palette.glow].map((color) => <span key={color} className="flex-1" style={{ backgroundColor: color }} />)}
+                  {[skin.palette.ink, skin.palette.bodyDark, skin.palette.body, skin.palette.accent, skin.palette.accentBright, skin.palette.glow].map((color, index) => <span key={index} className="flex-1" style={{ backgroundColor: color }} />)}
                 </span>
                 <span className={`mt-1 block truncate font-mono text-[7px] font-black uppercase ${skin.tier === 'ultimate' ? 'text-amber-100' : 'text-white/75'}`}>{skin.name}</span>
+                {skin.effect && skin.tier !== 'ultimate' ? <span className="block truncate font-mono text-[7px] font-bold text-primary">{skin.effect.label}</span> : null}
                 {skin.tier === 'ultimate' ? <span className="block truncate font-mono text-[6px] font-bold uppercase text-white/55">{locked ? killProgress : 'ULTIMATE SKIN'}</span> : null}
               </button>
             );
           })}
         </div>
+        <p className="mt-2 text-xs text-muted-foreground" data-testid="selected-skin-description"><span className="font-bold text-primary">{selectedSkin.name}:</span> {selectedSkin.description}</p>
         {status !== 'completed' ? (
           <p className="mt-2 text-[9px] text-muted-foreground">
             {episode ? <>Complete <span className="text-primary">{episode.title}</span> to unlock Afterstory.</> : 'Afterstory unlocks when this character’s episode arrives.'}
@@ -665,14 +669,14 @@ export function CharacterSelect({ onBack, onConfirm, onLaunchEpisode }: Characte
           type="button"
           onClick={onConfirm}
           className="px-6 py-4 bg-primary text-primary-foreground font-black uppercase tracking-widest text-sm hover:bg-white transition-colors"
-          data-testid="button-confirm-character"
+          data-pad-group="roster-confirm" data-testid="button-confirm-character"
         >
           Take {selectedCharacter.name} out
         </button>
       }
     >
       <div className="mx-auto w-full max-w-6xl space-y-6">
-        <div className="sticky top-0 z-30 flex items-center justify-between gap-2 border border-border bg-background/95 p-2 backdrop-blur" data-testid="roster-layout-toggle">
+        <div className="sticky top-0 z-30 flex items-center justify-between gap-2 border border-border bg-background/95 p-2 backdrop-blur" data-pad-group="roster-layout" data-testid="roster-layout-toggle">
           <div><p className="font-mono text-[9px] uppercase tracking-widest text-primary">Roster view</p><p className="text-[10px] text-muted-foreground">Switch without leaving this page.</p></div>
           <div className="grid grid-cols-2 gap-1">
             <button type="button" onClick={() => setUiPanelLayout('slideout')} aria-pressed={layout === 'slideout'} className={`border px-3 py-2 font-mono text-[9px] uppercase ${layout === 'slideout' ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground'}`}>Compact</button>
@@ -739,7 +743,7 @@ export function CharacterSelect({ onBack, onConfirm, onLaunchEpisode }: Characte
         )}
 
         {layout === 'rail' ? (
-          <div className="grid gap-4 lg:grid-cols-[20rem_1fr]" data-testid="section-roster-grid">
+          <div className="grid gap-4 lg:grid-cols-[20rem_1fr]" data-pad-group="roster-grid" data-testid="section-roster-grid">
             <CharacterDetail character={selectedCharacter} meta={meta} onLaunchEpisode={onLaunchEpisode} onSelectSkin={selectCharacterSkin} />
             <div className="space-y-5">
               <section aria-labelledby="standard-roster-heading">
@@ -785,7 +789,7 @@ export function CharacterSelect({ onBack, onConfirm, onLaunchEpisode }: Characte
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 [grid-auto-flow:dense]" data-testid="section-roster-grid">
+          <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 [grid-auto-flow:dense]" data-pad-group="roster-grid" data-testid="section-roster-grid">
             {unlockedOperatives.map((character) => (
               <Fragment key={character.id}>
                 <CharacterTile

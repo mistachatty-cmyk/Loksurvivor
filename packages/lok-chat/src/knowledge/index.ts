@@ -5,3 +5,4 @@ export type { EntityIndex, EntityMatch } from './entities';
 export { CardSearch, tokens } from './search';
 export { validateKnowledgePack } from './validate';
 export { DEFAULT_KNOWLEDGE_VOICE } from './voice';
+export * from './catalog';

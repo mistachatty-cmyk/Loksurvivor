@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { THEMED_PALETTES } from './themedPalettes';
 
-const KINDS = ['glow', 'pulse', 'prism', 'flicker', 'wave', 'ember', 'orbit', 'echo', 'cycle', 'rain', 'static', 'bloom', 'constellation'];
+const KINDS = ['glow', 'pulse', 'prism', 'flicker', 'wave', 'ember', 'orbit', 'echo', 'cycle', 'rain', 'static', 'bloom', 'constellation', 'dash-lattice', 'vital-thread', 'strike-foil'];
 const NEW = ['lacquer-hour', 'moth-lantern', 'tidepool-static', 'back-porch-coals', 'afterimage'];
 
 test('palette ids are unique', () => {
@@ -33,4 +33,16 @@ test('the shelf keeps a deep free tier and every tier is stocked', () => {
 
 test('no palette text uses the banned word', () => {
   for (const p of THEMED_PALETTES) assert.ok(!/signal/i.test(`${p.id} ${p.name} ${p.description} ${p.effect?.label ?? ''}`), p.id);
+});
+
+test('December commissions are available with distinctive bounded cosmetic effects', () => {
+  const ids = ['paper-circuit', 'mercury-moth', 'rust-observatory'];
+  const palettes = ids.map(id => THEMED_PALETTES.find(p => p.id === id)!);
+  assert.deepEqual(palettes.map(p => p.effect?.kind), ['wave', 'constellation', 'orbit']);
+  assert.deepEqual(palettes.map(p => p.cost), [1, 2, 3]);
+  for (const p of palettes) {
+    assert.equal(p.availability, undefined);
+    assert.ok(p.effect && p.effect.intensity <= 1);
+    for (const color of Object.values(p.palette)) assert.match(color, /^#[0-9a-f]{6}$/i);
+  }
 });

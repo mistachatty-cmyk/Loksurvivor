@@ -1,7 +1,9 @@
+import { REACTIVE_PALETTES_BY_ID } from './reactivePalettes';
+import { clarifySpritePalette } from '@/game/sprites/paletteValue';
 import type { CharacterDef, PaletteEffectDef, SpritePalette } from '@/game/types';
 import { applyPaletteStyle, mixColor, seedFromId, type PaletteStyleId } from '@/game/sprites/paletteStyles';
 
-export type CharacterSkinStyle = PaletteStyleId | 'episode' | 'ember-guard' | 'moon-runner' | 'null-crowned' | 'solar-ascendant' | 'prism-overdrive';
+export type CharacterSkinStyle = PaletteStyleId | 'episode' | 'ember-guard' | 'moon-runner' | 'null-crowned' | 'solar-ascendant' | 'prism-overdrive' | 'enamel-fold' | 'woven-jade' | 'foil-studio';
 
 export interface CharacterSkinDef {
   id: string;
@@ -23,6 +25,11 @@ const UNIVERSAL_STYLES: readonly PaletteStyleId[] = ['original', 'nocturne', 'co
 const isUniversalStyle = (style: CharacterSkinStyle): style is PaletteStyleId => (UNIVERSAL_STYLES as readonly string[]).includes(style);
 
 function paletteVariant(base: SpritePalette, style: CharacterSkinStyle, seed: number): SpritePalette {
+  const libraryId = style === 'enamel-fold' ? 'bridge-fold' : style === 'woven-jade' ? 'river-loom' : style === 'foil-studio' ? 'ceramic-refrain' : undefined;
+  if (libraryId) {
+    const p = REACTIVE_PALETTES_BY_ID[libraryId]!.palette;
+    return clarifySpritePalette({ ...blendSpritePalettes(base, p, .65), skin: base.skin });
+  }
   if (isUniversalStyle(style)) return applyPaletteStyle(base, style, seed);
   const cool = seed % 2 === 0 ? '#38bdf8' : '#a78bfa';
   const hot = seed % 3 === 0 ? '#fb7185' : seed % 3 === 1 ? '#fbbf24' : '#34d399';
@@ -74,6 +81,9 @@ export function getCharacterSkins(character: CharacterDef): CharacterSkinDef[] {
     { style: 'countertone', name: 'Countertone', description: 'A loud complementary remix unique to this fighter.', episodeRequired: false },
     { style: 'cel-broadcast', name: 'Cel Broadcast', description: 'A hand-inked anime rebroadcast — flat saturated color and a blown-out rim light.', episodeRequired: false },
     { style: 'riso-print', name: 'Riso Print', description: 'A two-color risograph poster run on warm paper, slightly misregistered.', episodeRequired: false },
+    { style: 'enamel-fold', name: 'Enamel Fold', description: 'Bridge Fold pigments on your original silhouette; edges open during a dodge.', episodeRequired: false, effect: REACTIVE_PALETTES_BY_ID['bridge-fold']!.effect },
+    { style: 'woven-jade', name: 'Woven Jade', description: 'River Loom pigments with a woven health detail.', episodeRequired: false, effect: REACTIVE_PALETTES_BY_ID['river-loom']!.effect },
+    { style: 'foil-studio', name: 'Foil Studio', description: 'Ceramic Refrain pigments with a foil attack flourish.', episodeRequired: false, effect: REACTIVE_PALETTES_BY_ID['ceramic-refrain']!.effect },
     { style: 'episode', name: 'Afterstory', description: 'The personal colorway earned by completing this character’s episode.', episodeRequired: true },
     { style: 'ember-guard', name: 'Ember Guard', description: 'Earned by rescuing three crew. Warm copper and firelight.', episodeRequired: false, crewRequired: 3 },
     { style: 'moon-runner', name: 'Moon Runner', description: 'Earned by rescuing eight crew. Cool midnight and moonlight.', episodeRequired: false, crewRequired: 8 },
@@ -119,5 +129,5 @@ export function resolveCharacterCosmeticPalette(
   blendWorld: boolean,
 ): SpritePalette {
   const personal = getCharacterSkin(character, skinId).palette;
-  return worldPalette && blendWorld ? blendSpritePalettes(personal, worldPalette) : personal;
+  return worldPalette && blendWorld ? clarifySpritePalette(blendSpritePalettes(personal, worldPalette)) : personal;
 }

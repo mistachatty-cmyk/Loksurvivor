@@ -1,3 +1,4 @@
+import { ModalFocus } from './ModalFocus';
 import { ViewportOverlay } from './ViewportOverlay';
 /**
  * The match-over share panel. Two tabs:
@@ -177,6 +178,7 @@ export function ShareSheet({ summary, text, highlightClips, onClose }: Props) {
 
   return (
     <ViewportOverlay>
+    <ModalFocus onClose={onClose}>
     <div className="fixed inset-0 z-[200] flex items-end justify-center bg-black/80 p-0 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={t('share.title')} data-testid="share-sheet">
       <div className="flex max-h-[92dvh] w-full max-w-2xl flex-col border border-border bg-background shadow-2xl">
         <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
@@ -258,6 +260,7 @@ export function ShareSheet({ summary, text, highlightClips, onClose }: Props) {
         <p className="min-h-8 border-t border-border px-4 py-2 font-mono text-[11px] uppercase tracking-widest text-primary" aria-live="polite" data-testid="share-note">{note}</p>
       </div>
     </div>
+    </ModalFocus>
     </ViewportOverlay>
   );
 }

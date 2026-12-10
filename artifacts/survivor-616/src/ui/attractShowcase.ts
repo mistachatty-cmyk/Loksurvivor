@@ -17,7 +17,7 @@ import type { AnimName, CharacterDef } from '@/game/types';
 import { drawRig, drawShadow } from '@/game/render/sprite';
 import { CHARACTERS } from '@/game/data/characters';
 
-const SCALE = 2.15;
+import { rigScale } from '@/game/engine/hideoutPresence';
 const BEAT_MS = 1100;
 
 export interface ShowcaseActor {
@@ -90,10 +90,19 @@ export function stepShowcaseScene(scene: ShowcaseScene, now: number) {
   });
 }
 
-export function drawShowcaseScene(ctx: CanvasRenderingContext2D, scene: ShowcaseScene, now: number) {
+export function layoutShowcase(scene: ShowcaseScene, width: number, height: number) {
+  const spacing = Math.min(width * .23, 160);
+  scene.actors.forEach((actor, index) => {
+    actor.x = width / 2 + spacing * (index - (scene.actors.length - 1) / 2);
+    actor.y = height * .74;
+  });
+}
+export function drawShowcaseScene(ctx: CanvasRenderingContext2D, scene: ShowcaseScene, now: number, width: number, height: number) {
+  layoutShowcase(scene, width, height);
+  const bodyHeight = Math.min(90, width * .16, height * .13);
   for (const actor of scene.actors) {
     const elapsed = now - actor.animStartedAt;
-    drawShadow(ctx, actor.x, actor.y + 2, 14 * SCALE * 0.4);
-    drawRig(ctx, actor.character.rig, actor.character.palette, actor.anim, elapsed, actor.x, actor.y, actor.facing, SCALE);
+    drawShadow(ctx, actor.x, actor.y + 2, bodyHeight * .19);
+    drawRig(ctx, actor.character.rig, actor.character.palette, actor.anim, elapsed, actor.x, actor.y, actor.facing, rigScale(actor.character.rig.pixelHeight, bodyHeight));
   }
 }

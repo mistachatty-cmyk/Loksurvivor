@@ -210,7 +210,7 @@ export function LokShopScreen({ onBack, onOpenCosmetics, onSignIn }: { onBack: (
 
         {notice ? <p className="mt-4 border border-cyan-300/50 bg-cyan-300/10 p-2 text-xs" role="status" data-testid="lokshop-notice">{notice}</p> : null}
 
-        <div className="mt-5 flex border-b border-violet-300/30" role="tablist">
+        <div className="mt-5 flex border-b border-violet-300/30" data-pad-group="shop-tabs" role="tablist">
           {tabs.map((entry) => (
             <button key={entry.id} type="button" role="tab" aria-selected={tab === entry.id} onClick={() => setTab(entry.id)} className={`flex-1 px-2 py-2 font-mono text-[10px] font-bold uppercase tracking-widest ${tab === entry.id ? 'border-b-2 border-cyan-300 text-cyan-200' : 'text-muted-foreground hover:text-foreground'}`} data-testid={`tab-lokshop-${entry.id}`}>
               {entry.id === 'backroom' && !backOpen ? <GameIcon name="lock" className="mr-1 inline h-3 w-3" /> : null}{entry.label}
@@ -219,7 +219,7 @@ export function LokShopScreen({ onBack, onOpenCosmetics, onSignIn }: { onBack: (
         </div>
 
         {tab === 'unlocks' ? (
-          <ul className="mt-3 grid gap-2">
+          <ul data-pad-group="shop-items" className="mt-3 grid gap-2">
             {LOK_SHOP_UNLOCKS.map((u) => itemCard(u.id, u.id === 'weapon-rack' ? t('training.shop.name') : u.name, u.id === 'weapon-rack' ? t('training.shop.description') : u.description, u.tier, unlockOwned(u), catalogSku(u.kind, u.id), () => grantUnlock(u)))}
             {onOpenCosmetics ? (
               <li>
@@ -297,13 +297,13 @@ export function LokShopScreen({ onBack, onOpenCosmetics, onSignIn }: { onBack: (
           backOpen ? (
             <section className="lokshop-holo mt-3 p-4">
               <p className="text-xs text-muted-foreground">{t('lokshop.back.body')}</p>
-              <ul className="mt-3 grid gap-2">
+              <ul data-pad-group="shop-items" className="mt-3 grid gap-2">
                 {LOKSERVER_BACKROOM_NOTES.filter((note) => note.tier <= tier.index || fx.pass).map((note) => (
                   <li key={note.text} className="lokshop-card p-3 text-xs italic" data-testid="lokshop-backroom-note">“{note.text}”</li>
                 ))}
               </ul>
               {LOKSHOP_STOCK.length > 0 ? (
-                <ul className="mt-3 grid gap-2">
+                <ul data-pad-group="shop-items" className="mt-3 grid gap-2">
                   {LOKSHOP_STOCK.map((item) => (
                     <li key={item.id} className="lokshop-card flex items-start justify-between gap-3 p-3" data-testid={`lokshop-item-soon-${item.id}`}>
                       <div>

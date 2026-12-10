@@ -51,7 +51,7 @@ How much of each there is right now.
 | Ambient kinds | 4 |
 | Hats | 20 |
 | Celebrations | 8 |
-| Themed palettes | 447 |
+| Themed palettes | 479 |
 | Cards | 347 |
 | Lok glyph icons | 82 |
 | Sound cues | 38 |
@@ -772,6 +772,9 @@ Non-combat background actors (`src/game/data/ambient.ts`).
 | Id | Name |
 | --- | --- |
 | default | Standard 616 |
+| paper-circuit | Paper Circuit |
+| mercury-moth | Mercury Moth |
+| rust-observatory | Rust Observatory |
 | neon-night | Neon Night |
 | molten-lava | Molten Lava |
 | frozen-tundra | Frozen Tundra |
@@ -910,6 +913,35 @@ Non-combat background actors (`src/game/data/ambient.ts`).
 | cinder-choir | Cinder Choir |
 | orbit-wedding | Orbit Wedding |
 | storm-drain-sunrise | Storm Drain Sunrise |
+| vermilion-press | Vermilion Press |
+| cobalt-porcelain | Cobalt Porcelain |
+| olive-linen | Olive Linen |
+| graphite-rose | Graphite Rose |
+| saffron-clay | Saffron Clay |
+| mineral-aqua | Mineral Aqua |
+| plum-inkwell | Plum Inkwell |
+| limestone-copper | Limestone Copper |
+| wax-and-wick | Wax and Wick |
+| wet-gouache | Wet Gouache |
+| verdigris-clock | Verdigris Clock |
+| silk-tide | Silk Tide |
+| kiln-blue | Kiln Blue |
+| pressed-orchid | Pressed Orchid |
+| silver-halide | Silver Halide |
+| rain-on-pigment | Rain on Pigment |
+| opal-inlay | Opal Inlay |
+| celestial-enamel | Celestial Enamel |
+| black-cherry-lacquer | Black Cherry Lacquer |
+| dawn-to-indigo | Dawn to Indigo |
+| calder-fold | Calder Fold |
+| river-loom | River Loom |
+| walnut-foil | Walnut Foil |
+| gaslight-origami | Gaslight Origami |
+| fern-stitched | Fern Stitched |
+| ceramic-refrain | Ceramic Refrain |
+| bridge-fold | Bridge Fold |
+| amber-weft | Amber Weft |
+| slate-hammer | Slate Hammer |
 | gr-03 | Calder Plaza |
 | gr-03_midnight | Calder Plaza Midnight |
 | gr-03_retro16 | Calder Plaza Retro16 |
@@ -1347,16 +1379,26 @@ Where each kind of picture is drawn.
 | src/game/render/creatorPairVfx.ts | Canvas touches for the two Character Creator pair signatures (Spoke Queen's wheels, Jackhammer Jean's quake). |
 | src/game/render/draw.ts | Canvas renderer for a run. |
 | src/game/render/forgeFiveVfx.ts | Distinct canvas silhouettes for the five authored Forge Five signature shots. |
+| src/game/render/interactionPrefs.ts |  |
 | src/game/render/mapPackArt.ts | seed?: number; |
 | src/game/render/objectiveArt.ts | Dungeon objective art: the stairs-down doorway, the way-out marker and the treasure chest. |
 | src/game/render/pickupArt.ts | Enhanced drop art. Pure Canvas2D, fully procedural, and a pure function of |
 | src/game/render/pickupArtShapes.ts | Shared geometry for the shape-driven drop packs (Blueprint, Neon Arcade, |
 | src/game/render/pickupArtStyles.ts | Realistic, tech and pixel drop packs (see data/dropPacks.ts). Pure |
+| src/game/render/portraitFit.ts | if (!clips) { clips = new Map(); bounds.set(rig, clips); } |
 | src/game/render/propFracture.ts | cacheKey: string; |
 | src/game/render/propSurface.ts | Small, deterministic surface details. No textures, timers or simulation state. |
 | src/game/render/propTextureCache.ts | Keep hot entries when a crowd exceeds capacity, rather than evicting the next frame's first entry. |
+| src/game/render/reactivePalette.ts | Pure action readout. No damage, healing, hitboxes, timestamps or player state writes. |
 | src/game/render/rescueArt.ts | The rescue objective: a survivor held in one of ARCHON-616's digitization relays (hard-light bars, a siphon |
+| src/game/render/roadRhythm.ts | Bounded, render-only envelopes. Never used for collision, speed or rewards. |
 | src/game/render/sprite.ts | Draws a sprite rig to a 2D canvas, one pixel rectangle at a time. |
+| src/game/render/touchEcho.ts | Renderer-local contact effects: no damage, movement, RNG or network state. |
+| src/game/sprites/characterMotion.ts | Small, integer-pixel changes preserve the authored silhouette and palette. |
+| src/game/sprites/creatureMotion.ts | llamaste: 'quadruped', 'llama-mama': 'quadruped', 'llama-overlord': 'quadruped', emberback: 'quadruped', |
+| src/game/sprites/movementMotion.ts | These poses use existing part anchors and never modify a character's geometry. |
 | src/game/sprites/operatorDetail.ts | Operator detail layer. |
+| src/game/sprites/operatorMotion.ts | Reusable sprite motion library for modular Forge designs and existing operators. |
 | src/game/sprites/paletteStyles.ts | Shared procedural recolor engine, originally built for `characterSkins.ts`'s |
+| src/game/sprites/paletteValue.ts | Perceptual byte-weighted value, used for pixel-art separation, not WCAG contrast. |
 | src/game/sprites/rigs.ts | Frame-by-frame pixel rigs. |

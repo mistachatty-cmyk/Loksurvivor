@@ -63,3 +63,38 @@ test('HordeField.sweep costs a fixed budget regardless of population and walks m
   }
   assert.ok(small.candidateCount > 0, 'arrived members are offered for promotion');
 });
+
+test('optimized sweep preserves the reference position, candidates and visible sample', () => {
+  const field = new HordeField(HORDE_BLOCK * 3);
+  const fast = field.registerKind(getEnemy('nightcrawler'), 1, 90);
+  const slow = field.registerKind(getEnemy('nightcrawler'), 1.5, 33);
+  field.addBatch(fast, HORDE_BLOCK, 1200, 100, 500, 800, 16, 0);
+  field.addBatch(slow, HORDE_BLOCK, 0, 0, 1200, 900, 23, 0);
+  field.addBatch(fast, HORDE_BLOCK, -600, 150, 200, 700, 51, 0);
+  const x = field.x.slice(), y = field.y.slice();
+  const v = { px: 14, py: -20, hold: 600, ky: 1.7, drawHalfW: 700, drawHalfH: 450 };
+  const depth = field.shellDepth(v.hold);
+  const candidates: number[] = [], visible: number[] = [];
+  for (let i = 0; i < field.count; i++) {
+    const dx = v.px - x[i]!, dy = (v.py - y[i]!) * v.ky;
+    const d2 = dx * dx + dy * dy;
+    const shell = v.hold + depth * (((Math.imul(i, 0x9e3779b1) >>> 12) & 0xfff) / 4096);
+    const outer = shell + 40, inner = shell - 40;
+    const speed = Math.fround(field.kinds[field.kind[i]!]!.speed);
+    if (d2 > outer * outer) {
+      const d = Math.sqrt(d2), step = Math.min(speed, d - shell);
+      x[i] = x[i]! + (dx / d) * step;
+      y[i] = y[i]! + (dy / d) * step * (1 / v.ky);
+    } else if (d2 < inner * inner) {
+      const d = Math.sqrt(d2) || 1, step = Math.min(speed, shell - d);
+      x[i] = x[i]! - (dx / d) * step;
+      y[i] = y[i]! - (dy / d) * step * (1 / v.ky);
+    } else if (candidates.length < 96) candidates.push(i);
+    if (Math.abs(x[i]! - v.px) < v.drawHalfW && Math.abs(y[i]! - v.py) < v.drawHalfH) visible.push(i);
+  }
+  field.sweep(1000, v, field.count);
+  assert.deepEqual(field.x, x);
+  assert.deepEqual(field.y, y);
+  assert.deepEqual(Array.from(field.candidates.slice(0, field.candidateCount)), candidates);
+  assert.deepEqual(Array.from(field.visible.slice(0, field.visibleCount)), visible);
+});

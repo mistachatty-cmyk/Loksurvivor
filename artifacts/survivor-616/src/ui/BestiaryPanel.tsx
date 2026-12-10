@@ -1,3 +1,4 @@
+import { ModalFocus } from './ModalFocus';
 import { ViewportOverlay } from './ViewportOverlay';
 import { useT } from '@/lib/i18n';
 import { GameIcon } from './GameIcon';
@@ -247,10 +248,12 @@ function EnemyIntelModal({
 
   return (
     <ViewportOverlay>
+    <ModalFocus onClose={onClose}>
     <div
       className="fixed inset-0 z-[120] flex items-center justify-center bg-black/85 p-3 sm:p-5 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
+      aria-label={known ? enemy.name : "Unidentified specimen"}
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div className="relative flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden border border-white/20 bg-[#0d0e16] shadow-2xl">
@@ -276,8 +279,8 @@ function EnemyIntelModal({
           <button
             type="button"
             onClick={onClose}
-            className="grid h-8 w-8 place-items-center border border-white/20 text-white/70 hover:border-white/50 hover:text-white"
-            aria-label={t('bestiary.closeDossier')}
+            className="grid h-11 w-11 place-items-center border border-white/20 text-white/70 hover:border-white/50 hover:text-white"
+            data-pad-back aria-label={t('bestiary.closeDossier')}
           >
             <X className="h-4 w-4" />
           </button>
@@ -428,6 +431,7 @@ function EnemyIntelModal({
         </div>
       </div>
     </div>
+    </ModalFocus>
     </ViewportOverlay>
   );
 }
@@ -836,8 +840,17 @@ export function BestiaryPanel({ onBack }: BestiaryPanelProps) {
               key={enemy.id} 
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05 }}
+              transition={{ delay: Math.min(i, 6) * 0.05 }}
               onClick={() => setSelectedEnemy(enemy)}
+              role="button"
+              tabIndex={0}
+              aria-label={known ? enemy.name : 'Unidentified specimen'}
+              onKeyDown={event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  setSelectedEnemy(enemy);
+                }
+              }}
               className={`relative border flex flex-col overflow-hidden cursor-pointer transition-all hover:border-primary/50 hover:shadow-lg active:scale-[0.99] ${
                 known ? 'border-border bg-card' : 'border-border/50 bg-card/30'
               }`}

@@ -52,7 +52,8 @@ const ULTIMATE_ATTEMPT_INTERVAL_MS = 3000;
 const KITE_RADIUS = 100;
 const ENGAGE_RADIUS = 340;
 const EDGE_MARGIN = 80;
-const SHOWCASE_CHANCE = 0.25;
+const SHOWCASE_CHANCE = 0.08;
+const SHOWCASE_COOLDOWN_MS = 90_000;
 const SHOWCASE_DURATION_MS = 7000;
 /**
  * Total world units this decorative backdrop shows vertically, regardless of
@@ -188,6 +189,7 @@ function AttractPresentation({ className, card = false, enabled, setAttractMode 
     let restartAt = 0;
     let mode: 'combat' | 'showcase' = 'combat';
     let showcaseEndsAt = 0;
+    let nextShowcaseAt = performance.now() + SHOWCASE_COOLDOWN_MS;
     let view: Viewport = { width: 1, height: 1, dpr: 1 };
 
     const resize = (): Viewport => {
@@ -214,7 +216,8 @@ function AttractPresentation({ className, card = false, enabled, setAttractMode 
     const startScene = () => {
       worldRef.current = null;
       showcaseRef.current = null;
-      if (Math.random() < SHOWCASE_CHANCE) {
+      if (performance.now() >= nextShowcaseAt && Math.random() < SHOWCASE_CHANCE) {
+        nextShowcaseAt = performance.now() + SHOWCASE_COOLDOWN_MS;
         mode = 'showcase';
         showcaseEndsAt = performance.now() + SHOWCASE_DURATION_MS;
         showcaseRef.current = createShowcaseScene(performance.now(), view.width, view.height);
@@ -251,7 +254,7 @@ function AttractPresentation({ className, card = false, enabled, setAttractMode 
         ctx.setTransform(safeDpr, 0, 0, safeDpr, 0, 0);
         ctx.fillStyle = '#06060a';
         ctx.fillRect(0, 0, view.width, view.height);
-        drawShowcaseScene(ctx, scene, time);
+        drawShowcaseScene(ctx, scene, time, view.width, view.height);
         announce();
         if (time >= showcaseEndsAt) startScene();
         return;

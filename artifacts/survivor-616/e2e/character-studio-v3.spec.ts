@@ -38,8 +38,10 @@ test('V3 pixel map places palette pixels with XY and adjustable brush size', asy
   const bounds = await canvas.boundingBox();
   await canvas.click({ position: { x: bounds!.width / 2, y: bounds!.height / 2 } });
   const brushPaint = await canvas.evaluate((element) => {
-    const ctx = (element as HTMLCanvasElement).getContext('2d')!;
-    return Array.from(ctx.getImageData(235, 235, 1, 1).data);
+    const canvas = element as HTMLCanvasElement;
+    const ctx = canvas.getContext('2d')!;
+    const center = Math.floor(canvas.width * 23.5 / 48);
+    return Array.from(ctx.getImageData(center, center, 1, 1).data);
   });
   expect(brushPaint).toEqual([0, 0, 0, 255]);
   const undo = page.getByTestId('studio-v3-editor').getByRole('button', { name: 'Undo' });
@@ -91,12 +93,14 @@ test('blank canvas connects a fast mouse stroke across every logical pixel', asy
   await page.mouse.move(x(20), y, { steps: 2 });
   await page.mouse.up();
   const pixels = await canvas.evaluate((element) => {
-    const ctx = (element as HTMLCanvasElement).getContext('2d')!;
-    return Array.from({ length: 17 }, (_, index) => Array.from(ctx.getImageData((index + 4) * 10 + 5, 155, 1, 1).data));
+    const canvas = element as HTMLCanvasElement;
+    const ctx = canvas.getContext('2d')!;
+    const scale = canvas.width / 48;
+    return Array.from({ length: 17 }, (_, index) => Array.from(ctx.getImageData(Math.floor((index + 4.5) * scale), Math.floor(15.5 * scale), 1, 1).data));
   });
   expect(pixels.every((rgba) => rgba.join(',') === '0,0,0,255')).toBe(true);
   await editor.getByRole('button', { name: 'Undo' }).click();
-  const reverted = await canvas.evaluate((element) => Array.from((element as HTMLCanvasElement).getContext('2d')!.getImageData(125, 155, 1, 1).data));
+  const reverted = await canvas.evaluate((element) => Array.from((element as HTMLCanvasElement).getContext('2d')!.getImageData(Math.floor((element as HTMLCanvasElement).width * 12.5 / 48), Math.floor((element as HTMLCanvasElement).height * 15.5 / 48), 1, 1).data));
   expect(reverted[3]).toBe(0);
 });
 

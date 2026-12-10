@@ -10,7 +10,7 @@ import { buildProfile, describeProfile, type CalibrationProfile } from '@/lib/lo
 import { applyProfile, calibrateModePref, calibrateNow, readDeviceFacts, turnOff } from '@/lib/lokCalibrate/runtime';
 
 /** Screens where a card would get in the way of play. */
-const QUIET_SCREENS = ['run', 'crew-run', 'arena', 'photosensitivity-notice', 'starter-lokpet-encounter', 'run-setup', 'jukebox'];
+const QUIET_SCREENS = ['run', 'crew-run', 'arena', 'photosensitivity-notice', 'starter-lokpet-encounter', 'run-setup', 'jukebox', 'lok-party'];
 const SESSION_KEY = 'lok.calibrate.later';
 
 export function CalibratePrompt({ screenName }: { screenName: string }) {

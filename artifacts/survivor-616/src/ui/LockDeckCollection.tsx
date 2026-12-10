@@ -1,3 +1,4 @@
+import { ModalFocus } from './ModalFocus';
 import { ViewportOverlay } from './ViewportOverlay';
 import { useEffect, useMemo, useState } from 'react';
 import { GameIcon } from './GameIcon';
@@ -143,6 +144,7 @@ export function CardDetail({ card, owned, onClose, frame, motion }: { card: LokA
 
   return (
     <ViewportOverlay>
+    <ModalFocus onClose={onClose}>
     <div
       className="fixed inset-0 z-[90] grid place-items-center bg-black/85 p-3 sm:p-5 backdrop-blur-md"
       role="dialog"
@@ -158,7 +160,7 @@ export function CardDetail({ card, owned, onClose, frame, motion }: { card: LokA
             type="button"
             onClick={onClose}
             className="absolute right-3 top-3 grid h-9 w-9 place-items-center border border-white/20 bg-black/70 text-white hover:border-white/50"
-            aria-label="Close card details"
+            data-pad-back aria-label="Close card details"
           >
             <X className="h-4 w-4" />
           </button>
@@ -320,6 +322,7 @@ export function CardDetail({ card, owned, onClose, frame, motion }: { card: LokA
         </div>
       </div>
     </div>
+    </ModalFocus>
     </ViewportOverlay>
   );
 }

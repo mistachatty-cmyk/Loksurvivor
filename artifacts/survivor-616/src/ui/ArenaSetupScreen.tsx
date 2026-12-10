@@ -266,8 +266,7 @@ export function ArenaSetupScreen({ onBack, onLaunch, onJoinOnline }: ArenaSetupS
                 </div>
 
                 <p className="mt-2 font-mono text-[9px] leading-relaxed text-white/40">
-                  Host uses WASD/arrows, seat 2 uses IJKL on the same keyboard, seats 3-4 use
-                  connected gamepads. Every player fights with their character's starting
+                  Use connected controllers or WASD/arrows for seat 1 and IJKL for seat 2. In mixed three- or four-player matches, the extra seats get controllers first. With enough controllers, every seat gets one. Every player fights with their character's starting
                   weapon — no in-run leveling in arena mode yet.
                 </p>
 

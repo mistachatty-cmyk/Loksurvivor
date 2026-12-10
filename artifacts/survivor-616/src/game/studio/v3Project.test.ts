@@ -159,3 +159,84 @@ test('FORGE1 import remains valid and copying to v3 preserves the legacy record'
   assert.equal(project.approvalState, 'draft');
   assert.deepEqual(imported, before);
 });
+
+test('new Studio poses distinguish left, right, front, diagonal and rear directions', () => {
+  const p = generateStudioProject({ ...options, rigFamily: 'humanoid' });
+  const head = (direction: typeof DIRECTIONS[number]) => p.views[direction].idle[0]!.layers['layer-1'];
+  assert.notDeepEqual(head('W'), head('E'));
+  assert.notDeepEqual(head('SE'), head('E'));
+  assert.notDeepEqual(head('S'), head('N'));
+  assert.notDeepEqual(head('NW'), head('NE'));
+  assert.deepEqual(studioErrors(p), []);
+});
+
+test('Forge imports preserve actual V1/V2 shapes, every source color and leave drafts unapproved', () => {
+  const detailed = generateForgedOperator('import-shapes', 'shade', new Set(), 100);
+  detailed.design.style = 'detailed';
+  detailed.design.look.top = 'argyle';
+  const classic = structuredClone(detailed);
+  classic.design.style = 'classic';
+  const a = projectFromForgedOperator(classic, 'classic-draft');
+  const b = projectFromForgedOperator(detailed, 'detailed-draft');
+  assert.equal(b.rigFamily, 'humanoid');
+  assert.notDeepEqual(a.views.S.idle[0]!.layers['layer-0'], b.views.S.idle[0]!.layers['layer-0']);
+  assert.equal(b.palette[6], detailed.design.palette.accentBright);
+  assert.equal(b.layers[0]!.name, 'Imported rig');
+  assert.equal(approvalCount(b), 0);
+  assert.deepEqual(studioErrors(b), []);
+});
+
+test('layered assets retain the same visible original rig, independent depth bands and motion timing', async () => {
+  const { projectFromOperatorStack } = await import('./v3Project');
+  const op = generateForgedOperator('studio-stack', 'shade', new Set(), 100);
+  op.design.motion = 'caster';
+  op.design.look.top = 'argyle';
+  const before = structuredClone(op);
+  const flat = projectFromForgedOperator(op, 'flat');
+  const layered = projectFromOperatorStack(op.design, { id: 'layered', name: op.name, sourceId: op.kitId, seed: op.id });
+  assert.ok(layered.layers.length > 5 && layered.layers.length <= 16);
+  assert.ok(layered.layers.some(layer => layer.name === 'Torso & clothing'));
+  assert.equal(layered.views.E.attack.reduce((total, frame) => total + frame.ms, 0), 280);
+  const compose = (project: typeof layered, frame: typeof layered.views.S.idle[number]) => {
+    const out = new Map<number, number>();
+    for (const layer of project.layers) for (const [x, y, c] of frame.layers[layer.id] ?? []) out.set(y * 48 + x, c);
+    return [...out].sort(([a], [b]) => a - b);
+  };
+  for (const direction of DIRECTIONS) for (const clip of Object.keys(CLIPS) as (keyof typeof CLIPS)[]) {
+    for (let i = 0; i < CLIPS[clip]; i++) {
+      assert.deepEqual(compose(layered, layered.views[direction][clip][i]!), compose(flat, flat.views[direction][clip][i]!));
+    }
+  }
+  assert.equal(approvalCount(layered), 0);
+  assert.deepEqual(studioErrors(layered), []);
+  assert.deepEqual(op, before);
+});
+
+test('extra equipment exports into named editable layers without exceeding the Studio budget or changing visible pixels', async () => {
+  const { generateForgedOperator } = await import('@/game/data/operatorForge');
+  const { addOperatorLayer, clearOperatorAssets, equipOperatorAsset } = await import('@/game/data/operatorAssets');
+  const { projectFromOperatorStack, projectFromForgedOperator, studioErrors } = await import('./v3Project');
+  const op = generateForgedOperator('extra-layers', 'shade', new Set(), 100);
+  op.design = clearOperatorAssets(op.design);
+  op.design = equipOperatorAsset(op.design, 'accessory', 'chain');
+  op.design = addOperatorLayer(op.design, 'accessory', 'earring');
+  op.design = addOperatorLayer(op.design, 'accessory', 'watch');
+  op.design = addOperatorLayer(op.design, 'back', 'relaypack');
+  op.design = addOperatorLayer(op.design, 'held', 'tuningfork');
+  op.design.motion = 'staff';
+  op.design.heldHand = 'left';
+  op.design = equipOperatorAsset(op.design, 'held', 'wardstaff');
+  op.design = equipOperatorAsset(op.design, 'back', 'cape');
+  const project = projectFromOperatorStack(op.design, { id:'stacked', sourceId:op.kitId, name:op.name, seed:op.id });
+  const flat = projectFromForgedOperator(op, 'flat-stack');
+  assert.ok(project.layers.length <= 16);
+  assert.ok(project.layers.some(layer => layer.name.includes('earring')));
+  assert.deepEqual(studioErrors(project), []);
+  for (const dir of DIRECTIONS) for (const clip of Object.keys(CLIPS) as (keyof typeof CLIPS)[]) {
+    for (let i = 0; i < CLIPS[clip]; i++) {
+      const pixels = new Map<number, number>();
+      for (const layer of project.layers) for (const [x, y, color] of project.views[dir][clip][i]!.layers[layer.id] ?? []) pixels.set(y * 48 + x, color);
+      assert.deepEqual(pixels, new Map(flat.views[dir][clip][i]!.layers['layer-0']!.map(([x, y, color]) => [y * 48 + x, color])));
+    }
+  }
+});

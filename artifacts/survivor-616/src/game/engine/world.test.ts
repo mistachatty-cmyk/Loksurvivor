@@ -24,6 +24,7 @@ import { DISTRICT_INCURSIONS, DISTRICT_INCURSIONS_BY_ID, chooseDistrictIncursion
 import { ENDLESS_BANDS, getEndlessBand } from '@/game/data/endlessBands';
 import {
   armArtisteDraw,
+  addGuestPlayer,
   createWorld,
   beginArtisteDraw,
   damageEnemy,
@@ -188,6 +189,27 @@ function addEnemy(
   world.enemies.push(enemy);
   return enemy;
 }
+
+test('Lev enemy attacks are reproducible regardless of ambient Math.random', () => {
+  const area = { ...AREAS[0]!, obstacles: [], waves: [], musicEvents: undefined, rescueAllyId: undefined };
+  const simulate = (ambientRandom: number) => {
+    const world = createWorld(area, CHARACTERS[0]!, CHARACTERS[0]!.stats, 616);
+    const phantom = addEnemy(world, 'lev-nanite-phantom', 120, 20);
+    phantom.chargeReadyAt = 0;
+    const colossus = addEnemy(world, 'lev-singularity-colossus', -220, 0);
+    colossus.uid = 901;
+    world.player.invulnUntil = Infinity;
+    const original = Math.random;
+    Math.random = () => ambientRandom;
+    try {
+      for (let i = 0; i < 40; i++) stepWorld(world, 1 / 60, neutralInput);
+      return { phantom: [phantom.x, phantom.y, phantom.chargeReadyAt], player: [world.player.x, world.player.y], particles: world.particles.map(p => [p.x, p.y]), nextRoll: world.rng() };
+    } finally {
+      Math.random = original;
+    }
+  };
+  assert.deepEqual(simulate(0.01), simulate(0.99));
+});
 
 function addProjectile(
   world: ReturnType<typeof createWorld>,
@@ -3959,4 +3981,54 @@ test('cascade damage numbers stack above the enemy, colour by tier and last long
   const e = cascade.enemies[0]!;
   for (let i = 0; i < 12; i += 1) damageEnemy(cascade, e, 5, 0, 0, 0);
   assert.ok(cascade.popups.filter((p) => p.ownerUid === e.uid).length <= 6, 'one enemy keeps at most six stacked numbers');
+});
+
+test('LokPet HUD distinguishes permanent partners, timed guests and attack readiness', () => {
+  const world = createWorld({ ...AREAS[0]!, waves: [], obstacles: [] }, CHARACTERS[0]!, CHARACTERS[0]!.stats, 616);
+  const roll = rollLokPet(createRng(9));
+  const partner = spawnLokPet(world, { ...roll, specialAbility: 'cutify-getaway' }, 'loadout');
+  const guest = spawnLokPet(world, roll, 'chest');
+  let rows = hudSnapshot(world).lokPets;
+  assert.equal(rows.find(p => p.uid === partner.uid)?.expiresInSec, null);
+  assert.equal(rows.find(p => p.uid === guest.uid)?.expiresInSec, Math.ceil(roll.stats.lifetimeMs / 1000));
+  assert.equal(rows.find(p => p.uid === guest.uid)?.attackReadyInMs, 500);
+  world.now += 600;
+  guest.ghost = true;
+  rows = hudSnapshot(world).lokPets;
+  assert.equal(rows.find(p => p.uid === guest.uid)?.attackReadyInMs, 0);
+  assert.equal(rows.find(p => p.uid === guest.uid)?.ghost, true);
+  assert.ok(Number.isFinite(rows.find(p => p.uid === guest.uid)?.expiresInSec));
+});
+
+test('primary Lotus Hum pulses cue a full attack without restarting it', () => {
+  const character = getCharacter('llamaste');
+  const area = { ...AREAS[0]!, obstacles: [], waves: [], musicEvents: undefined, rescueAllyId: undefined };
+  const world = createWorld(area, character, character.stats, 616);
+  world.weapons[0]!.readyAt = 0;
+  stepWorld(world, 1 / 30, neutralInput);
+  assert.equal(world.player.anim, 'attack');
+  const started = world.player.animStartedAt;
+  world.weapons[0]!.readyAt = world.now;
+  stepWorld(world, 1 / 30, neutralInput);
+  assert.equal(world.player.animStartedAt, started);
+  world.weapons[0]!.readyAt = Infinity;
+  for (let frame = 0; frame < 10; frame++) stepWorld(world, 1 / 30, neutralInput);
+  assert.equal(world.player.anim, 'idle');
+});
+
+test('arena guest retains an attack pose while still walking', () => {
+  const character = getCharacter('shade');
+  const area = { ...AREAS[0]!, obstacles: [], waves: [], musicEvents: undefined, rescueAllyId: undefined };
+  const world = createWorld(area, character, character.stats, 616);
+  world.weapons[0]!.readyAt = Infinity;
+  const guest = addGuestPlayer(world, 'guest-motion', character, 0, 0);
+  guest.anim = 'attack';
+  guest.animStartedAt = world.now;
+  guest.attackReadyAt = Infinity;
+  for (let frame = 0; frame < 5; frame++) stepWorld(world, 1 / 30, { ...neutralInput, guestInputs: [{ moveX: 1, moveY: 0 }] });
+  assert.equal(guest.anim, 'attack');
+  assert.equal(guest.animStartedAt, 0);
+  assert.ok(guest.x > 0);
+  for (let frame = 0; frame < 5; frame++) stepWorld(world, 1 / 30, neutralInput);
+  assert.equal(guest.anim, 'idle');
 });

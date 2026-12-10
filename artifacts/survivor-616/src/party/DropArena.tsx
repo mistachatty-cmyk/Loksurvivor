@@ -12,6 +12,7 @@ import './partyHaptics';
 import { setPadGameplay } from '@/lib/consolePad';
 import { lokPad } from '../../../../lib/lok-universe/src/gamepad';
 import { press } from './press';
+import { partyDirection, partyPointerAllowed, padWanted, readPartyControls, PARTY_CONTROLS_EVENT } from './partyControls';
 import { useEffect, useMemo, useRef } from 'react';
 import { CHARACTERS_BY_ID } from '@/game/data/characters';
 import { drawRig, drawShadow } from '@/game/render/sprite';
@@ -42,6 +43,7 @@ export function DropArena({ seed, playerId, onDone, getAudioContext, ladderTier,
   const t = useT();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const inputRef = useRef<PlayerInput>({ mx: 0, my: 0, dashPressed: false });
+  const mode = useRef(readPartyControls());
   const keys = useRef(new Set<string>());
   const stick = useRef<{ id: number; ox: number; oy: number; x: number; y: number } | null>(null);
   const doneRef = useRef(onDone);
@@ -66,10 +68,14 @@ export function DropArena({ seed, playerId, onDone, getAudioContext, ladderTier,
 
   // Keyboard (keydown fires the action; never keyup).
   useEffect(() => {
+    const clear = () => { keys.current.clear(); stick.current = null; inputRef.current.dashPressed = false; };
+    const sync = () => { mode.current = readPartyControls(); clear(); };
+    window.addEventListener('blur', clear);
+    window.addEventListener(PARTY_CONTROLS_EVENT, sync);
     const down = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
       if (k === ' ' || k === 'spacebar' || k === 'shift') {
-        inputRef.current.dashPressed = true;
+        if (!e.repeat) inputRef.current.dashPressed = true;
         e.preventDefault();
       }
       keys.current.add(k);
@@ -80,9 +86,12 @@ export function DropArena({ seed, playerId, onDone, getAudioContext, ladderTier,
     // Controller: A, X or a bumper dashes on press; the stick steers (read each step below).
     setPadGameplay(true);
     const offPad = lokPad.subscribe((f) => {
+      if (!padWanted(mode.current, f.connected)) return;
       if ((f.pressed.has('a') || f.pressed.has('x') || f.pressed.has('rb') || f.pressed.has('lb') || f.pressed.has('rt'))) inputRef.current.dashPressed = true;
     });
     return () => {
+      window.removeEventListener('blur', clear);
+      window.removeEventListener(PARTY_CONTROLS_EVENT, sync);
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
       setPadGameplay(false);
@@ -222,7 +231,7 @@ export function DropArena({ seed, playerId, onDone, getAudioContext, ladderTier,
       let mx = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0);
       let my = (k.has('s') || k.has('arrowdown') ? 1 : 0) - (k.has('w') || k.has('arrowup') ? 1 : 0);
       const st = stick.current;
-      if (st) {
+      if (st && partyPointerAllowed(mode.current, lokPad.frame.connected)) {
         const dx = st.x - st.ox;
         const dy = st.y - st.oy;
         const len = Math.hypot(dx, dy);
@@ -232,11 +241,8 @@ export function DropArena({ seed, playerId, onDone, getAudioContext, ladderTier,
           my = (dy / len) * m;
         }
       }
-      const pf = lokPad.frame;
-      if (mx === 0 && my === 0 && pf.connected) {
-        mx = pf.lx || (pf.down.has('right') ? 1 : 0) - (pf.down.has('left') ? 1 : 0);
-        my = pf.ly || (pf.down.has('down') ? 1 : 0) - (pf.down.has('up') ? 1 : 0);
-      }
+      const dir = partyDirection(mode.current, mx, my, lokPad.frame);
+      mx = dir.x; my = dir.y;
       const dash = inputRef.current.dashPressed;
       inputRef.current.dashPressed = false;
       return { mx, my, dashPressed: dash };
@@ -407,7 +413,7 @@ export function DropArena({ seed, playerId, onDone, getAudioContext, ladderTier,
 
     // Pointer: drag anywhere to move. React on pointerdown.
     const onDown = (e: PointerEvent) => {
-      if (stick.current) return;
+      if (!partyPointerAllowed(mode.current, lokPad.frame.connected) || stick.current) return;
       stick.current = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY };
     };
     const onMove = (e: PointerEvent) => {
@@ -451,8 +457,9 @@ export function DropArena({ seed, playerId, onDone, getAudioContext, ladderTier,
         aria-label={labels.dash}
         onPointerDown={(e) => {
           e.stopPropagation();
-          inputRef.current.dashPressed = true;
+          if (partyPointerAllowed(mode.current, lokPad.frame.connected)) inputRef.current.dashPressed = true;
         }}
+        onClick={(e) => { if (e.detail === 0) inputRef.current.dashPressed = true; }}
         className="absolute bottom-6 right-6 grid h-24 w-24 place-items-center rounded-full border-4 text-sm font-black active:scale-90"
         style={{ borderColor: '#ff3fd2', background: '#ff3fd233', color: '#fff', boxShadow: '0 0 24px #ff3fd266', touchAction: 'none' }}
       >

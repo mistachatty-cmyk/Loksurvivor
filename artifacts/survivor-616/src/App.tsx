@@ -2,6 +2,9 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type
 import { AREAS } from '@/game/data/areas';
 import { MusicBackdrop } from '@/ui/backdrop/MusicBackdrop';
 import { backdropVisibleOn } from '@/ui/backdrop/backdropPrefs';
+import { readPendingRun, retryRun } from '@/game/data/playerJourney';
+import { SECTOR_MISSIONS_BY_ID } from '@/game/data/sectorMissions';
+import { SECTOR_MAPS_BY_ID } from '@/game/data/sectorMaps';
 import { nextMapAfter } from '@/game/data/nextMap';
 import { getOfferNextMap } from '@/game/state/runFlowSettings';
 import { AttractMode } from '@/ui/AttractMode';
@@ -182,7 +185,7 @@ type Screen =
   | { name: 'arena-join'; initialCode?: string }
   | { name: 'arena'; area: AreaDef; seats: ArenaSeat[]; net?: ArenaNetRole }
   | { name: 'crew-run'; role: 'host' | 'guest'; crewId: string; characterId: string; areaId?: string }
-  | { name: 'run-setup'; areaId?: string; challengeIds?: string[]; episodeId?: string; missionId?: string; destination: 'run' | 'hub' }
+  | { name: 'run-setup'; areaId?: string; challengeIds?: string[]; seed?: number; episodeId?: string; missionId?: string; destination: 'run' | 'hub' }
   | { name: 'run'; areaId: string; challengeIds?: string[]; seed?: number; episodeId?: string; missionId?: string; tutorial?: boolean }
   | { name: 'summary'; result: RunResult };
 
@@ -223,8 +226,8 @@ function resumeScreen(): Screen | null {
     const saved = JSON.parse(raw) as { screen?: string; at?: number };
     if (!saved.screen || !saved.at || Date.now() - saved.at > 20_000) return null;
     if (saved.screen === 'run') {
-      const run = JSON.parse(window.sessionStorage.getItem('survivor616.pending-run') ?? 'null') as { areaId?: string; challengeIds?: string[] } | null;
-      return run?.areaId ? { name: 'run', areaId: run.areaId, challengeIds: run.challengeIds ?? [] } : { name: 'areas' };
+      const run = readPendingRun(window.sessionStorage.getItem('survivor616.pending-run'));
+      return run ? { name: 'run', ...run } : { name: 'areas' };
     }
     return RESUME_SCREENS.has(saved.screen) ? ({ name: saved.screen } as Screen) : null;
   } catch {
@@ -373,12 +376,13 @@ function Game() {
     // Looks & LokPets is a persistent preference surface, not a mandatory
     // pre-match interruption. The floating hideout control can reopen it.
     try {
-      window.sessionStorage.setItem('survivor616.pending-run', JSON.stringify({ areaId: run.areaId, challengeIds: run.challengeIds ?? [] }));
+      window.sessionStorage.setItem('survivor616.pending-run', JSON.stringify(run));
     } catch {
       /* resume just falls back to the map list */
     }
+    sfx.play('uiNav');
     setScreen({ name: 'run', ...run });
-  }, []);
+  }, [sfx]);
 
   const openPanel = useCallback((panel: HubPanel) => {
     sfx.play('uiNav');
@@ -688,9 +692,9 @@ function Game() {
             readTutorialDone()
               ? undefined
               : () => {
-                  // First real match: Monroe Strip with guided cards, at high quality.
+                  // First real match: Monroe Strip with guided cards and the player's graphics preference.
                   enterHideout();
-                  setScreen({ name: 'run', areaId: 'monroe-strip', challengeIds: [], tutorial: true });
+                  prepareRun({ areaId: 'monroe-strip', challengeIds: [], tutorial: true });
                 }
           }
         />
@@ -845,7 +849,7 @@ function Game() {
               returnFromLooks();
               return;
             }
-            setScreen({ name: 'run', areaId: screen.areaId, challengeIds: screen.challengeIds, episodeId: screen.episodeId, missionId: screen.missionId });
+            prepareRun({ areaId: screen.areaId, challengeIds: screen.challengeIds, seed: screen.seed, episodeId: screen.episodeId, missionId: screen.missionId });
           }}
         />
       );
@@ -943,7 +947,7 @@ function Game() {
         const customMap = meta.customMaps.find((map) => map.id === screen.areaId);
         const huntArea = huntAreaFor(screen.areaId);
         if ((screen.areaId.startsWith('custom-') && !customMap) || ((isHuntAreaId(screen.areaId) || isMayhemAreaId(screen.areaId)) && !huntArea)) {
-          return <AreaSelect onBack={goHub} onLaunch={(areaId, challengeIds) => prepareRun({ areaId, challengeIds })} />;
+          return <AreaSelect onBack={goHub} onLaunch={(areaId, challengeIds, seed) => prepareRun({ areaId, challengeIds, seed })} />;
         }
         return (
           <Suspense fallback={<div className="grid min-h-dvh place-items-center bg-black font-mono text-xs uppercase tracking-[0.25em] text-blue-200">Loading block…</div>}>
@@ -976,7 +980,9 @@ function Game() {
 
     case 'summary': {
       // If the run unlocked the next district, retry should still work.
-      const canRetry = unlockedAreas.some((a) => a.id === screen.result.areaId) || huntAreaFor(screen.result.areaId) !== undefined ||
+      const mission = screen.result.missionId ? SECTOR_MISSIONS_BY_ID[screen.result.missionId] : undefined;
+      const missionMap = mission ? SECTOR_MAPS_BY_ID[mission.mapId] : undefined;
+      const canRetry = Boolean(missionMap) || unlockedAreas.some((a) => a.id === screen.result.areaId) || huntAreaFor(screen.result.areaId) !== undefined ||
         meta.customMaps.some((map) => map.id === screen.result.areaId);
       // Offer the next map beside Run it back (toggle: Settings > Gameplay > Next map offer).
       const nextMap =
@@ -987,20 +993,12 @@ function Game() {
         <RunSummary
           result={screen.result}
           nextMap={nextMap ? { name: nextMap.name, onPlay: () => prepareRun({ areaId: nextMap.id }) } : undefined}
-          areaOverride={(isMayhemAreaId(screen.result.areaId) ? mayhemArea() : undefined) ?? huntAreaFor(screen.result.areaId) ?? (meta.customMaps.find((map) => map.id === screen.result.areaId) ? customMapToArea(meta.customMaps.find((map) => map.id === screen.result.areaId)!) : undefined)}
+          areaOverride={(missionMap ? customMapToArea(missionMap) : undefined) ?? (isMayhemAreaId(screen.result.areaId) ? mayhemArea() : undefined) ?? huntAreaFor(screen.result.areaId) ?? (meta.customMaps.find((map) => map.id === screen.result.areaId) ? customMapToArea(meta.customMaps.find((map) => map.id === screen.result.areaId)!) : undefined)}
           onReturnToHub={goHub}
           onOpenArchive={(variantId) => setScreen({ name: 'archive', variantId })}
           onOpenAccount={() => setScreen({ name: 'account' })}
           onOpenLokShop={() => setScreen({ name: 'lok-shop' })}
-          onRetry={() =>
-            canRetry
-              ? prepareRun({
-                  areaId: screen.result.areaId,
-                  episodeId: screen.result.episode?.id,
-                  challengeIds: screen.result.challenges?.map((challenge) => challenge.id),
-                })
-              : goHub()
-          }
+          onRetry={canRetry ? () => prepareRun(retryRun(screen.result)) : undefined}
         />
       );
     }

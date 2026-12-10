@@ -38,6 +38,7 @@ import {
 import type { PropArt } from '@/game/data/hideoutProps';
 import { lokPetSpritePalette } from '@/game/data/lokPets';
 import { evolvedRig } from '@/game/engine/petEvolution';
+import { createPresence, stepPresence, sceneBodyHeight, rigScale, presenceOpacity, invitePresence } from '@/game/engine/hideoutPresence';
 import { crewTemperamentFor } from '@/game/data/crewTemperaments';
 import { callCrew, crewPose, reactToProp, stepCrew, syncCrew, talkTo, type CrewActor, type CrewEvent } from '@/game/engine/hideoutCrewLife';
 import { drawBubble, measureBubble, rectsOverlap, type BubbleRect } from '@/ui/hideoutBubble';
@@ -63,6 +64,7 @@ import {
   startDash,
   stepOperatorControl,
 } from '@/game/engine/hideoutWalk';
+import { activePad } from '@/lib/consolePad';
 import { getControls } from '@/game/input/controls';
 import type { BondRankId } from '@/game/engine/petGrowth';
 import { BOND_RANK_BY_ID } from '@/game/engine/petGrowth';
@@ -309,19 +311,22 @@ export function HideoutPreview({
     if (!ctx) return;
 
     const reduceMotion = prefersReducedMotionNow();
-    const dpr = baseDpr();
+    let dpr = baseDpr();
     let cssW = root.clientWidth;
     let cssH = root.clientHeight || height;
 
     const resize = () => {
-      cssW = root.clientWidth;
+      dpr = baseDpr();
+      cssW = Math.max(1, root.clientWidth);
       cssH = root.clientHeight || height;
-      canvas.width = cssW * dpr;
-      canvas.height = cssH * dpr;
+      const w = Math.round(cssW * dpr), h = Math.round(cssH * dpr);
+      if (canvas.width !== w) canvas.width = w;
+      if (canvas.height !== h) canvas.height = h;
     };
     resize();
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(root);
+    window.addEventListener('resize', resize);
 
     let isVisible = document.visibilityState === 'visible';
     const onVisibility = () => { isVisible = document.visibilityState === 'visible'; };
@@ -342,9 +347,10 @@ export function HideoutPreview({
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
 
-    const scale = (cssH * 0.7) / rig.pixelHeight;
-    const groundY = cssH * 0.86;
-    const unit = cssH * 0.5;
+    let bodyHeight = sceneBodyHeight(cssW, cssH);
+    let scale = rigScale(rig.pixelHeight, bodyHeight);
+    let groundY = cssH * 0.86;
+    let unit = bodyHeight;
     const range = () => {
       const w = Math.max(cssW * 0.6, 1);
       const margin = (cssW - w) / 2;
@@ -353,11 +359,18 @@ export function HideoutPreview({
 
     const start = performance.now();
     let last = start;
+    let presenceTime = 0;
     const rng = Math.random;
     const operator = createOperatorWalk(range(), 0);
+    let previousRange = range();
+    let previousHeight = cssH;
+    const presence = createPresence(0, rng);
+    let visibleCrew: string | null = null;
+    const visibleProps = () => live.current.roomProps.filter(info => !info.id.startsWith('ally:') || info.id === visibleCrew);
     if (reduceMotion) operator.mode = 'rest';
     const control = createOperatorControl();
     const keys = { left: false, right: false };
+    let padUseHeld = false;
     /** A prop the player tapped; used the moment the operator reaches it. */
     let pendingProp: string | null = null;
     let nearId: string | null = null;
@@ -377,6 +390,7 @@ export function HideoutPreview({
     let lastSummon = live.current.summonSeq ?? 0;
     let lastCrewCommand = live.current.crewCommand?.seq ?? 0;
     const callVisitor = (now: number, r: { min: number; max: number }) => {
+      if (actors.length > 0) return;
       const def = pickVisitor(rng, lastVisitorKind);
       lastVisitorKind = def.id;
       actors.push(spawnVisitor(uid += 1, def, r, rng, now));
@@ -384,12 +398,13 @@ export function HideoutPreview({
       setSpoken(t(def.lineKey as never));
     };
     // Props are about 32 units tall; one unit is this many pixels on a strip of this height.
-    const propUnit = cssH * 0.0105;
-    const reachPx = unit * 0.6;
+    let propUnit = cssH * 0.0105;
+    let reachPx = unit * 0.6;
+    const npcScaleFor = (npc: SpriteRig) => rigScale(npc.pixelHeight, bodyHeight * .86);
     const propPositions = () => {
       const r = range();
       // Crew are placed where they are standing right now, not at their spot.
-      return live.current.roomProps.map((info) => ({ info, x: crewActors.get(info.id)?.x ?? r.min + info.x * (r.max - r.min) }));
+      return visibleProps().map((info) => ({ info, x: crewActors.get(info.id)?.x ?? r.min + info.x * (r.max - r.min) }));
     };
     // Crew on the strip: each one stands, paces, fiddles, visits props, chats and greets in
     // their own way (see engine/hideoutCrewLife.ts and data/crewTemperaments.ts).
@@ -450,7 +465,7 @@ export function HideoutPreview({
       let look = looks.get(lookKey);
       if (!look) {
         const petRig = evolvedRig(info.silhouette, info.overlays);
-        const petScale = (cssH * 0.7 * 0.4 / petRig.pixelHeight) * Math.max(0.8, Math.min(1.35, info.sizeScale ?? 1));
+        const petScale = (bodyHeight * 0.4 / petRig.pixelHeight) * Math.max(0.8, Math.min(1.35, info.sizeScale ?? 1));
         look = { rig: petRig, pal: lokPetSpritePalette(info.palette), scale: petScale, height: petRig.pixelHeight * petScale };
         looks.set(lookKey, look);
       }
@@ -477,13 +492,41 @@ export function HideoutPreview({
       if (!isVisible || scrollT >= 1) { last = time; return; }
       const now = time - start;
       const dt = Math.min(50, time - last);
+      presenceTime += dt;
       last = time;
       const r = range();
+      if (r.min !== previousRange.min || r.max !== previousRange.max || previousHeight !== cssH) {
+        const remap = (x: number) => r.min + (x - previousRange.min) / Math.max(1, previousRange.max - previousRange.min) * (r.max - r.min);
+        operator.x = remap(operator.x);
+        if (control.mode === 'goto') control.goalX = remap(control.goalX);
+        for (const pet of states.values()) { pet.x = remap(pet.x); pet.targetX = remap(pet.targetX); }
+        for (const actor of actors) actor.x = remap(actor.x);
+        for (const pickup of pickups) pickup.x = remap(pickup.x);
+        ball = null;
+        winnerFx = null;
+        dashTrail.length = 0;
+        looks.clear();
+        bodyHeight = sceneBodyHeight(cssW, cssH);
+        scale = rigScale(rig.pixelHeight, bodyHeight);
+        unit = bodyHeight;
+        groundY = cssH * .86;
+        propUnit = cssH * .0105;
+        reachPx = unit * .6;
+        previousRange = r;
+        previousHeight = cssH;
+      }
       const wanted = syncPets(now);
       const settings = live.current;
+      const candidates = settings.roomProps.filter(info => info.id.startsWith('ally:')).map(info => info.id);
+      if (settings.crewCommand && settings.crewCommand.seq !== lastCrewCommand) invitePresence(presence, candidates, presenceTime, rng);
+      const keepCrew = (pendingProp !== null && pendingProp === presence.active) || !!(presence.active && crewActors.get(presence.active)?.bubble);
+      visibleCrew = stepPresence(presence, candidates, presenceTime, rng, reduceMotion ? 'off' : settings.eventsMode, keepCrew);
+      if (pendingProp?.startsWith('ally:') && pendingProp !== visibleCrew) { pendingProp = null; }
+
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, cssW, cssH);
+      ctx.imageSmoothingEnabled = false;
       const sceneAudio = beatBus.read();
       const sceneryOpts = {
         biome: live.current.biome, accent: live.current.accent, w: cssW, h: cssH, groundY, now,
@@ -495,8 +538,21 @@ export function HideoutPreview({
       if (!reduceMotion) {
         // With Walk and props off the operator only ever wanders, exactly as before.
         if (!settings.interactive) control.mode = 'auto';
-        const walk = stepOperatorControl(operator, control, settings.interactive ? keys : { left: false, right: false }, dt, now, r, rng);
-        if (walk.arrived && pendingProp) {
+        const pad = settings.interactive && settings.keyboardActive && document.activeElement === canvas && !document.querySelector('[aria-modal="true"],[data-pad-scope]') && getControls().gamepad.enabled ? activePad() : null;
+        const padX = pad?.axes[0] ?? 0;
+        const useHeld = Boolean(pad?.buttons[0]?.pressed);
+        if (useHeld && !padUseHeld) {
+          const close = nearestProp(operator.x, propPositions(), reachPx);
+          if (close) triggerUse(close.info.id);
+        }
+        padUseHeld = useHeld;
+        const steer = { left: keys.left || padX < -.3, right: keys.right || padX > .3 };
+        if (steer.left || steer.right) pendingProp = null;
+        const walk = stepOperatorControl(operator, control, settings.interactive ? steer : { left: false, right: false }, dt, now, r, rng, clamp((r.max - r.min) / 300, 1, 2.4));
+        const pendingTarget = pendingProp ? propPositions().find(prop => prop.info.id === pendingProp) : undefined;
+        // Interact as soon as the target is within reach, rather than waiting for the last few
+        // pixels of walking. The operator still settles at the requested standing spot.
+        if (pendingProp && (walk.arrived || (pendingTarget && Math.abs(operator.x - pendingTarget.x) <= reachPx))) {
           const id = pendingProp;
           pendingProp = null;
           triggerUse(id);
@@ -667,7 +723,7 @@ export function HideoutPreview({
       }
       // Crew life: who is on the strip, what they say, and what they are up to this frame.
       {
-        const npcInfos = settings.roomProps.filter((info) => info.art === 'npc' && info.npc);
+        const npcInfos = visibleProps().filter((info) => info.art === 'npc' && info.npc);
         syncCrew(crewActors, npcInfos.map((info) => ({ id: info.id, homeFrac: info.x, t: crewTemperamentFor(crewIdOf(info.id)) })), r, now, rng, crewRangePrev);
         crewRangePrev = { min: r.min, max: r.max };
         const crewList = [...crewActors.values()];
@@ -697,10 +753,11 @@ export function HideoutPreview({
         const actor = prop.info.art === 'npc' && prop.info.npc ? crewActors.get(prop.info.id) : undefined;
         if (actor && prop.info.npc) {
           const pose = crewPose(actor, now, reduceMotion);
-          const npcScale = scale * 0.9;
+          const npcScale = npcScaleFor(prop.info.npc.rig);
           const height = prop.info.npc.rig.pixelHeight * npcScale;
+          const alpha = prop.info.id === visibleCrew ? presenceOpacity(presence, presenceTime, keepCrew) : 1;
           ctx.save();
-          ctx.globalAlpha = 0.3;
+          ctx.globalAlpha = 0.3 * alpha;
           ctx.fillStyle = '#000000';
           ctx.beginPath();
           ctx.ellipse(actor.x, groundY, 13 * propUnit * (1 - Math.min(0.35, pose.lift / 30)), 3, 0, 0, Math.PI * 2);
@@ -709,7 +766,7 @@ export function HideoutPreview({
           ctx.save();
           ctx.translate(actor.x, groundY - pose.lift);
           ctx.scale(pose.scaleX, pose.scaleY);
-          drawRig(ctx, prop.info.npc.rig, prop.info.npc.palette, pose.anim, reduceMotion ? 0 : now, 0, 0, actor.facing, npcScale, { outline: true });
+          drawRig(ctx, prop.info.npc.rig, prop.info.npc.palette, pose.anim, reduceMotion ? 0 : now, 0, 0, actor.facing, npcScale, { outline: true, alpha });
           ctx.restore();
           if (actor.emote) {
             const age = (now - actor.emote.born) / Math.max(1, actor.emote.until - actor.emote.born);
@@ -972,7 +1029,7 @@ export function HideoutPreview({
         const placedProp = placed.find((p) => p.info.id === anchor);
         if (!placedProp) return null;
         const npcRig = placedProp.info.npc?.rig;
-        return { x: placedProp.x, headY: groundY - (npcRig ? npcRig.pixelHeight * scale * 0.9 : PROP_HEIGHT_UNITS * propUnit), accent: placedProp.info.accent };
+        return { x: placedProp.x, headY: groundY - (npcRig ? npcRig.pixelHeight * npcScaleFor(npcRig) : PROP_HEIGHT_UNITS * propUnit), accent: placedProp.info.accent };
       };
       // What the player asked for goes first; crew chatter is hidden rather than piled on top.
       const taken: BubbleRect[] = [];
@@ -995,7 +1052,7 @@ export function HideoutPreview({
         const actor = crewActors.get(prop.info.id)!;
         const bubble = actor.bubble!;
         const input = {
-          text: bubble.text, title: prop.info.label, anchorX: actor.x, headY: groundY - prop.info.npc!.rig.pixelHeight * scale * 0.9,
+          text: bubble.text, title: prop.info.label, anchorX: actor.x, headY: groundY - prop.info.npc!.rig.pixelHeight * npcScaleFor(prop.info.npc!.rig),
           cssW, cssH, accent: prop.info.npc!.palette.accent, avoid: taken,
         };
         // Chatter between crew only shows where it does not land on something already up.
@@ -1166,7 +1223,7 @@ export function HideoutPreview({
         return;
       }
       const active = document.activeElement;
-      const onBody = !active || active === document.body;
+      const onBody = !active || active === document.body || active === canvas;
       if (event.key === 'e' || event.key === 'E' || (event.key === 'Enter' && onBody)) {
         const close = nearestProp(operator.x, propPositions(), reachPx);
         if (close) {
@@ -1195,6 +1252,7 @@ export function HideoutPreview({
       window.removeEventListener('blur', clearKeys);
       document.removeEventListener('visibilitychange', clearKeys);
       resizeObserver.disconnect();
+      window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('scroll', onScroll);
     };
@@ -1220,12 +1278,14 @@ export function HideoutPreview({
         className={`relative z-10 block h-full w-full ${pets.length > 0 || interactive ? 'cursor-pointer' : ''}`}
         style={{ touchAction: 'pan-y' }}
         role="img"
+        tabIndex={interactive ? 0 : -1}
+        data-pad-walk={interactive ? true : undefined}
         aria-label={interactive ? t('hideout.life.stripAria') : pets.length > 0 ? 'Your operator and LokPets in the hideout. Tap a pet to pet it, or tap the ground to call it over.' : 'Your operator walking the hideout'}
         data-testid="hideout-preview-canvas"
       />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-1/2 bg-gradient-to-t from-background to-transparent" aria-hidden="true" />
       {(interactive && nearProp) || eventChip ? (
-        <div className="absolute bottom-2 right-3 z-30 flex flex-col items-end gap-1.5">
+        <div className="absolute bottom-2 left-3 z-30 flex max-w-[45%] flex-col items-start gap-1.5">
           {eventChip ? (
             <button
               type="button"

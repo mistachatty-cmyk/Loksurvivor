@@ -1,3 +1,5 @@
+import { gameplayCanvasDpr, isConsoleBrowser } from '@/lib/renderScale';
+import { safeFrameDelta } from '@/game/engine/fixedFrame';
 /**
  * LokSurvivorArena: the shared-arena "most kills wins" mode. Sibling to
  * `RunScreen.tsx`, deliberately much leaner -- no meta-progression, music,
@@ -22,7 +24,7 @@ import { SILENT_FRAME } from '@/game/audio/beatBus';
 import { stepWorld, type World } from '@/game/engine/world';
 import { renderWorld, type Viewport } from '@/game/render/draw';
 import { type ArenaSeat, createArenaWorld } from '@/game/arena/arenaWorld';
-import { readArenaInputs, type ArenaMove } from '@/game/arena/arenaInput';
+import { ArenaPadSeats, readArenaInputs, type ArenaMove } from '@/game/arena/arenaInput';
 import { arenaStandings, type ArenaStanding } from '@/game/arena/scoreboard';
 import type { ArenaConnectionStatus, ArenaNetRole, ArenaTickMessage } from '@/game/arena/arenaNet';
 import { useLokEconomy } from '@/state/lokEconomyStore';
@@ -61,6 +63,7 @@ export function ArenaScreen({ area, seats, net, onExit }: ArenaScreenProps) {
 
   useEffect(() => {
     worldRef.current = createArenaWorld(area, seats);
+    if (document.documentElement.dataset.padNav !== undefined) canvasRef.current?.focus({ preventScroll: true });
   }, [area, seats]);
 
   useEffect(() => {
@@ -102,9 +105,12 @@ export function ArenaScreen({ area, seats, net, onExit }: ArenaScreenProps) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => keysRef.current.add(e.key.toLowerCase());
     const onKeyUp = (e: KeyboardEvent) => keysRef.current.delete(e.key.toLowerCase());
+    const clear = () => keysRef.current.clear();
+    window.addEventListener('blur', clear);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     return () => {
+      window.removeEventListener('blur', clear);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
@@ -120,6 +126,7 @@ export function ArenaScreen({ area, seats, net, onExit }: ArenaScreenProps) {
     let raf = 0;
     let last = performance.now();
     let accumulator = 0;
+    const padSeats = new ArenaPadSeats();
     let sizeCheckedAt = 0;
     let hudAt = 0;
     let netInputSentAt = 0;
@@ -127,10 +134,10 @@ export function ArenaScreen({ area, seats, net, onExit }: ArenaScreenProps) {
     let view: Viewport = { width: 1, height: 1, dpr: 1 };
 
     const resize = (): Viewport => {
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
       const rect = canvas.getBoundingClientRect();
       const width = Math.max(1, rect.width);
       const height = Math.max(1, rect.height);
+      const ratio = gameplayCanvasDpr(width, height, window.devicePixelRatio || 1, isConsoleBrowser());
       const backingW = Math.max(1, Math.round(width * ratio));
       const backingH = Math.max(1, Math.round(height * ratio));
       if (canvas.width !== backingW || canvas.height !== backingH) {
@@ -143,7 +150,7 @@ export function ArenaScreen({ area, seats, net, onExit }: ArenaScreenProps) {
 
     const frame = (time: number) => {
       raf = requestAnimationFrame(frame);
-      const dt = Math.min((time - last) / 1000, 0.1);
+      const dt = safeFrameDelta(time, last);
       last = time;
 
       if (time - sizeCheckedAt > 250) {
@@ -151,7 +158,9 @@ export function ArenaScreen({ area, seats, net, onExit }: ArenaScreenProps) {
         view = resize();
       }
 
-      const myLocalInput = readArenaInputs(keysRef.current, net ? 1 : seats.length)[0]!;
+      const padsEnabled = document.activeElement === canvas && !document.querySelector('[aria-modal="true"],[data-pad-scope]');
+      const local = readArenaInputs(keysRef.current, net ? 1 : seats.length, padsEnabled ? undefined : [], net ? undefined : padSeats);
+      const myLocalInput = local[0]!;
 
       if (net?.kind === 'guest' && time - netInputSentAt > NET_INPUT_SEND_MS) {
         netInputSentAt = time;
@@ -174,7 +183,7 @@ export function ArenaScreen({ area, seats, net, onExit }: ArenaScreenProps) {
           host = myLocalInput;
           guestInputs = seats.slice(1).map((seat) => remoteInputsRef.current[seat.id] ?? { moveX: 0, moveY: 0 });
         } else {
-          const inputs = readArenaInputs(keysRef.current, seats.length);
+          const inputs = local;
           host = inputs[0]!;
           guestInputs = inputs.slice(1);
         }
@@ -252,7 +261,7 @@ export function ArenaScreen({ area, seats, net, onExit }: ArenaScreenProps) {
 
   return (
     <div className="relative h-dvh w-full overflow-hidden bg-black">
-      <canvas ref={canvasRef} className="block h-full w-full" />
+      <canvas ref={canvasRef} className="block h-full w-full" tabIndex={ended ? -1 : 0} data-pad-world data-pad-dpad data-pad-primary aria-label="Arena. Left stick or D-pad to move." />
       <div className="absolute top-3 right-3 rounded-md bg-black/60 px-3 py-2 font-mono text-xs text-white min-w-[180px]">
         <div className="mb-1 flex items-center justify-between text-white/70">
           <span>Kill Race{net ? ` · ${net.code}` : ''}</span>
@@ -269,8 +278,9 @@ export function ArenaScreen({ area, seats, net, onExit }: ArenaScreenProps) {
           </div>
         ))}
       </div>
+      {!ended && <button type="button" onClick={onExit} className="absolute left-3 top-[max(.75rem,var(--safe-top))] min-h-11 border border-white/40 bg-black/75 px-4 text-xs font-bold uppercase text-white" data-testid="button-arena-exit">Leave match</button>}
       {ended && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/70 text-white font-mono">
+        <div data-pad-scope className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/70 text-white font-mono">
           <div className="text-xl">Match over</div>
           <div>
             {standings[0] && standings[0].kills > (standings[1]?.kills ?? 0)
@@ -283,7 +293,7 @@ export function ArenaScreen({ area, seats, net, onExit }: ArenaScreenProps) {
           <button
             type="button"
             onClick={onExit}
-            className="rounded-md border border-white/40 px-4 py-2 hover:bg-white/10"
+            data-pad-primary data-pad-back className="rounded-md border border-white/40 px-4 py-2 hover:bg-white/10"
           >
             Exit
           </button>

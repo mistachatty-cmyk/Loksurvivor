@@ -275,14 +275,17 @@ export function createChatStore(options: ChatStoreOptions) {
     return () => { listeners.delete(listener); };
   };
 
+  let generation = 0;
   return {
     get,
+    generation: () => generation,
     update,
     subscribe,
     /** Forget every conversation, relationship and channel line on this device. */
-    clear: (): void => { update(() => emptyState()); },
+    clear: (): void => { generation++; update(() => emptyState()); },
     /** For tests: forget everything held in memory. */
     resetForTests: (next: LokChatState = emptyState()): void => {
+      generation++;
       state = next;
       if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
     },

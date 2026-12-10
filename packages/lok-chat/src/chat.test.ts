@@ -277,7 +277,35 @@ describe('offers and app chips', () => {
 
   it('offers is a feature switch like the others', () => {
     assert.ok(CHAT_FEATURES.includes('offers'));
-    assert.equal(featureOn(mergeFeatures({ offers: false }), 'offers'), false);
-    assert.equal(featureOn(mergeFeatures({}), 'offers'), true);
+    assert.equal(featureOn(mergeFeatures({ offers: false }, undefined), 'offers'), false);
+    assert.equal(featureOn(mergeFeatures({}, undefined), 'offers'), true);
+  });
+});
+
+describe('public chat boundaries', () => {
+  it('projects only approved context and checks current offer choices', async () => {
+    const { publicChatContext, allowedChatChoice } = await import('./publicContext');
+    const base = ctx('mara');
+    const projected = publicChatContext({ ...base, self: { ...base.self, token: 'private' }, lastRun: { ...base.lastRun!, secret: 'private' }, session: 'private' } as ChatContext);
+    assert.ok(!JSON.stringify(projected).includes('private'));
+    assert.equal(projected.self.name, base.self.name);
+    let choices = [{ id: 'accept' }];
+    const describe = () => ({ choices });
+    assert.equal(allowedChatChoice(true, describe, 'accept'), true);
+    assert.equal(allowedChatChoice(true, describe, 'unknown'), false);
+    assert.equal(allowedChatChoice(false, describe, 'accept'), false);
+    choices = [];
+    assert.equal(allowedChatChoice(true, describe, 'accept'), false);
+  });
+  it('does not restore erased chat after a delayed reply', async () => {
+    const store = createChatStore({ key: 'clear.pending', storage: () => null });
+    const engine = createChatEngine(LIGHTHOUSE_CAST);
+    const actions = createChatActions({ engine, store });
+    let completed = false;
+    actions.sendToAlly({ allyId: 'mara', text: 'hello', buildContext: (id, affinity) => ctx(id, { affinity }), now: 1, rng: rngOf(3), instant: true, onDelivered: () => { completed = true; } });
+    store.clear();
+    await new Promise(r => setTimeout(r, 800));
+    assert.equal(threadOf(store.get(), 'mara').messages.length, 0);
+    assert.equal(completed, true);
   });
 });

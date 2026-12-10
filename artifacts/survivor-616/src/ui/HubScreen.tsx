@@ -1,3 +1,5 @@
+import { hideoutAdvice, recommendDistrict } from '@/game/data/playerJourney';
+import { hasBranchToChoose } from '@/game/engine/petEvolution';
 /**
  * The hideout. Room navigation plus entry points into every other surface.
  * Owned by the design pass -- keep the export name and props stable.
@@ -36,7 +38,8 @@ import { describeReward } from './hideoutRewardText';
 import { HIDEOUT_PROPS_BY_ID, propReady, propsForRoom, resolvePropReward } from '@/game/data/hideoutProps';
 import { activeEventBuff } from '@/game/data/eventBuffs';
 import { AMBIENT_PICKUPS_BY_ID } from '@/game/data/hideoutAmbient';
-import { CHEST_TIERS } from '@/game/data/chestLoot';
+import { ChestLatchScene, type ChestReveal } from './ChestLatchScene';
+import { chestWindow, CHEST_WINDOW_MS, CHEST_TIERS } from '@/game/data/chestLoot';
 import { CARD_COSMETICS_BY_ID } from '@/game/data/cardCosmetics';
 import { CARD_MANIFESTS_BY_ID } from '@/game/data/cards';
 import { chestStatus, openLuckyChest as previewLuckyChest } from '@/game/engine/chestOpen';
@@ -191,7 +194,7 @@ const NPC_PROP_CAST: Record<string, NpcCastMember> = {
 
 export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpenSectorCommand, onOpenLokPetBattle, onOpenTrainingArena, onOpenLokParty, onOpenArena, onOpenRooms, onOpenRunSetup, onPromo, onStartChoiceEvent, onBack }: HubScreenProps) {
   const chromeLayout = useUiChromeLayout();
-  const { unlockedRooms, lockedRooms, rescuedAllies, selectedCharacter, meta, lastRun, addBounty, respondBounty, celebrateBounties, buyGenerator, refreshGeneratorIncome, claimLegendaryPoliceDog, claimDailyLogin, careForLokPet, completeHideoutEvent, activateHideoutProp, playWithLokPet, lookThroughSpyglass, openLuckyChest, collectHideoutPickup, setHideoutSceneStyle, setHideoutSpeechBubbles } = useMeta();
+  const { unlockedRooms, lockedRooms, unlockedAreas, rescuedAllies, selectedCharacter, meta, lastRun, addBounty, respondBounty, celebrateBounties, buyGenerator, refreshGeneratorIncome, claimLegendaryPoliceDog, claimDailyLogin, careForLokPet, completeHideoutEvent, activateHideoutProp, playWithLokPet, lookThroughSpyglass, openLuckyChest, collectHideoutPickup, setHideoutSceneStyle, setHideoutSpeechBubbles } = useMeta();
   const { playTrackOnRepeat, ensureAudioContext } = useMusicPlayer();
   const t = useT();
   const locale = useLocale();
@@ -255,6 +258,27 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
   const activeRoomId = unlockedRooms.find((r) => r.id === roomId)?.id ?? unlockedRooms[0]?.id ?? roomId;
   const [ballOut, setBallOut] = useState(false);
   const [summonSeq, setSummonSeq] = useState(0);
+  const [chestScene, setChestScene] = useState<{ window: number; seed: number } | null>(null);
+  const chestSeed = useRef<{ window: number; seed: number } | null>(null);
+  const [, setChestWindow] = useState(() => chestWindow(Date.now()));
+  useEffect(() => {
+    let timer: number | undefined;
+    const refresh = () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      if (document.hidden) return;
+      const now = Date.now();
+      const current = chestWindow(now);
+      setChestWindow(current);
+      timer = window.setTimeout(refresh, (current + 1) * CHEST_WINDOW_MS - now + 25);
+    };
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
+  const chestAvailability = chestStatus(meta, Date.now());
   const [stripNotice, setStripNotice] = useState<StripNotice | undefined>(undefined);
   const [playCue, setPlayCue] = useState<PlayCue | undefined>(undefined);
   const [focusPetId, setFocusPetId] = useState<string | undefined>(undefined);
@@ -379,8 +403,8 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
   const hideoutPropInfos = useMemo<HideoutPropInfo[]>(() => {
     if (!meta.hideoutPreviewEnabled) return [];
     const now = Date.now();
-    // The cage displays your real rescued crew together. The legacy block keeps
-    // the old room-by-room cast. Crew remain visible when walking/props are off.
+    // The cage can invite any rescued ally; the legacy block uses its room roster.
+    // HideoutPreview schedules rare visits from this candidate pool.
     const crewHere = rescuedAllies.filter((ally) => meta.hideoutSceneStyle === 'cage' || ally.room === activeRoomId);
     const crewInfos: HideoutPropInfo[] = crewHere.map((ally, i) => ({
       id: `ally:${ally.id}`,
@@ -392,7 +416,7 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
       ready: false,
       npc: { rig: allyRig(ally), palette: ally.palette },
     }));
-    const roomProps = meta.hideoutInteractive ? propsForRoom(activeRoomId).map((def) => {
+    const roomProps = meta.hideoutInteractive ? propsForRoom(activeRoomId).filter(def => def.action.kind !== 'chest' || chestAvailability !== 'away').map((def) => {
       const npc = def.npcId ? NPC_PROP_CAST[def.npcId] : undefined;
       return {
         id: def.id,
@@ -400,14 +424,14 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
         art: def.art,
         accent: def.accent,
         label: t(def.labelKey),
-        ready: def.action.kind !== 'talk' && def.action.kind !== 'panel' ? propReady(def, meta.hideoutClaims, now) : false,
+        ready: def.action.kind === 'chest' ? chestAvailability === 'out' : def.action.kind !== 'talk' && def.action.kind !== 'panel' ? propReady(def, meta.hideoutClaims, now) : false,
         npc: npc ? { rig: npc.rig, palette: npc.palette } : undefined,
       };
     }) : [];
     return [...roomProps, ...crewInfos];
   // `t` never changes identity, so the locale is what relabels the props.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeRoomId, meta.hideoutInteractive, meta.hideoutPreviewEnabled, meta.hideoutSceneStyle, meta.hideoutClaims, rescuedAllies, locale]);
+  }, [activeRoomId, meta.hideoutInteractive, meta.hideoutPreviewEnabled, meta.hideoutSceneStyle, meta.hideoutClaims, rescuedAllies, locale, chestAvailability]);
 
   // The pet the play bar is about: the one you last tapped on the strip, else the first walker.
   const focusPet = meta.savedLokPets.find((pet) => pet.id === (hideoutPets.some((p) => p.id === focusPetId) ? focusPetId : hideoutPets[0]?.id));
@@ -440,7 +464,27 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
     return true;
   };
 
+  const finishChest = (): ChestReveal => {
+    const now = Date.now();
+    const title = t('hideout.prop.lucky-chest.label');
+    const status = chestStatus(meta, now);
+    if (!chestScene || chestScene.window !== chestWindow(now) || status !== 'out') {
+      return { title, message: t(status === 'opened' ? 'chest.opened' : 'chest.away'), success: false };
+    }
+    const opening = previewLuckyChest(meta, now, chestScene.seed, ELIXIR_CAP);
+    if (!opening) return { title, message: t('hideout.life.capped'), success: false };
+    openLuckyChest(chestScene.seed, now);
+    const { loot } = opening;
+    const tierLabel = t((CHEST_TIERS.find(tier => tier.id === loot.tier)?.labelKey ?? 'chest.tier.common') as never);
+    const message = loot.cardId
+      ? t('chest.found.card', { name: CARD_MANIFESTS_BY_ID[loot.cardId]?.name ?? loot.cardId })
+      : loot.cosmeticId
+        ? t('chest.found.cosmetic', { name: CARD_COSMETICS_BY_ID[loot.cosmeticId]?.name ?? loot.cosmeticId })
+        : t('hideout.life.found', { items: describeReward(opening.applied, t) });
+    return { title: `${title} - ${tierLabel}`, message, success: true };
+  };
   const handlePropUse = (propId: string) => {
+
     if (propId.startsWith('ally:')) {
       const ally = rescuedAllies.find((candidate) => candidate.id === propId.slice(5));
       if (!ally) return;
@@ -488,21 +532,9 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
         showStripNotice(title, t(status === 'opened' ? 'chest.opened' : 'chest.away'), propId);
         return;
       }
-      const seed = Math.floor(Math.random() * 0x7fffffff);
-      const opening = previewLuckyChest(meta, now, seed, ELIXIR_CAP);
-      if (!opening) {
-        showStripNotice(title, t('hideout.life.capped'), propId);
-        return;
-      }
-      openLuckyChest(seed);
-      const { loot } = opening;
-      const tierLabel = t((CHEST_TIERS.find((tier) => tier.id === loot.tier)?.labelKey ?? 'chest.tier.common') as never);
-      const found = loot.cardId
-        ? t('chest.found.card', { name: CARD_MANIFESTS_BY_ID[loot.cardId]?.name ?? loot.cardId })
-        : loot.cosmeticId
-          ? t('chest.found.cosmetic', { name: CARD_COSMETICS_BY_ID[loot.cosmeticId]?.name ?? loot.cosmeticId })
-          : t('hideout.life.found', { items: describeReward(opening.applied, t) });
-      showStripNotice(`${title} - ${tierLabel}`, found, propId);
+      const window = chestWindow(now);
+      if (chestSeed.current?.window !== window) chestSeed.current = { window, seed: Math.floor(Math.random() * 0x7fffffff) };
+      setChestScene(chestSeed.current);
     } else if (action.kind === 'sky') {
       const sky = skyAt(Date.now());
       const started = startSkyBoost(meta.skyBoost, Date.now());
@@ -580,6 +612,15 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
     });
   };
   const companion = travelLeadPet(meta);
+  const nextDistrict = recommendDistrict(unlockedAreas, meta.clearedAreaIds);
+  const advisorPet = meta.savedLokPets.find(p => meta.selectedLokPetIds.includes(p.id)) ?? meta.savedLokPets.find(p => p.starter);
+  const advice = hideoutAdvice({
+    evolutionReady: meta.savedLokPets.some(hasBranchToChoose),
+    selected: meta.savedLokPets.some(p => p.stamina > 0 && meta.selectedLokPetIds.includes(p.id)),
+    tired: Boolean(advisorPet && advisorPet.stamina <= 0),
+    ready: meta.savedLokPets.some(p => p.stamina > 0),
+    freshDistrict: Boolean(nextDistrict && !meta.clearedAreaIds.includes(nextDistrict.id)),
+  });
   const legendaryPoliceDog = meta.savedLokPets.find((pet) => pet.roll.variantId === 'blue-616');
   const blue616 = LOKPET_VARIANTS_BY_ID['blue-616'];
 
@@ -725,6 +766,7 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
       className="min-h-[100dvh] bg-background text-foreground flex flex-col relative overflow-hidden"
     >
       <NotificationToasts />
+      {chestScene && <ChestLatchScene key={chestScene.window} window={chestScene.window} onClose={() => setChestScene(null)} onOpenChest={finishChest} />}
       {chromeLayout === 'classic' ? <>
       {/* Classic corner controls remain available in Settings. */}
       <button
@@ -859,7 +901,7 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
             firstEventDelayMs={import.meta.env.DEV && new URLSearchParams(window.location.search).has('fastPetEvents') ? 600 : undefined}
             props={hideoutPropInfos}
             interactive={meta.hideoutInteractive}
-            keyboardActive={!showArrival && !showNotice && !showLorePopup && !showCurrencyGlossary && !showLokChat}
+            keyboardActive={!showArrival && !showNotice && !showLorePopup && !showCurrencyGlossary && !showLokChat && !chestScene}
             notice={stripNotice}
             crewSpeak={crewLineFor}
             say={crewSay}
@@ -881,6 +923,12 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
             }}
           />
         )}
+        {activeRoomId === 'main-floor' && meta.hideoutInteractive && chestAvailability === 'out' ? (
+          <button type="button" data-testid="button-inspect-lucky-chest" onClick={() => handlePropUse('lucky-chest')} className="mb-3 flex min-h-12 w-full items-center justify-between gap-3 border border-[#a17a42] bg-[#241d15] px-3 text-left text-[#ead4a8] hover:border-[#edc687]">
+            <span className="flex items-center gap-2 text-xs font-black uppercase"><GameIcon name="lock" />{t('chest.latch.available')}</span>
+            <span className="text-xs font-bold">{t('chest.latch.inspect')}</span>
+          </button>
+        ) : null}
         {nextStep ? (
           <div className="mb-3 flex flex-wrap items-center gap-2 border border-cyan-300/35 bg-cyan-300/5 px-3 py-2" data-testid="hideout-next-step" role="status">
             <span className="font-mono text-[10px] font-black uppercase tracking-[.2em] text-cyan-200">{t('hideout.next.label')}</span>
@@ -888,6 +936,16 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
             <button type="button" onClick={() => goToNextStep(nextStep)} className="min-h-11 bg-cyan-300 px-4 text-xs font-black uppercase tracking-widest text-black" data-testid="button-next-step-go">{t('hideout.next.go')}</button>
             <button type="button" onClick={() => markStep(nextStep, 'skipped')} className="min-h-11 px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-white/55 hover:text-white" data-testid="button-next-step-later">{t('hideout.next.later')}</button>
           </div>
+        ) : null}
+        {!nextStep && meta.totalRuns > 0 ? (
+          <section className="mb-4 flex flex-wrap items-center gap-3 border border-primary/30 bg-black/65 p-3 sm:p-4" data-testid="hideout-advisor">
+            {advisorPet ? <LokPetIcon silhouette={advisorPet.roll.silhouette} palette={petEvolvedLook(advisorPet).palette} overlays={petEvolvedLook(advisorPet).overlays} size={48} /> : null}
+            <div className="min-w-0 flex-1">
+              <p className="font-mono text-[10px] font-black uppercase tracking-widest text-primary">{advisorPet ? petCallName(advisorPet) : t('journey.advisor.title')}</p>
+              <p className="mt-1 text-sm leading-snug text-white/85">{t(`journey.advisor.${advice}`, { district: nextDistrict?.name ?? '' })}</p>
+            </div>
+            <button type="button" onClick={() => advice === 'equip' ? onOpenRunSetup() : onOpen(advice === 'evolve' || advice === 'rest' ? 'kennel' : 'runs')} className="min-h-11 border border-primary/60 bg-primary/10 px-4 py-2 text-xs font-black uppercase text-primary hover:bg-primary hover:text-primary-foreground active:scale-[.98] transition" data-testid="button-advisor-go">{t(advice === 'equip' ? 'journey.advisor.looks' : advice === 'evolve' || advice === 'rest' ? 'journey.advisor.kennel' : 'journey.advisor.maps')}</button>
+          </section>
         ) : null}
         {meta.hideoutPreviewEnabled && meta.ownsBall && meta.hideoutInteractive ? (
           <div className="mb-3 -mt-3 flex items-center gap-3">

@@ -11,7 +11,6 @@
 import './partyHaptics';
 import { useCallback, useEffect, useState } from 'react';
 import { useMusicPlayer } from '@/game/audio/musicPlayer';
-import { useMeta } from '@/game/state/metaStore';
 import { useT } from '@/lib/i18n';
 import { CapsulePullOverlay } from './CapsulePullOverlay';
 import { BoardScreen } from './BoardScreen';
@@ -29,13 +28,14 @@ import {
   dayKey,
   loadLokPartyMeta,
   markGrantPaid,
-  openCapsule,
   pendingGrants,
+  openCapsule,
   refreshTimers,
   saveLokPartyMeta,
   type LokPartyMeta,
   type Shard,
 } from './lokPartyMeta';
+import { PARTY_OUTBOX_EVENT, PARTY_RECEIPT_EVENT } from './partyGrantBridge';
 import { DAILY_ROUNDS, dailyBoardIndex, dailySeed, loadPassport, recordMatch, savePassport, type Passport } from './partyPassport';
 import { Mode, Phase, PracticeGame, ROSTER_IDS, inviteCode, storage } from './dropShared';
 import { DropArena } from './DropArena';
@@ -47,7 +47,6 @@ const BOARD_PICK_KEY = 'lokparty.board.v1';
 export function LokDropScreen({ onBack }: { onBack: () => void }) {
   const t = useT();
   const { ensureAudioContext, getAudioContext } = useMusicPlayer();
-  const { claimLokPartyGrant } = useMeta();
   const [joinCode] = useState(inviteCode);
   const [phase, setPhase] = useState<Phase>(() => (inviteCode() ? 'online' : 'hub'));
   const [mode, setMode] = useState<Mode>(() => (inviteCode() ? 'friends' : 'blitz'));
@@ -71,6 +70,15 @@ export function LokDropScreen({ onBack }: { onBack: () => void }) {
   const goalCode = withBoard(goalKind === 'crowns' ? encodeGoal({ kind: 'crowns', target: RACE_TARGETS.crowns[raceLen] }, rounds) : goalKind === 'relics' ? encodeGoal({ kind: 'relics', target: RACE_TARGETS.relics[raceLen] }, rounds) : rounds, boardIdx);
   const [pick, setPick] = useState<string>(ROSTER_IDS[0]);
   const [meta, setMeta] = useState<LokPartyMeta>(() => loadLokPartyMeta(storage()));
+  useEffect(() => {
+    const onReceipts = (event: Event) => {
+      const ids = (event as CustomEvent<string[]>).detail;
+      if (Array.isArray(ids)) setMeta(previous => ids.reduce(markGrantPaid, previous));
+    };
+    window.addEventListener(PARTY_RECEIPT_EVENT, onReceipts);
+    window.dispatchEvent(new Event(PARTY_OUTBOX_EVENT));
+    return () => window.removeEventListener(PARTY_RECEIPT_EVENT, onReceipts);
+  }, []);
   const [report, setReport] = useState<ReportData | null>(null);
   const [shards, setShards] = useState<Shard[] | null>(null);
   const [pulling, setPulling] = useState<Shard[] | null>(null);
@@ -110,18 +118,15 @@ export function LokDropScreen({ onBack }: { onBack: () => void }) {
 
   const settle = useCallback(
     (perf: Parameters<typeof applyMatch>[1], seedUsed: number, extra: Omit<ReportData, 'report'>, ranked = true) => {
-      let { meta: next, report: rep } = applyMatch(meta, perf, { nowMs: Date.now(), seed: seedUsed, ladder: 'solo', ranked });
-      // One-way bridge: 616 pays through its own capped path; Party just marks it delivered.
-      for (const g of pendingGrants(next, 'survivor616')) {
-        claimLokPartyGrant(g.id, g.amount);
-        next = markGrantPaid(next, g.id);
-      }
-      saveLokPartyMeta(storage(), next);
+      const { meta: next, report: rep } = applyMatch(meta, perf, { nowMs: Date.now(), seed: seedUsed, ladder: 'solo', ranked });
+      // Persist the outbox before asking the main game to deliver it.
+      const saved = saveLokPartyMeta(storage(), next);
       setMeta(next);
+      if (saved) window.dispatchEvent(new Event(PARTY_OUTBOX_EVENT));
       setReport({ report: rep, unranked: !ranked, ...extra });
       setPhase('results');
     },
-    [meta, claimLokPartyGrant],
+    [meta],
   );
 
   const finish = useCallback(
@@ -226,6 +231,7 @@ export function LokDropScreen({ onBack }: { onBack: () => void }) {
           onBooth={() => setPhase('booth')}
           onDaily={startDaily}
           passport={passport}
+          pendingRewardCount={pendingGrants(meta, 'survivor616').length}
           onPick={(m) => {
             setMode(m);
             setPhase(m === 'friends' ? 'online' : 'lobby');

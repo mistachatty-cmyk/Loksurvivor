@@ -731,12 +731,12 @@ function softReset(l: LadderState): LadderState {
 // ---------------------------------------------------------------------------
 
 export function pendingGrants(meta: LokPartyMeta, game: BridgeGame): BridgeGrant[] {
-  return meta.outbox.filter((g) => g.game === game && !meta.paid.includes(g.id));
+  return meta.outbox.filter((g) => g && typeof g.id === 'string' && g.game === game && !meta.paid.includes(g.id));
 }
 
 export function markGrantPaid(meta: LokPartyMeta, id: string): LokPartyMeta {
   if (meta.paid.includes(id)) return meta;
-  return { ...meta, paid: [...meta.paid.slice(-60), id], outbox: meta.outbox.filter((g) => g.id !== id) };
+  return { ...meta, paid: [...meta.paid.slice(-60), id], outbox: meta.outbox.filter((g) => g && g.id !== id) };
 }
 
 /** Cosmetic ids a main game may display (flex only, never stats). */
@@ -828,10 +828,13 @@ export function loadLokPartyMeta(store: KeyValueStore | null | undefined): LokPa
   }
 }
 
-export function saveLokPartyMeta(store: KeyValueStore | null | undefined, meta: LokPartyMeta): void {
+export function saveLokPartyMeta(store: KeyValueStore | null | undefined, meta: LokPartyMeta): boolean {
+  if (!store) return false;
   try {
-    store?.setItem(LOK_PARTY_META_KEY, JSON.stringify(meta));
+    store.setItem(LOK_PARTY_META_KEY, JSON.stringify(meta));
+    return true;
   } catch {
     /* storage full or blocked: progress stays in memory this session */
+    return false;
   }
 }

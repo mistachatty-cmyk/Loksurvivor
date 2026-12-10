@@ -30,6 +30,9 @@ import type { RosterEntry } from '@/game/data/characterForgeRoster';
 import { ClassicEnemiesTab } from './ClassicEnemiesTab';
 import { ClassicLokPetsTab } from './ClassicLokPetsTab';
 import { ENEMIES } from '@/game/data/enemies';
+import { OperatorAssetsPanel } from './OperatorAssetsPanel';
+import { projectFromOperatorStack, type StudioProject } from '@/game/studio/v3Project';
+import { saveStudioDraft } from '@/game/studio/v3Store';
 import { CharacterStudioV3 } from './CharacterStudioV3';
 import { t } from '@/lib/i18n';
 import { CustomsRunSwitch, Switch } from './EndgameControls';
@@ -47,8 +50,8 @@ function freshSeed(): string {
   return `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}${seedCounter}`;
 }
 
-type ForgeTab = 'operators' | 'enemies' | 'lokpets' | 'studio';
-const FORGE_TABS: ForgeTab[] = ['operators', 'enemies', 'lokpets', 'studio'];
+type ForgeTab = 'operators' | 'enemies' | 'lokpets' | 'studio' | 'assets';
+const FORGE_TABS: ForgeTab[] = ['operators', 'enemies', 'lokpets', 'assets', 'studio'];
 const TAB_KEY = 'survivor616.forge.tab';
 
 function readTab(): ForgeTab {
@@ -76,8 +79,11 @@ export function OperatorForgePanel({ onClose }: OperatorForgePanelProps) {
   );
 
   const [tab, setTabState] = useState<ForgeTab>(readTab);
+  const [studioDraft, setStudioDraft] = useState<StudioProject | null>(null);
+  const [studioBusy, setStudioBusy] = useState(false);
   const setTab = (next: ForgeTab) => {
     setTabState(next);
+    if (next !== 'studio') setStudioDraft(null);
     recordForgeTab(next);
     try { localStorage.setItem(TAB_KEY, next); } catch { /* storage is optional */ }
   };
@@ -371,6 +377,19 @@ export function OperatorForgePanel({ onClose }: OperatorForgePanelProps) {
     notify(`${op.name} imported. Reload to add them to your roster.`);
   };
 
+  const openStackStudio = async () => {
+    if (!kit || studioBusy) return;
+    setStudioBusy(true);
+    try {
+      const draft = projectFromOperatorStack(design, { id: crypto.randomUUID(), sourceId: kitId, name: identity.name.trim() || 'New operator', seed });
+      await saveStudioDraft(draft);
+      setStudioDraft(draft);
+      setTab('studio');
+      notify('Layered draft saved on this device. Review the projected directions; the Forge design stays unchanged.');
+    } catch { notify('Could not save the layered draft on this device. Your Forge design is still here.'); }
+    finally { setStudioBusy(false); }
+  };
+
   const species = speciesById(design.species);
   const earnedIds = earnedEndgameIds();
   const slotsEarned = earnedSlotCount(activeSupporterTier);
@@ -379,7 +398,7 @@ export function OperatorForgePanel({ onClose }: OperatorForgePanelProps) {
   const freeSlots = Math.max(0, slotsEarned - saved.length);
 
   return createPortal(
-    <div className="fixed inset-0 z-[110] overflow-y-auto bg-background text-white" data-testid="panel-operator-forge" role="dialog" aria-label={tab === 'studio' ? 'Character Studio' : 'Operator Forge'}>
+    <div className="fixed inset-0 z-[110] overflow-y-auto bg-background text-white" data-testid="panel-operator-forge" role="dialog" aria-modal="true" aria-label={tab === 'studio' ? 'Character Studio' : 'Operator Forge'}>
       <div className="mx-auto max-w-6xl px-4 pb-24 pt-5 sm:px-6">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -406,7 +425,7 @@ export function OperatorForgePanel({ onClose }: OperatorForgePanelProps) {
           </div>
         ) : null}
 
-        <nav className="mt-4 grid grid-cols-4 gap-1 border-b border-border pb-2 sm:flex sm:gap-2" role="tablist" aria-label={t('forge.nav.aria')} data-testid="forge-nav">
+        <nav className="mt-4 grid grid-cols-3 gap-1 border-b border-border pb-2 sm:flex sm:gap-2" role="tablist" aria-label={t('forge.nav.aria')} data-testid="forge-nav">
           {FORGE_TABS.map((id) => (
             <button
               key={id}
@@ -419,7 +438,7 @@ export function OperatorForgePanel({ onClose }: OperatorForgePanelProps) {
               className={`min-h-10 min-w-0 border px-1 py-2 font-mono text-[10px] font-bold uppercase tracking-tight sm:flex-none sm:px-4 sm:text-xs sm:tracking-widest ${tab === id ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted-foreground hover:text-white'}`}
               data-testid={`forge-tab-${id}`}
             >
-              {id === 'studio' ? 'Studio v3' : t(`forge.nav.${id}` as const)}
+              {id === 'studio' ? 'Studio v3' : id === 'assets' ? 'Assets' : t(`forge.nav.${id}` as const)}
             </button>
           ))}
         </nav>
@@ -427,7 +446,12 @@ export function OperatorForgePanel({ onClose }: OperatorForgePanelProps) {
         <div id="forge-screen-enemies" role="tabpanel" aria-labelledby="forge-tab-enemies" hidden={tab !== 'enemies'}><ClassicEnemiesTab /></div>
         <div id="forge-screen-lokpets" role="tabpanel" aria-labelledby="forge-tab-lokpets" hidden={tab !== 'lokpets'}><ClassicLokPetsTab /></div>
         <div id="forge-screen-studio" role="tabpanel" aria-labelledby="forge-tab-studio" hidden={tab !== 'studio'}>
-          {tab === 'studio' && <CharacterStudioV3 operatorSources={kits.map((character) => ({ id: character.id, name: character.name }))} enemySources={ENEMIES.map((enemy) => ({ id: enemy.id, name: enemy.name }))} v2Operators={saved} />}
+          {tab === 'studio' && <CharacterStudioV3 operatorSources={kits.map((character) => ({ id: character.id, name: character.name }))} enemySources={ENEMIES.map((enemy) => ({ id: enemy.id, name: enemy.name }))} v2Operators={saved} initialProject={studioDraft} />}
+        </div>
+
+        <div id="forge-screen-assets" role="tabpanel" aria-labelledby="forge-tab-assets" hidden={tab !== 'assets'}>
+          {tab === 'assets' && <OperatorAssetsPanel design={design} name={identity.name} onChange={next => { setDesign(next); setDirty(true); }}
+            canSave={Boolean(kit)} studioBusy={studioBusy} onStudio={() => { void openStackStudio(); }} onSave={() => save(false)} />}
         </div>
 
         <div id="forge-screen-operators" role="tabpanel" aria-labelledby="forge-tab-operators" hidden={tab !== 'operators'}>

@@ -194,3 +194,10 @@ test('every rescuable ally has their own temperament, and no row is for someone 
   for (const ally of ALLIES) assert.ok(CREW_TEMPERAMENTS[ally.id], `${ally.id} has no entry in data/crewTemperaments.ts`);
   for (const id of Object.keys(CREW_TEMPERAMENTS)) assert.ok(ids.has(id), `${id} is not an ally`);
 });
+
+test('a new crew visitor starts at its correct home during a resize', () => {
+  const r = room(['vee']);
+  const next = { min: 30, max: 330 };
+  syncCrew(r.actors, [{ id: 'vee', homeFrac: .5 }, { id: 'denny', homeFrac: .75 }], next, 1, r.rng, RANGE);
+  assert.equal(r.actors.get('denny')!.x, 255);
+});

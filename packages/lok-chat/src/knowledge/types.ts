@@ -59,4 +59,4 @@ export interface KnowledgeConfig {
   searchThreshold?: number;
 }
 
-export type QuestionType = 'compare' | 'how_beat' | 'how_use' | 'where' | 'why' | 'who' | 'what';
+export type QuestionType = 'compare' | 'how_beat' | 'how_use' | 'where' | 'why' | 'who' | 'what' | 'stats';

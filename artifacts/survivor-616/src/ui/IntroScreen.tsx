@@ -196,7 +196,7 @@ export function IntroScreen({ onBegin, onSignIn }: IntroScreenProps) {
             whileTap={{ scale: 0.98 }}
             onClick={onBegin}
             className="intro-enter group relative w-full overflow-hidden bg-primary px-10 py-5 font-display text-base font-black uppercase tracking-[.14em] text-primary-foreground sm:w-auto"
-            data-testid="button-begin"
+            data-pad-primary data-testid="button-begin"
           >
             <div className="absolute inset-0 translate-y-[100%] bg-white transition-transform duration-300 ease-out group-hover:translate-y-[0%]" />
             <span className="relative z-10 transition-colors duration-300 group-hover:text-black">{t('intro.enterHideout')}</span>

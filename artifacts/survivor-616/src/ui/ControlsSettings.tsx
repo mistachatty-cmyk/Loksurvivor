@@ -10,7 +10,7 @@ import {
   CONTROL_ACTIONS, CONTROL_LABELS, GAMEPAD_BUTTON_NAMES, getControls, keyLabel, rebindButton, rebindKey,
   resetControls, saveControls, type ControlAction, type ControlSettings,
 } from '@/game/input/controls';
-import { setPadGameplay } from '@/lib/consolePad';
+import { activePad, setPadGameplay } from '@/lib/consolePad';
 import { useT } from '@/lib/i18n';
 import { Switch } from './EndgameControls';
 
@@ -30,7 +30,7 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
 
 function Section({ icon, title, intro, children, testId }: { icon: React.ReactNode; title: string; intro: string; children: React.ReactNode; testId: string }) {
   return (
-    <section className="border border-border bg-card p-5 sm:p-6" data-testid={testId}>
+    <section data-pad-group={testId} className="border border-border bg-card p-5 sm:p-6" data-testid={testId}>
       <h2 className="flex items-center gap-2 text-xl font-black uppercase text-white">{icon}{title}</h2>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{intro}</p>
       <div className="mt-3">{children}</div>
@@ -49,7 +49,7 @@ export function ControlsSettings() {
   // Which controller is connected right now, if any.
   useEffect(() => {
     const read = () => {
-      const pad = Array.from(navigator.getGamepads?.() ?? []).find((candidate) => candidate && candidate.connected);
+      const pad = activePad();
       setPadName(pad ? pad.id.replace(/\s*\(.*$/, '') : null);
     };
     read();
@@ -83,21 +83,20 @@ export function ControlsSettings() {
     setPadGameplay(true);
     const waitUp = new Set<number>();
     const poll = () => {
-      const pad = Array.from(navigator.getGamepads?.() ?? []).find((candidate) => candidate && candidate.connected);
+      const pad = activePad();
       if (pad) {
-        pad.buttons.forEach((button, index) => {
-          if (index > 11) return;
-          if (button.pressed && !waitUp.has(index)) {
-            update(rebindButton(controls, listening.action, index));
-            setListening(null);
-          }
-          if (!button.pressed) waitUp.delete(index);
-        });
+        const next = pad.buttons.findIndex((button, index) => index <= 11 && button.pressed && !waitUp.has(index));
+        if (next >= 0) {
+          update(rebindButton(controls, listening.action, next));
+          setListening(null);
+          return;
+        }
+        pad.buttons.forEach((button, index) => { if (!button.pressed) waitUp.delete(index); });
       }
       if (raf !== -1) raf = requestAnimationFrame(poll);
     };
     // Buttons already held when listening starts are ignored until released.
-    Array.from(navigator.getGamepads?.() ?? []).forEach((pad) => pad?.buttons.forEach((b, i) => { if (b.pressed) waitUp.add(i); }));
+    activePad()?.buttons.forEach((b, i) => { if (b.pressed) waitUp.add(i); });
     raf = requestAnimationFrame(poll);
     return () => { cancelAnimationFrame(raf); raf = -1; setPadGameplay(false); };
     // eslint-disable-next-line react-hooks/exhaustive-deps

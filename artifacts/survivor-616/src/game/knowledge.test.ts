@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { ambiguousPhrases, buildEntityIndex, emptyConv, validateKnowledgePack, type ChatContext } from '@lok/chat';
+import { compileKnowledgeCatalog, relatedKnowledgeQuestions, ambiguousPhrases, buildEntityIndex, emptyConv, validateKnowledgePack, type ChatContext } from '@lok/chat';
 
+import { ECOSYSTEM_KNOWLEDGE } from '@/game/data/ecosystemKnowledge';
 import { chatEngine } from '@/game/chat/runtime';
 import { ALLIES } from '@/game/data/progression';
 import { KNOWLEDGE_ALLOWED_NAMES, KNOWLEDGE_PROFILES, clause, soften, survivorKnowledgePack } from '@/game/data/knowledgePack';
@@ -162,4 +163,33 @@ describe('crew answer what was asked, from the cards', () => {
     const ctx = ctxFor('otis');
     assert.notEqual(off.replyToIntent(off.detectIntent('how do i beat the cabinet rot', ctx.others), ctx, createRng(3)).intent, 'knowledge');
   });
+});
+
+it('answers practical questions about the palette shop, chest latch, and chat from authored guides', () => {
+  for (const [question, id] of [['how do i use the Paint Gallery', 'guide:paint-gallery'], ['how do i use the Chest Latch', 'guide:chest-latch'], ['what is LOK Chat', 'guide:crew-chat']]) {
+    const reply = ask('vee', question!);
+    assert.equal(reply.intent, 'knowledge');
+    assert.equal(reply.conv.card?.id, id);
+  }
+});
+
+it('answers ecosystem questions and offers canonical related topics without echoing player text', () => {
+  for (const row of ECOSYSTEM_KNOWLEDGE) {
+    const reply = ask('vee', `what is ${row.card.name}`);
+    assert.equal(reply.intent, 'knowledge', row.card.id);
+    assert.equal(reply.conv.card?.id, row.card.id, reply.text);
+    const related = relatedKnowledgeQuestions(pack, row.card.id);
+    assert.ok(related.length > 0);
+    for (const next of related) assert.equal(ask('vee', next.text).intent, 'knowledge');
+  }
+  assert.throws(() => compileKnowledgeCatalog([ECOSYSTEM_KNOWLEDGE[0]!, ECOSYSTEM_KNOWLEDGE[0]!]), /Duplicate/);
+  assert.throws(() => compileKnowledgeCatalog([{ ...ECOSYSTEM_KNOWLEDGE[0]!, source: '' }]), /review metadata/);
+  assert.deepEqual(relatedKnowledgeQuestions(pack, 'missing'), []);
+});
+
+it('answers capacity questions using the shared directory rather than generic descriptions', () => {
+  const reply = ask('vee', 'how many players can play Lok Party');
+  assert.equal(reply.intent, 'knowledge');
+  assert.match(reply.text, /2 to 4 players/);
+  assert.equal(ask('vee', 'what is qnk').conv.card?.id, 'ecosystem:queens');
 });

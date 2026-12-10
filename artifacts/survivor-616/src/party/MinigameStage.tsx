@@ -11,7 +11,8 @@ import { isSavingPower } from '@/lib/powerSaver';
 import { useEffect, useRef, useState } from 'react';
 import { CREAM, ESPRESSO } from './boardShared';
 import { PauseMenu } from './PauseMenu';
-import { PARTY_CONTROLS_EVENT, readPartyControls, type PartyControlMode } from './partyControls';
+import { PARTY_CONTROLS_EVENT, readPartyControls, partyDirection, partyPointerAllowed, padWanted, type PartyControlMode } from './partyControls';
+import { prefersReducedMotion } from '@/anim/motion';
 import { useT } from '@/lib/i18n';
 import { createJuice, drawRefractionRings, impact, juiceHaptic } from './juiceEngine';
 import { ENTRANCE, PODIUM_MS, SEAT_COLORS, type MinigameCartridge, type MinigameResult, type MinigameSeat, type RenderInfo, type StageFx, type StageInput, type StageView } from './minigameKit';
@@ -65,11 +66,13 @@ export function MinigameStage<S>({ cartridge, seed, seats, onDone, getAudioConte
     window.addEventListener(PARTY_CONTROLS_EVENT, sync);
     return () => window.removeEventListener(PARTY_CONTROLS_EVENT, sync);
   }, []);
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
   useEffect(() => {
     if (!canPause) return;
-    const key = (e: KeyboardEvent) => { if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && !pausedRef.current) setPaused(true); };
+    const key = (e: KeyboardEvent) => { if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && !e.repeat && !pausedRef.current) setPaused(true); };
     window.addEventListener('keydown', key);
-    const off = lokPad.subscribe((f) => { if (f.pressed.has('menu') && !pausedRef.current) setPaused(true); });
+    const off = lokPad.subscribe((f) => { if (padWanted(modeRef.current, f.connected) && f.pressed.has('menu') && !pausedRef.current) setPaused(true); });
     return () => { window.removeEventListener('keydown', key); off(); };
   }, [canPause]);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -93,7 +96,7 @@ export function MinigameStage<S>({ cartridge, seed, seats, onDone, getAudioConte
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
     const { cartridge: game, seats: roster } = fixed.current;
-    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const calm = prefersReducedMotion();
     const juice = createJuice(getAudioContext, { motion: calm ? 0 : 1, bpm: game.bpm ?? 128 });
     const state = game.create(seed, roster);
     const me = Math.max(0, roster.findIndex((s) => !s.bot));
@@ -114,6 +117,7 @@ export function MinigameStage<S>({ cartridge, seed, seats, onDone, getAudioConte
     let lastSecond = -1;
     let overAt = 0;
     let finished = false;
+    let finishHaptic: number | undefined;
     let results: MinigameResult[] | null = null;
     // Pointer state, in stage units. Mouse: the character follows the cursor and a click dashes at
     // once (on press, not release). Touch: one finger steers, a quick tap dashes, and a second thumb
@@ -148,7 +152,9 @@ export function MinigameStage<S>({ cartridge, seed, seats, onDone, getAudioConte
     const skipIntro = () => {
       if (intro < ENTRANCE.countdownAt) intro = ENTRANCE.countdownAt;
     };
+    const pointerAllowed = () => !pausedRef.current && partyPointerAllowed(modeRef.current, lokPad.frame.connected);
     const down = (e: PointerEvent) => {
+      if (!pointerAllowed()) return;
       e.preventDefault();
       skipIntro();
       const pt = toStage(e);
@@ -158,6 +164,7 @@ export function MinigameStage<S>({ cartridge, seed, seats, onDone, getAudioConte
         return;
       }
       seenTouch = true;
+      canvas.setPointerCapture?.(e.pointerId);
       const b = button();
       if (showButton() && Math.hypot(pt.x - b.x, pt.y - b.y) < b.r + 14) {
         action = true;
@@ -169,6 +176,7 @@ export function MinigameStage<S>({ cartridge, seed, seats, onDone, getAudioConte
       if (mover === null) mover = e.pointerId;
     };
     const move = (e: PointerEvent) => {
+      if (!pointerAllowed()) return;
       const pt = toStage(e);
       if (e.pointerType === 'mouse') {
         hover = pt;
@@ -181,14 +189,16 @@ export function MinigameStage<S>({ cartridge, seed, seats, onDone, getAudioConte
       const t0 = touches.get(e.pointerId);
       if (!t0) return;
       touches.delete(e.pointerId);
-      if (!t0.button && clock - t0.downAt < TAP_MS && Math.hypot(t0.x - t0.sx, t0.y - t0.sy) < TAP_SLOP) tap = { x: t0.x, y: t0.y };
+      if (e.type === 'pointerup' && pointerAllowed() && !t0.button && clock - t0.downAt < TAP_MS && Math.hypot(t0.x - t0.sx, t0.y - t0.sy) < TAP_SLOP) tap = { x: t0.x, y: t0.y };
       if (mover === e.pointerId) mover = [...touches.entries()].find(([, v]) => !v.button)?.[0] ?? null;
     };
     const leave = (e: PointerEvent) => {
       if (e.pointerType === 'mouse') hover = null;
       else up(e);
     };
+    const clearInput = () => { keys.clear(); touches.clear(); mover = null; hover = null; tap = null; action = false; };
     const key = (e: KeyboardEvent) => {
+      if (pausedRef.current) return;
       const k = e.key.toLowerCase();
       const moves = ['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'a', 'd', 'w', 's'];
       if (k === ' ' || k === 'enter') {
@@ -205,6 +215,8 @@ export function MinigameStage<S>({ cartridge, seed, seats, onDone, getAudioConte
       else keys.delete(k);
     };
     window.addEventListener('resize', resize);
+    window.addEventListener('blur', clearInput);
+    window.addEventListener(PARTY_CONTROLS_EVENT, clearInput);
     canvas.addEventListener('pointerdown', down);
     canvas.addEventListener('pointermove', move);
     canvas.addEventListener('pointerup', up);
@@ -215,11 +227,13 @@ export function MinigameStage<S>({ cartridge, seed, seats, onDone, getAudioConte
     // The controller belongs to the minigame while it runs: A, X or a bumper dashes (on press), Start skips the intro.
     setPadGameplay(true);
     const offPad = lokPad.subscribe((f) => {
+      if (pausedRef.current || !padWanted(modeRef.current, f.connected)) return;
       if ((f.pressed.has('a') || f.pressed.has('x') || f.pressed.has('rb') || f.pressed.has('lb') || f.pressed.has('rt'))) {
         skipIntro();
+        hover = null;
         action = true;
       }
-      if (f.pressed.has('menu')) skipIntro();
+      if (!canPause && f.pressed.has('menu')) skipIntro();
     });
 
     const fx: StageFx = {
@@ -262,14 +276,13 @@ export function MinigameStage<S>({ cartridge, seed, seats, onDone, getAudioConte
     const inputForMe = (): StageInput => {
       let kx = (keys.has('arrowright') || keys.has('d') ? 1 : 0) - (keys.has('arrowleft') || keys.has('a') ? 1 : 0);
       let ky = (keys.has('arrowdown') || keys.has('s') ? 1 : 0) - (keys.has('arrowup') || keys.has('w') ? 1 : 0);
-      // Controller: left stick (analog) or d-pad, when the keys are idle.
-      const pf = lokPad.frame;
-      if (kx === 0 && ky === 0 && pf.connected) {
-        kx = pf.lx || (pf.down.has('right') ? 1 : 0) - (pf.down.has('left') ? 1 : 0);
-        ky = pf.ly || (pf.down.has('down') ? 1 : 0) - (pf.down.has('up') ? 1 : 0);
-      }
+      const dir = partyDirection(modeRef.current, kx, ky, lokPad.frame);
+      kx = dir.x; ky = dir.y;
+      // A deliberate directional move takes over from an idle pointer. Clear old mouse
+      // aim so it cannot pull the character back when the stick is released.
+      if (kx || ky) hover = null;
       const finger = mover !== null ? touches.get(mover) : undefined;
-      const held = finger && clock - finger.downAt >= 60 ? finger : hover;
+      const held = !kx && !ky && pointerAllowed() ? (finger && clock - finger.downAt >= 60 ? finger : hover) : null;
       const holding = !!held;
       const input: StageInput = {
         keys: { x: kx, y: ky },
@@ -407,6 +420,11 @@ export function MinigameStage<S>({ cartridge, seed, seats, onDone, getAudioConte
     const frame = (ts: number) => {
       const dt = Math.min(100, Math.max(0, ts - last));
       last = ts;
+      if (pausedRef.current) {
+        clearInput();
+        raf = requestAnimationFrame(frame);
+        return;
+      }
       clock += dt;
       intro += dt;
       // Countdown beats: a tick on 3, 2, 1 and a big hit on GO.
@@ -453,7 +471,7 @@ export function MinigameStage<S>({ cartridge, seed, seats, onDone, getAudioConte
         juice.camera.addTrauma(0.35);
         juice.chimes.accent('bank');
         const mine = results.find((r) => r.index === me)?.placement ?? 4;
-        window.setTimeout(() => juiceHaptic(mine === 1 ? 'win' : mine >= 3 ? 'lose' : 'bank'), 220);
+        finishHaptic = window.setTimeout(() => juiceHaptic(mine === 1 ? 'win' : mine >= 3 ? 'lose' : 'bank'), 220);
       }
       draw();
       if (results && !finished && clock - overAt >= PODIUM_MS) {
@@ -467,7 +485,10 @@ export function MinigameStage<S>({ cartridge, seed, seats, onDone, getAudioConte
 
     return () => {
       cancelAnimationFrame(raf);
+      window.clearTimeout(finishHaptic);
       window.removeEventListener('resize', resize);
+      window.removeEventListener('blur', clearInput);
+      window.removeEventListener(PARTY_CONTROLS_EVENT, clearInput);
       canvas.removeEventListener('pointerdown', down);
       canvas.removeEventListener('pointermove', move);
       canvas.removeEventListener('pointerup', up);
@@ -478,13 +499,13 @@ export function MinigameStage<S>({ cartridge, seed, seats, onDone, getAudioConte
       setPadGameplay(false);
       offPad();
     };
-  }, [seed, getAudioContext]);
+  }, [seed, getAudioContext, canPause]);
 
   return (
     <>
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" style={{ touchAction: 'none' }} aria-label={labels.title} />
       {canPause && !paused ? (
-        <button type="button" onClick={() => setPaused(true)} className="absolute right-16 top-3 z-40 rounded-full border-[3px] px-3 py-1 text-[11px] font-black uppercase" style={{ background: CREAM, borderColor: ESPRESSO, color: ESPRESSO }} data-testid="button-minigame-pause">{t('lokParty.pause.title')}</button>
+        <button type="button" onClick={() => setPaused(true)} className="absolute left-3 top-3 z-40 rounded-full border-[3px] px-3 py-1 text-[11px] font-black uppercase" style={{ background: CREAM, borderColor: ESPRESSO, color: ESPRESSO }} data-testid="button-minigame-pause">{t('lokParty.pause.title')}</button>
       ) : null}
       {canPause && paused ? <PauseMenu mode={mode} onResume={() => setPaused(false)} onQuit={() => onQuit?.()} /> : null}
     </>

@@ -13,6 +13,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactN
 import type { ChatActions, ContextBuilder } from '../actions';
 import { MAX_MESSAGE_CHARS, affinityTier, detectedFromQuick, quickReplies, type AffinityTier, type QuickReply } from '../engine';
 import { ME, totalUnread, type ChatMessage, type ChatStore } from '../store';
+import { allowedChatChoice } from '../publicContext';
 import type { ChatFeature } from '../types';
 import { defaultChatStrings, type LokChatStrings } from './strings';
 
@@ -358,7 +359,7 @@ export function LokChatWindow({ people, runtime, buildContext, roomNameOf, strin
                           {m.offer && offers?.describe(m.offer) ? (
                             <div className="mt-2 flex flex-wrap gap-1.5" role="group" data-testid="lok-chat-offer">
                               {offers.describe(m.offer)!.choices.map((choice) => (
-                                <button key={choice.id} type="button" onClick={() => offers.choose(m.offer!, choice.id)} className="border border-fuchsia-300/50 bg-fuchsia-400/15 px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-fuchsia-50 hover:bg-fuchsia-400/25" data-testid={`lok-chat-offer-${choice.id}`}>{choice.label}</button>
+                                <button key={choice.id} type="button" onClick={() => { if (allowedChatChoice(features.isOn('chat') && features.isOn('offers'), () => offers.describe(m.offer!), choice.id)) offers.choose(m.offer!, choice.id); }} className="border border-fuchsia-300/50 bg-fuchsia-400/15 px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-fuchsia-50 hover:bg-fuchsia-400/25" data-testid={`lok-chat-offer-${choice.id}`}>{choice.label}</button>
                               ))}
                             </div>
                           ) : null}

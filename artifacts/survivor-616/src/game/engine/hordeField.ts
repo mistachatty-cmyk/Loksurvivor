@@ -181,30 +181,32 @@ export class HordeField {
       const stride = Math.min(MAX_STRIDE_SEC, Math.max(0, (now - this.stamp[block]!) / 1000));
       this.stamp[block] = now;
       for (let i = from; i < to; i += 1) {
-        const dx = px - x[i]!;
-        const dy = (py - y[i]!) * ky;
+        // Read each coordinate once. A single radial fraction drives both
+        // axes; the typed-array store retains the original Float32 precision.
+        let mx = x[i]!;
+        let my = y[i]!;
+        const dx = px - mx;
+        const dy = (py - my) * ky;
         const d2 = dx * dx + dy * dy;
         // Stable per-index depth spreads the crowd through the shell.
         const shell = hold + depth * (((Math.imul(i, 0x9e3779b1) >>> 12) & 0xfff) / 4096);
         const outer = shell + ARRIVE_SLACK;
         const inner = shell - ARRIVE_SLACK;
-        if (d2 > outer * outer) {
-          const d = Math.sqrt(d2);
-          const step = Math.min(speeds[kind[i]!]! * stride, d - shell);
-          x[i] = x[i]! + (dx / d) * step;
-          y[i] = y[i]! + (dy / d) * step * invKy;
-        } else if (d2 < inner * inner) {
-          // The player walked into the shell: fall back out of the camera
-          // rather than standing on screen where nothing can hit us.
+        if (d2 > outer * outer || d2 < inner * inner) {
           const d = Math.sqrt(d2) || 1;
-          const step = Math.min(speeds[kind[i]!]! * stride, shell - d);
-          x[i] = x[i]! - (dx / d) * step;
-          y[i] = y[i]! - (dy / d) * step * invKy;
+          const limit = speeds[kind[i]!]! * stride;
+          // Positive moves toward the player, negative backs out of the camera.
+          const step = Math.max(-limit, Math.min(limit, d - shell));
+          const fraction = step / d;
+          mx = Math.fround(mx + dx * fraction);
+          my = Math.fround(my + dy * fraction * invKy);
+          x[i] = mx;
+          y[i] = my;
         } else if (this.candidateCount < CANDIDATE_CAPACITY) {
           this.candidates[this.candidateCount++] = i;
         }
-        const ax = x[i]! - px;
-        const ay = y[i]! - py;
+        const ax = mx - px;
+        const ay = my - py;
         if (ax > -drawHalfW && ax < drawHalfW && ay > -drawHalfH && ay < drawHalfH) {
           visible[this.visibleHead] = i;
           this.visibleHead = (this.visibleHead + 1) % HORDE_VISIBLE_CAPACITY;

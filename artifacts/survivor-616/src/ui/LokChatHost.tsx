@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react';
+import { allowedChatChoice } from '@lok/chat';
 import type { LokChatOffers } from '@lok/chat/react';
 
 import { AREAS } from '@/game/data/areas';
@@ -34,7 +35,8 @@ export function useChatContextBuilder(): (allyId: string, affinity: number) => C
   const t = useT();
   return useCallback(
     (allyId, affinity) => {
-      const ally = people.find((candidate) => candidate.id === allyId) ?? rescuedAllies[0]!;
+      const ally = people.find((candidate) => candidate.id === allyId) ?? people[0];
+      if (!ally) return { self: { id: allyId, name: 'Crew', role: 'Contact' }, others: [], roomName: 'Hideout', crewHere: [], weather: 'clear', hour: new Date().getHours(), tone: getCrewTalkTone(), affinity };
       const run = lastRun ? { cleared: lastRun.cleared, kills: lastRun.kills, areaName: AREAS.find((area) => area.id === lastRun.areaId)?.name ?? lastRun.areaId } : undefined;
       const companion = travelLeadPet(meta);
       return {
@@ -49,12 +51,20 @@ export function useChatContextBuilder(): (allyId: string, affinity: number) => C
         tone: getCrewTalkTone(),
         affinity,
         // Right after a failed run, one-tap questions about what beat you (answered from the knowledge cards).
-        extra: lokChatFeatureOn('offers') && lastRun && !lastRun.cleared && lastRun.killedByEnemyId && ENEMIES_BY_ID[lastRun.killedByEnemyId]
+        extra: [
+          ...(lokChatFeatureOn('offers') && lastRun && !lastRun.cleared && lastRun.killedByEnemyId && ENEMIES_BY_ID[lastRun.killedByEnemyId]
           ? [
               { id: 'why', label: t('lokChat.autopsy.why'), text: `how do i beat ${ENEMIES_BY_ID[lastRun.killedByEnemyId]!.name}` },
               { id: 'where', label: t('lokChat.autopsy.where', { name: ENEMIES_BY_ID[lastRun.killedByEnemyId]!.name }), text: `where do i find ${ENEMIES_BY_ID[lastRun.killedByEnemyId]!.name}` },
             ]
-          : undefined,
+          : []),
+          ...(lokChatFeatureOn('knowledge') ? [
+            ...(run ? [{ id: 'area-guide', label: t('lokChat.guide.area'), text: `what is ${run.areaName}` }] : []),
+            { id: 'paint-guide', label: t('lokChat.guide.paint'), text: 'how do i use the Paint Gallery' },
+            { id: 'ecosystem-guide', label: t('lokChat.guide.ecosystem'), text: 'what is GSix Arcade' },
+            { id: 'latch-guide', label: t('lokChat.guide.latch'), text: 'how do i use the Chest Latch' },
+          ] : []),
+        ],
       };
     },
     [people, rescuedAllies, lastRun, meta, t],
@@ -84,13 +94,14 @@ export function LokChatHost({ onStartHunt, onStartMayhem }: { onStartHunt?: (bou
       return onStartHunt && canHunt(b, Date.now()) ? { choices: [{ id: 'hunt', label: t('lokChat.offer.hunt') }] } : null;
     },
     choose: (offerId, choiceId) => {
+      if (!allowedChatChoice(lokChatFeatureOn('offers'), () => offers.describe(offerId), choiceId)) return;
       if (isMayhemOfferId(offerId)) { if (choiceId === 'mayhem' && onStartMayhem) { closeLokChat(); onStartMayhem(); } return; }
       const b = meta.bountyState.list.find((x) => x.id === offerId);
       if (b && choiceId === 'hunt' && onStartHunt && canHunt(b, Date.now())) { closeLokChat(); onStartHunt(b.id); return; }
       if (!b || b.status !== 'offered') return;
       const accept = choiceId === 'accept';
       respondBounty(offerId, accept);
-      setTimeout(() => deliver(b.offeredBy, bountyText(b, accept ? 'accept' : 'decline'), Date.now()), 900);
+      deliver(b.offeredBy, bountyText(b, accept ? 'accept' : 'decline'), Date.now());
     },
   };
   if (!open) return null;

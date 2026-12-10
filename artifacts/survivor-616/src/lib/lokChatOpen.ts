@@ -5,7 +5,7 @@
  */
 import { useSyncExternalStore } from 'react';
 
-export type LokChatView = 'mail';
+export type LokChatView = 'mail' | 'gallery';
 
 export interface LokChatOpenState {
   open: boolean;

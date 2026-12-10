@@ -10,15 +10,18 @@ export type PartyControlMode = 'auto' | 'pad' | 'touch';
 export const PARTY_CONTROL_MODES: PartyControlMode[] = ['auto', 'pad', 'touch'];
 export const PARTY_CONTROLS_EVENT = 'lok:party-controls';
 const KEY = 'survivor616.partyControls.v1';
+let sessionMode: PartyControlMode = 'auto';
 
 export function readPartyControls(): PartyControlMode {
   try {
     const v = window.localStorage.getItem(KEY);
-    return v === 'pad' || v === 'touch' ? v : 'auto';
-  } catch { return 'auto'; }
+    if (v === 'auto' || v === 'pad' || v === 'touch') sessionMode = v;
+  } catch { /* retain the current in-memory choice */ }
+  return sessionMode;
 }
 
 export function writePartyControls(mode: PartyControlMode): void {
+  sessionMode = mode;
   try { window.localStorage.setItem(KEY, mode); } catch { /* the choice lasts until the page closes */ }
   window.dispatchEvent(new Event(PARTY_CONTROLS_EVENT));
 }
@@ -53,4 +56,24 @@ export function cyclePath(options: readonly PathOption[], current: string, step:
   if (!options.length) return current;
   const i = options.findIndex((o) => o.id === current);
   return options[(i + step + options.length) % options.length].id;
+}
+
+/** All arenas share the same controller policy. A disconnected forced pad still allows a pointer fallback. */
+export function partyPointerAllowed(mode: PartyControlMode, connected: boolean): boolean {
+  return mode !== 'pad' || !connected;
+}
+
+interface DirectionPad {
+  connected: boolean;
+  lx: number;
+  ly: number;
+  down: ReadonlySet<string>;
+}
+
+export function partyDirection(mode: PartyControlMode, x: number, y: number, pad: DirectionPad): { x: number; y: number } {
+  if (x || y || !pad.connected || !padWanted(mode, pad.connected)) return { x, y };
+  return {
+    x: pad.lx || Number(pad.down.has('right')) - Number(pad.down.has('left')),
+    y: pad.ly || Number(pad.down.has('down')) - Number(pad.down.has('up')),
+  };
 }

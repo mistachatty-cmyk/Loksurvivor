@@ -1,3 +1,4 @@
+import { sceneGamepad } from '@/lib/sceneGamepad';
 /**
  * A loading screen you can walk around in. While a crew run connects (or a heavy screen loads), the player's
  * own operator strolls a quiet 616 street: left and right keys, or a press on the left or right of the screen,
@@ -63,14 +64,17 @@ export function WalkingLoader({ character, title, status, progress = null, ready
 
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
+      if (event.target instanceof HTMLElement && event.target.closest("button,input,textarea,select,a")) return;
       const key = event.key.toLowerCase();
       if (['arrowleft', 'arrowright', 'a', 'd'].includes(key)) keys.current.add(key);
       if ([' ', 'arrowup', 'w'].includes(key)) { jumpQueued.current = true; if (key === ' ' || key === 'arrowup') event.preventDefault(); }
     };
     const up = (event: KeyboardEvent) => keys.current.delete(event.key.toLowerCase());
+    const clear = () => { keys.current.clear(); press.current = null; };
+    window.addEventListener('blur', clear);
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
-    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
+    return () => { window.removeEventListener('blur', clear); window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
   }, []);
 
   useEffect(() => {
@@ -107,10 +111,11 @@ export function WalkingLoader({ character, title, status, progress = null, ready
       return list;
     };
 
+    let padX = 0;
     const step = (dt: number) => {
       const groundY = 0;
-      const left = keys.current.has('arrowleft') || keys.current.has('a') || press.current === 'left';
-      const right = keys.current.has('arrowright') || keys.current.has('d') || press.current === 'right';
+      const left = keys.current.has('arrowleft') || keys.current.has('a') || press.current === 'left' || padX < -.1;
+      const right = keys.current.has('arrowright') || keys.current.has('d') || press.current === 'right' || padX > .1;
       const dir = (right ? 1 : 0) - (left ? 1 : 0);
       player.walking = dir !== 0;
       if (dir !== 0) { player.x += dir * WALK_SPEED * dt; player.facing = dir > 0 ? 1 : -1; }
@@ -221,6 +226,7 @@ export function WalkingLoader({ character, title, status, progress = null, ready
       else ctx.fillRect(bx, by, barW * Math.max(0, Math.min(1, p)), 6);
     };
 
+    let padHeld = true;
     const frame = (time: number) => {
       raf = requestAnimationFrame(frame);
       if (document.hidden) { last = time; return; }
@@ -229,6 +235,10 @@ export function WalkingLoader({ character, title, status, progress = null, ready
       const dt = Math.min(acc, 100) / 1000;
       acc = 0; clock += dt;
       if (Math.floor(clock * 4) % 20 === 0) resize();
+      const pad = sceneGamepad(canvas);
+      padX = pad?.x ?? 0;
+      if (pad?.action && !padHeld) jumpQueued.current = true;
+      padHeld = pad?.action ?? true;
       step(dt);
       draw();
     };
@@ -250,16 +260,16 @@ export function WalkingLoader({ character, title, status, progress = null, ready
 
   return (
     <div className="relative h-dvh w-full overflow-hidden bg-black" data-testid="walking-loader">
-      <canvas ref={canvasRef} className="block h-full w-full touch-none select-none" onPointerDown={onPointerDown} onPointerUp={stopPress} onPointerCancel={stopPress} onPointerLeave={stopPress} aria-hidden="true" />
+      <canvas ref={canvasRef} className="block h-full w-full touch-none select-none" onPointerDown={onPointerDown} onPointerUp={stopPress} onPointerCancel={stopPress} onPointerLeave={stopPress} tabIndex={0} data-pad-world data-pad-primary={!ready || !onEnter ? true : undefined} aria-label={t('journey.walking.canvas')} />
       <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-1 px-4 pt-[max(1.5rem,var(--safe-top))] text-center">
         <h2 className="font-mono text-lg font-black uppercase tracking-[0.2em] text-white drop-shadow">{title}</h2>
         <p className="font-mono text-xs text-fuchsia-100" role="status" aria-live="polite" data-testid="walking-status">{status}</p>
-        <p className="font-mono text-[10px] uppercase tracking-widest text-white/50">{t('walk.hint')}</p>
+        <p className="font-mono text-[10px] uppercase tracking-widest text-white/50">{t('walk.hint')} {t('journey.walking.padHint')}</p>
       </div>
       <div className="absolute inset-x-0 bottom-3 flex items-center justify-center gap-3 px-4 pb-[max(0.25rem,var(--safe-bottom))]">
         <span className="font-mono text-[10px] uppercase tracking-widest text-cyan-200" data-testid="walking-chips">{t('walk.chips', { n: String(chips) })}</span>
-        {ready && onEnter ? <button type="button" onClick={onEnter} className="border border-emerald-300/60 bg-emerald-400/20 px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest text-emerald-50" data-testid="button-walking-enter">{t('walk.enter')}</button> : null}
-        {onCancel ? <button type="button" onClick={onCancel} className="border border-white/30 px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-widest text-white/80 hover:text-white" data-testid="button-walking-cancel">{cancelLabel ?? t('walk.back')}</button> : null}
+        {ready && onEnter ? <button type="button" onClick={onEnter} className="border border-emerald-300/60 bg-emerald-400/20 px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest text-emerald-50" data-pad-primary data-testid="button-walking-enter">{t('walk.enter')}</button> : null}
+        {onCancel ? <button type="button" onClick={onCancel} className="border border-white/30 px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-widest text-white/80 hover:text-white" data-pad-back data-testid="button-walking-cancel">{cancelLabel ?? t('walk.back')}</button> : null}
       </div>
     </div>
   );
