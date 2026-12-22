@@ -3,12 +3,17 @@
 // so a look a player owns can carry across games. Colours only; each game draws its own version (a Wardrobe theme in
 // Queens N Kings, a menu theme in 616). Placeholder art, tiers and unlok numbers are PROPOSED.
 export type SharedLookTier = "rare" | "epic" | "legendary";
+/** How a look's fill moves. Background only, slow (no flashing), and off under reduced motion. */
+export type LookTwist = "tide" | "aurora" | "pulse" | "sheen";
 export interface SharedLook {
   id: string;            // stable across games; each game prefixes it the same way ("lok-" + id)
   name: string;
   blurb: string;
   tier: SharedLookTier;
   bg: string; panel: string; accent: string; accent2: string; accentD: string; btnTop: string; btnBot: string; glow: string;
+  /** Three gradient stops for the look's background. Looks without one derive it from their own colours (lookFill). */
+  fill?: readonly [string, string, string];
+  twist?: LookTwist;
   /** How tiny souls leave this look's border in Queens N Kings. */
   soul: { color: string; motion: "rise" | "flicker" | "drift" | "orbit" | "spiral" | "zigzag" | "sink" | "slow" | "dart" | "rainbow" };
 }
@@ -22,9 +27,48 @@ export const SHARED_LOOKS: readonly SharedLook[] = [
   { id: "berry-static", name: "Berry Static", blurb: "Plum black with raspberry and acid-lime that buzz against each other.", tier: "legendary", bg: "#14041a", panel: "#2c0b36", accent: "#ff6fae", accent2: "#ffd0e6", accentD: "#a31a5a", btnTop: "#5e1a66", btnBot: "#3a0e44", glow: "#c8ff3a", soul: { color: "#ff9ec7", motion: "zigzag" } },
   { id: "salt-flat", name: "Salt Flat", blurb: "Quiet slate, pale sand and a wide cold sky.", tier: "rare", bg: "#0e1218", panel: "#1e2631", accent: "#d9cfae", accent2: "#f6f1de", accentD: "#7d7452", btnTop: "#3b4655", btnBot: "#252d3a", glow: "#aee0ff", soul: { color: "#bfe9ff", motion: "drift" } },
   { id: "sunken-crown", name: "Sunken Crown", blurb: "Black-green water and a tarnished gold crown with sea-glass light.", tier: "legendary", bg: "#03100e", panel: "#082a25", accent: "#e6c35a", accent2: "#fbf0c0", accentD: "#86691a", btnTop: "#14594f", btnBot: "#0a3a33", glow: "#7af0d0", soul: { color: "#ffd86b", motion: "spiral" } },
+  { id: "lantern-harbor", name: "Lantern Harbor", blurb: "Night water, wet wood and warm paper lanterns swaying on the pier.", tier: "rare", bg: "#071018", panel: "#10232f", accent: "#ffc27a", accent2: "#fff0d6", accentD: "#a8652a", btnTop: "#24485a", btnBot: "#14303d", glow: "#ffd9a0", soul: { color: "#ffe2b0", motion: "drift" } },
+  { id: "petal-dusk", name: "Petal Dusk", blurb: "A plum evening sky with rose and peach petals still falling.", tier: "rare", bg: "#150912", panel: "#2d1426", accent: "#ff9fb8", accent2: "#ffe6ec", accentD: "#a8365a", btnTop: "#5a2a48", btnBot: "#38172d", glow: "#ffc7d6", soul: { color: "#ffd4de", motion: "drift" } },
+  { id: "glass-garden", name: "Glass Garden", blurb: "Cold greenhouse blue and bright leaf green behind clear glass.", tier: "epic", bg: "#06141a", panel: "#0f2f38", accent: "#7ee8c4", accent2: "#dffcf2", accentD: "#2f8a70", btnTop: "#1f5a66", btnBot: "#123a44", glow: "#a8f5de", soul: { color: "#c8fff0", motion: "rise" } },
+  { id: "kiln-ember", name: "Kiln Ember", blurb: "Fired clay red and glowing orange with a soot-black edge.", tier: "epic", bg: "#150806", panel: "#301410", accent: "#ff7a45", accent2: "#ffe0d2", accentD: "#a8321a", btnTop: "#5e2a1c", btnBot: "#3a1810", glow: "#ffa070", soul: { color: "#ffb690", motion: "flicker" } },
+  { id: "lilac-static", name: "Lilac Static", blurb: "Soft lilac and cool grey with a faint electric hum.", tier: "rare", bg: "#0e0c1a", panel: "#221e3c", accent: "#c9b0ff", accent2: "#f1eaff", accentD: "#6c4ab8", btnTop: "#403668", btnBot: "#2a2348", glow: "#dccaff", soul: { color: "#e4d6ff", motion: "dart" } },
+  { id: "brass-orchard", name: "Brass Orchard", blurb: "Olive leaf shade and brass-yellow fruit light.", tier: "rare", bg: "#0e1006", panel: "#232a10", accent: "#e8d052", accent2: "#fbf4c8", accentD: "#8a7a1c", btnTop: "#4a5220", btnBot: "#2e3414", glow: "#f2e07a", soul: { color: "#f4e68e", motion: "sink" } },
+  { id: "frost-signal", name: "Frost Signal", blurb: "Ice blue and white with a single red warning light.", tier: "epic", bg: "#05101a", panel: "#102a3e", accent: "#8fd8ff", accent2: "#e6f7ff", accentD: "#2f78a8", btnTop: "#244e6c", btnBot: "#143349", glow: "#b6e8ff", soul: { color: "#ff7a7a", motion: "spiral" } },
+  { id: "marrow-gold", name: "Marrow Gold", blurb: "Bone white and warm gold on a deep wine floor.", tier: "legendary", bg: "#14070b", panel: "#2e1019", accent: "#f2cf7a", accent2: "#fff3d6", accentD: "#a8781f", btnTop: "#5e2434", btnBot: "#3a1420", glow: "#ffe2a0", soul: { color: "#fff0cc", motion: "orbit" } },
+  { id: "solar-tide", name: "Solar Tide", blurb: "A burnt-orange sea that rolls slowly into deep teal.", tier: "rare", bg: "#120a06", panel: "#2a1a10", accent: "#ffb347", accent2: "#fff0d8", accentD: "#a8641a", btnTop: "#5c3418", btnBot: "#36200f", glow: "#ffc861", fill: ["#6a2a08", "#3a1c2c", "#06454a"], twist: "tide", soul: { color: "#ffd08a", motion: "drift" } },
+  { id: "prism-reef", name: "Prism Reef", blurb: "Violet, sea blue and reef green trading places like an aurora.", tier: "epic", bg: "#07081a", panel: "#15183a", accent: "#7df0d8", accent2: "#e8fffa", accentD: "#2a8a78", btnTop: "#2c3a72", btnBot: "#1a2248", glow: "#9affe4", fill: ["#3a1470", "#0a3f6e", "#06503e"], twist: "aurora", soul: { color: "#c8fff4", motion: "orbit" } },
+  { id: "voltage-vine", name: "Voltage Vine", blurb: "Dark vines that swell with a charged lime light.", tier: "epic", bg: "#070d04", panel: "#16240c", accent: "#c4f53c", accent2: "#f4ffd8", accentD: "#6a8a14", btnTop: "#33501a", btnBot: "#203210", glow: "#d8ff5a", fill: ["#0c1a05", "#2c5208", "#123a26"], twist: "pulse", soul: { color: "#e4ff8a", motion: "zigzag" } },
+  { id: "obsidian-foil", name: "Obsidian Foil", blurb: "Black glass with a band of gold foil light crossing it.", tier: "legendary", bg: "#08070a", panel: "#17151d", accent: "#f0cd6a", accent2: "#fff5d4", accentD: "#96741c", btnTop: "#36303e", btnBot: "#221e28", glow: "#ffe39a", fill: ["#0a090d", "#2a2230", "#4a3810"], twist: "sheen", soul: { color: "#fff0b8", motion: "spiral" } },
+  { id: "comet-sorbet", name: "Comet Sorbet", blurb: "Raspberry and blue ice sliding past each other.", tier: "rare", bg: "#0d0717", panel: "#221236", accent: "#ff8fc0", accent2: "#ffe8f4", accentD: "#a83a72", btnTop: "#4a2466", btnBot: "#2e1642", glow: "#8fe0ff", fill: ["#58124a", "#2a1a68", "#084868"], twist: "tide", soul: { color: "#bfeaff", motion: "dart" } },
+  { id: "rust-nebula", name: "Rust Nebula", blurb: "Clouds of rust and plum turning over a night sky.", tier: "epic", bg: "#10060a", panel: "#28101a", accent: "#ff8a62", accent2: "#ffe6dc", accentD: "#a83c20", btnTop: "#562030", btnBot: "#361420", glow: "#ffa888", fill: ["#5a1a0a", "#46103c", "#16164a"], twist: "aurora", soul: { color: "#ffc0a8", motion: "rise" } },
+  { id: "reactor-mint", name: "Reactor Mint", blurb: "A cool mint core breathing inside steel blue.", tier: "rare", bg: "#04100f", panel: "#0c2624", accent: "#6fffd0", accent2: "#e0fff4", accentD: "#1c8a68", btnTop: "#1a4a48", btnBot: "#0f302e", glow: "#8affdc", fill: ["#062a26", "#0a5244", "#102c4a"], twist: "pulse", soul: { color: "#c0ffea", motion: "slow" } },
+  { id: "regal-mirage", name: "Regal Mirage", blurb: "Royal purple and deep gold with a slow passing shine.", tier: "legendary", bg: "#0e0618", panel: "#221038", accent: "#ffd45e", accent2: "#fff2c8", accentD: "#a07c14", btnTop: "#46206a", btnBot: "#2c1446", glow: "#ffe488", fill: ["#2e0c5a", "#4e1a58", "#583c06"], twist: "sheen", soul: { color: "#ffe9a0", motion: "rainbow" } },
 ];
 
 export const sharedLookById = (id: string): SharedLook | undefined => SHARED_LOOKS.find((l) => l.id === id);
+
+/** Every look has a fill, including the older flat ones. */
+export const lookFill = (l: SharedLook): readonly [string, string, string] => l.fill ?? [l.bg, l.panel, l.btnBot];
+export const lookGradient = (l: SharedLook): string => `linear-gradient(135deg, ${lookFill(l).join(", ")})`;
+
+const SHEEN = "linear-gradient(115deg, transparent 40%, rgba(255,230,160,.16) 50%, transparent 60%)";
+/**
+ * The moving part of each twist. `at` turns a twist name into a selector, so every app can attach it its own way.
+ * Elements need the look's gradient in --lk-fill. Only background position and size move; nothing flashes.
+ */
+export function lookTwistCss(at: (twist: LookTwist) => string): string {
+  return [
+    `${at("tide")} { background-size: 260% 260%; animation: lk-tide 16s ease-in-out infinite alternate; }`,
+    `${at("aurora")} { background-size: 240% 240%; animation: lk-aurora 22s linear infinite; }`,
+    `${at("pulse")} { background-size: 180% 180%; background-position: 50% 50%; animation: lk-pulse 9s ease-in-out infinite; }`,
+    `${at("sheen")} { background-image: ${SHEEN}, var(--lk-fill) !important; background-size: 300% 100%, 100% 100%; animation: lk-sheen 11s linear infinite; }`,
+    "@keyframes lk-tide { from { background-position: 0% 20%; } to { background-position: 100% 80%; } }",
+    "@keyframes lk-aurora { 0%, 100% { background-position: 0% 0%; } 25% { background-position: 100% 10%; } 50% { background-position: 90% 100%; } 75% { background-position: 10% 90%; } }",
+    "@keyframes lk-pulse { 0%, 100% { background-size: 180% 180%; } 50% { background-size: 320% 320%; } }",
+    "@keyframes lk-sheen { from { background-position: 150% 0, 0 0; } to { background-position: -50% 0, 0 0; } }",
+    `@media (prefers-reduced-motion: reduce) { ${(["tide", "aurora", "pulse", "sheen"] as const).map(at).join(", ")} { animation: none; } }`,
+  ].join("\n");
+}
 
 const toRgb = (hex: string): [number, number, number] => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 /** "H S% L%" in the form 616's CSS variables use, with optional lightness and saturation overrides. */
@@ -46,3 +90,32 @@ export function sharedLookCssVars(l: SharedLook): Record<string, string> {
     "--accent": hexToHsl(l.accentD, { l: 15 }), "--accent-foreground": prim, "--border": hexToHsl(l.btnTop), "--input": hexToHsl(l.btnTop), "--ring": prim,
   };
 }
+
+/**
+ * Reserve pool (Eric 2026-11-28): for every look made, a new one waits here for giveaways, limited-time events and slow
+ * building. Each is a different quality level from the one before it. Not in the catalog until a game releases it.
+ */
+export const RESERVE_LOOKS: readonly SharedLook[] = [
+  { id: "reserve-chalk-hill", name: "Chalk Hill", blurb: "Soft grey-green hills and pale chalk light. Simple and calm.", tier: "rare", bg: "#0d1210", panel: "#1c2824", accent: "#d8e4c8", accent2: "#f4f8ec", accentD: "#6e8460", btnTop: "#33443c", btnBot: "#212e28", glow: "#e6efd6", soul: { color: "#eef6dc", motion: "slow" } },
+  { id: "reserve-cinder-bloom", name: "Cinder Bloom", blurb: "Charred violet with a hot magenta flower glowing in the ash.", tier: "epic", bg: "#12061a", panel: "#2a1036", accent: "#ff5fbf", accent2: "#ffd6f0", accentD: "#a31a78", btnTop: "#52225e", btnBot: "#34123e", glow: "#ff8fd6", soul: { color: "#ffb0e4", motion: "flicker" } },
+  { id: "reserve-aurora-pane", name: "Aurora Pane", blurb: "A green and violet aurora seen through frosted glass.", tier: "legendary", bg: "#050d1a", panel: "#0c2236", accent: "#9affc8", accent2: "#e4fff2", accentD: "#3a9a78", btnTop: "#2a4a78", btnBot: "#173054", glow: "#c0ffe0", soul: { color: "#d6c8ff", motion: "orbit" } },
+  { id: "reserve-saffron-line", name: "Saffron Line", blurb: "Deep brown paper with a single bright saffron ink line.", tier: "rare", bg: "#140d06", panel: "#2c1f10", accent: "#ffbf3a", accent2: "#fff1cc", accentD: "#a8741a", btnTop: "#58401c", btnBot: "#382810", glow: "#ffd470", soul: { color: "#ffe29a", motion: "zigzag" } },
+  { id: "reserve-river-glass", name: "River Glass", blurb: "Clear green-blue shallows over pale stones.", tier: "rare", bg: "#06141a", panel: "#12303a", accent: "#a0eede", accent2: "#e6fff8", accentD: "#3a8e80", btnTop: "#27545e", btnBot: "#173840", glow: "#c4f6ec", soul: { color: "#d6fff6", motion: "drift" } },
+  { id: "reserve-plum-ember", name: "Plum Ember", blurb: "Dark plum with a slow orange coal glow.", tier: "epic", bg: "#160810", panel: "#34122a", accent: "#ff9a52", accent2: "#ffe4d0", accentD: "#a8481a", btnTop: "#62264a", btnBot: "#3e1630", glow: "#ffb67e", soul: { color: "#ffc896", motion: "rise" } },
+  { id: "reserve-ink-and-sun", name: "Ink and Sun", blurb: "Black ink washes with one hard yellow sun.", tier: "legendary", bg: "#07070d", panel: "#14152a", accent: "#ffe03a", accent2: "#fffbd0", accentD: "#a88c10", btnTop: "#2c2f5a", btnBot: "#191b38", glow: "#fff070", soul: { color: "#ffffff", motion: "rainbow" } },
+  { id: "reserve-birch-fog", name: "Birch Fog", blurb: "Pale birch bark in grey morning fog.", tier: "rare", bg: "#0f1112", panel: "#252a2c", accent: "#e4e6dc", accent2: "#f8f9f2", accentD: "#7e8470", btnTop: "#434a4c", btnBot: "#2c3234", glow: "#eef0e6", soul: { color: "#f2f4ea", motion: "slow" } },
+  { id: "reserve-quarry-dawn", name: "Quarry Dawn", blurb: "Cut stone catching a pink first light.", tier: "rare", bg: "#100d0e", panel: "#282224", accent: "#f4b8a8", accent2: "#ffece6", accentD: "#9a5a4a", btnTop: "#4a3c40", btnBot: "#30282a", glow: "#ffd0c4", fill: ["#2a2224", "#4e3038", "#2c3444"], twist: "tide", soul: { color: "#ffd8cc", motion: "slow" } },
+  { id: "reserve-gilded-moth", name: "Gilded Moth", blurb: "Dusty brown wings with a moving gold edge.", tier: "legendary", bg: "#0f0b05", panel: "#261d0d", accent: "#ffcf5c", accent2: "#fff3d0", accentD: "#a57c18", btnTop: "#544018", btnBot: "#362a10", glow: "#ffe296", fill: ["#20180a", "#4a3408", "#2e2440"], twist: "sheen", soul: { color: "#ffeab0", motion: "orbit" } },
+  { id: "reserve-deep-signal", name: "Deep Signal", blurb: "A sonar glow pulsing under black water.", tier: "epic", bg: "#030a14", panel: "#0a1c32", accent: "#5ce1ff", accent2: "#dcf6ff", accentD: "#146e96", btnTop: "#163e60", btnBot: "#0e2842", glow: "#7ce8ff", fill: ["#041428", "#06385a", "#0a4440"], twist: "pulse", soul: { color: "#b8efff", motion: "sink" } },
+  { id: "reserve-orchid-storm", name: "Orchid Storm", blurb: "Orchid and storm blue churning together.", tier: "epic", bg: "#0e0616", panel: "#241034", accent: "#ee8cff", accent2: "#fbe6ff", accentD: "#8c2aa0", btnTop: "#48205e", btnBot: "#2e143e", glow: "#f2a8ff", fill: ["#480a5c", "#1c1e62", "#0a3c52"], twist: "aurora", soul: { color: "#f6c4ff", motion: "flicker" } },
+  { id: "reserve-hearth-wool", name: "Hearth Wool", blurb: "Warm wool red and brown that breathes like a fire.", tier: "rare", bg: "#120807", panel: "#2a1412", accent: "#ff9c7a", accent2: "#ffe6da", accentD: "#a44a30", btnTop: "#522820", btnBot: "#361a14", glow: "#ffb898", fill: ["#3c100c", "#5c2408", "#2a1420"], twist: "pulse", soul: { color: "#ffcab0", motion: "rise" } },
+  { id: "reserve-polar-foil", name: "Polar Foil", blurb: "White-blue ice with a silver shine crossing it.", tier: "legendary", bg: "#060c14", panel: "#122234", accent: "#cfeaff", accent2: "#f4fbff", accentD: "#5a86a8", btnTop: "#2a4664", btnBot: "#1a2e44", glow: "#e4f4ff", fill: ["#0c2036", "#24486c", "#30305a"], twist: "sheen", soul: { color: "#ffffff", motion: "drift" } },
+  { id: "reserve-jungle-drum", name: "Jungle Drum", blurb: "Heavy leaf greens rolling with an amber beat.", tier: "epic", bg: "#060e07", panel: "#122414", accent: "#ffc83c", accent2: "#fff2c4", accentD: "#a07a10", btnTop: "#26482a", btnBot: "#182e1c", glow: "#ffdc70", fill: ["#0a2e10", "#2c4a06", "#5a3000"], twist: "tide", soul: { color: "#ffe490", motion: "zigzag" } },
+  { id: "reserve-starling-field", name: "Starling Field", blurb: "A soft indigo field shifting like a flock.", tier: "rare", bg: "#090a16", panel: "#191c36", accent: "#b8c4ff", accent2: "#eef0ff", accentD: "#5662b0", btnTop: "#323a6a", btnBot: "#202648", glow: "#ccd6ff", fill: ["#161a46", "#30205a", "#0c3450"], twist: "aurora", soul: { color: "#e0e6ff", motion: "dart" } },
+];
+
+/**
+ * Playtest switch (Eric 2026-12-21): while true, every shared look is free to use in every app so people can try them all.
+ * Flip to false (then re-export the apps) when ownership, prices and Lok Pass access are decided. Nothing else changes.
+ */
+export const LOOKS_PLAYTEST_FREE = true;
