@@ -2768,6 +2768,17 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Solo, Arena and Crew console canvases share a bounded TV rendering resolution.',
     ],
   },
+  {
+    version: '0.67.1',
+    date: '2026-12-23',
+    publishedAt: '2026-12-23T12:00:00Z',
+    kind: 'update',
+    title: 'Studio intros',
+    body: [
+      'The Lok Services and GSIX intros now open the game, and you can skip them.',
+      'Settings, Hideout and intro: pick your intro film, its length, or turn it off.',
+    ],
+  },
 ];
 
 export const CURRENT_VERSION = CHANGELOG[CHANGELOG.length - 1]!.version;

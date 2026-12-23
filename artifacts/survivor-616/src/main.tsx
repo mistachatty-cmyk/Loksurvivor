@@ -12,6 +12,8 @@ import { applyTextSize } from '@/lib/textScale';
 import { MotionConfig } from 'framer-motion';
 import { applyMotionMode, getMotionMode, registerLiveFeedLoad } from '@/anim/motion';
 import { initLocalization } from '@/lib/i18n';
+import { playStudioIntro } from '@/lib/studioIntro';
+import { studioIntroLabels } from '@/lib/studioIntroLabels';
 import { getCrashScreen, lokCrash, startCrashWatch } from '@/lib/lokCrash';
 import { optionalChunkLoading } from '@/lib/optionalChunk';
 import { startPowerWatch } from '@/lib/powerSaver';
@@ -164,4 +166,9 @@ function mount(): void {
 
 // English needs no network and mounts immediately. A saved non-English choice
 // loads its file first, so the title screen never flashes English.
-void initLocalization().finally(mount);
+const booted = initLocalization().finally(mount);
+// Lok Services then GSIX, over the game while it loads. Words wait briefly for a saved language.
+void playStudioIntro({
+  labels: studioIntroLabels,
+  ready: booted,
+});

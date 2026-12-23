@@ -2862,5 +2862,22 @@
   "journey.walking.padHint": "Controller: left stick and A.",
   "journey.climb.padHint": "Controller: A to leap.",
   "journey.area.endless": "Endless expedition: play at your own pace.",
-  "journey.area.duration": "Survival target: {{time}}"
+  "journey.area.duration": "Survival target: {{time}}",
+  "launch.title": "Your intro",
+  "launch.name": "Studio intro",
+  "launch.skip": "Skip",
+  "launch.sound": "Sound on",
+  "launch.loading": "Loading",
+  "launch.event": "Special event",
+  "launch.eventNote": "this intro plays for everyone until the event ends.",
+  "launch.keep": "Keep this intro",
+  "launch.kept": "Saved to your intros.",
+  "launch.locked": "locked",
+  "launch.length": "Intro length",
+  "launch.auto": "Full the first time, short after",
+  "launch.full": "Always full",
+  "launch.short": "Always short",
+  "launch.off": "Off",
+  "launch.preview": "Watch my intro",
+  "launch.unavailable": "Studio intros cannot load right now. Check your connection and try again."
 }
