@@ -16,7 +16,7 @@ function stored(key: string): string | null {
   try { return window.localStorage.getItem(key); } catch { return null; }
 }
 
-/** Fetches the shared script once. Resolves null (quietly) when offline, not published yet or blocked. */
+/** Fetches the shared script once. Resolves null (quietly) when offline, not published yet or refused. */
 export function loadStudioIntro(): Promise<LokLaunchApi | null> {
   loading ??= (async () => {
     const win = window as Window & { LokLaunch?: LokLaunchApi };
@@ -49,7 +49,7 @@ export async function playStudioIntro(options: { ready?: Promise<unknown>; label
   try {
     if (window.sessionStorage.getItem('lok-launch-played')) return;
     window.sessionStorage.setItem('lok-launch-played', '1');
-  } catch { /* storage blocked: play anyway */ }
+  } catch { /* storage unavailable: play anyway */ }
   // Cover the game at once so its title screen does not flash before the intro.
   const cover = document.createElement('div');
   cover.style.cssText = 'position:fixed;inset:0;background:#14171a;z-index:2147482999';
