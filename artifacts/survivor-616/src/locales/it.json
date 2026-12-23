@@ -2862,5 +2862,22 @@
   "journey.walking.padHint": "Controller: bastone sinistro e A.",
   "journey.climb.padHint": "Controller: A da saltare.",
   "journey.area.endless": "Infinita spedizione: gioca al tuo ritmo.",
-  "journey.area.duration": "Obiettivo di sopravvivenza: {{time}}"
+  "journey.area.duration": "Obiettivo di sopravvivenza: {{time}}",
+  "launch.title": "La tua introduzione",
+  "launch.name": "Introduzione allo studio",
+  "launch.skip": "Salta",
+  "launch.sound": "Suono attivo",
+  "launch.loading": "Caricamento in corso",
+  "launch.event": "Evento speciale",
+  "launch.eventNote": "questa introduzione viene riprodotta per tutti fino al termine dell'evento.",
+  "launch.keep": "Conserva questa introduzione",
+  "launch.kept": "Salvato nelle tue introduzioni.",
+  "launch.locked": "bloccato",
+  "launch.length": "Durata dell'introduzione",
+  "launch.auto": "Pieno la prima volta, poco dopo",
+  "launch.full": "Sempre pieno",
+  "launch.short": "Sempre breve",
+  "launch.off": "Spento",
+  "launch.preview": "Guarda la mia introduzione",
+  "launch.unavailable": "Impossibile caricare le introduzioni di Studio in questo momento. Controlla la connessione e riprova."
 }

@@ -2862,5 +2862,22 @@
   "journey.walking.padHint": "Controller: linker Stick und A.",
   "journey.climb.padHint": "Controller: A zum Springen.",
   "journey.area.endless": "Endlose Expedition: Spielen Sie in Ihrem eigenen Tempo.",
-  "journey.area.duration": "Überlebensziel: {{time}}"
+  "journey.area.duration": "Überlebensziel: {{time}}",
+  "launch.title": "Dein Intro",
+  "launch.name": "Studio-Einführung",
+  "launch.skip": "Überspringen",
+  "launch.sound": "Ton an",
+  "launch.loading": "Laden",
+  "launch.event": "Besonderes Ereignis",
+  "launch.eventNote": "Dieses Intro läuft für alle bis zum Ende des Events.",
+  "launch.keep": "Behalten Sie dieses Intro",
+  "launch.kept": "In Ihren Intros gespeichert.",
+  "launch.locked": "gesperrt",
+  "launch.length": "Intro-Länge",
+  "launch.auto": "Schon kurz darauf beim ersten Mal voll",
+  "launch.full": "Immer voll",
+  "launch.short": "Immer kurz",
+  "launch.off": "Aus",
+  "launch.preview": "Schau dir mein Intro an",
+  "launch.unavailable": "Studio-Intros können derzeit nicht geladen werden. Überprüfen Sie Ihre Verbindung und versuchen Sie es erneut."
 }

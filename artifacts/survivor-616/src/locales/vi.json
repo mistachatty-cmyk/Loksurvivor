@@ -2862,5 +2862,22 @@
   "journey.walking.padHint": "Điều khiển: sang trái và A.",
   "journey.climb.padHint": "Một bước nhảy vọt.",
   "journey.area.endless": "Cuộc thám hiểm bất tận: chơi với tốc độ của riêng bạn.",
-  "journey.area.duration": "Mục tiêu sống sót: {{time}}"
+  "journey.area.duration": "Mục tiêu sống sót: {{time}}",
+  "launch.title": "phần giới thiệu của bạn",
+  "launch.name": "Giới thiệu phòng thu",
+  "launch.skip": "Bỏ qua",
+  "launch.sound": "Bật âm thanh",
+  "launch.loading": "Đang tải",
+  "launch.event": "Sự kiện đặc biệt",
+  "launch.eventNote": "phần giới thiệu này sẽ phát cho mọi người cho đến khi sự kiện kết thúc.",
+  "launch.keep": "Giữ phần giới thiệu này",
+  "launch.kept": "Đã lưu vào phần giới thiệu của bạn.",
+  "launch.locked": "bị khóa",
+  "launch.length": "Độ dài giới thiệu",
+  "launch.auto": "Đầy lần đầu, ngay sau",
+  "launch.full": "Luôn đầy đủ",
+  "launch.short": "Luôn ngắn",
+  "launch.off": "Tắt",
+  "launch.preview": "Xem phần giới thiệu của tôi",
+  "launch.unavailable": "Phần giới thiệu Studio không thể tải ngay bây giờ. Hãy kiểm tra kết nối của bạn và thử lại."
 }

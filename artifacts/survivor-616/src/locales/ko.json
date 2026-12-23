@@ -2862,5 +2862,22 @@
   "journey.walking.padHint": "컨트롤러: 왼쪽 스틱과 A.",
   "journey.climb.padHint": "컨트롤러: A는 도약합니다.",
   "journey.area.endless": "끝없는 탐험: 원하는 속도로 플레이하세요.",
-  "journey.area.duration": "생존 목표: {{time}}"
+  "journey.area.duration": "생존 목표: {{time}}",
+  "launch.title": "당신의 소개",
+  "launch.name": "스튜디오 소개",
+  "launch.skip": "건너뛰기",
+  "launch.sound": "소리 켜짐",
+  "launch.loading": "로드 중",
+  "launch.event": "특별 이벤트",
+  "launch.eventNote": "이 인트로는 이벤트가 끝날 때까지 모든 사람에게 재생됩니다.",
+  "launch.keep": "이 소개를 유지하세요",
+  "launch.kept": "소개에 저장되었습니다.",
+  "launch.locked": "잠긴",
+  "launch.length": "소개 길이",
+  "launch.auto": "처음에는 가득 차 있고 얼마 지나지 않아",
+  "launch.full": "항상 가득 차 있습니다",
+  "launch.short": "항상 짧다",
+  "launch.off": "끄기",
+  "launch.preview": "내 소개를 시청하세요",
+  "launch.unavailable": "지금은 Studio 소개를 로드할 수 없습니다. 연결을 확인하고 다시 시도하세요."
 }

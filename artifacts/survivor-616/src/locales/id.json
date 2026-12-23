@@ -2862,5 +2862,22 @@
   "journey.walking.padHint": "Controller: tongkat kiri dan A",
   "journey.climb.padHint": "Sebuah lompatan.",
   "journey.area.endless": "Ekspedisi tak berujung: bermain pada kecepatan Anda sendiri.",
-  "journey.area.duration": "Target bertahan: {{time}}"
+  "journey.area.duration": "Target bertahan: {{time}}",
+  "launch.title": "Perkenalan Anda",
+  "launch.name": "Pengantar studio",
+  "launch.skip": "Lewati",
+  "launch.sound": "Nyalakan suara",
+  "launch.loading": "Memuat",
+  "launch.event": "Acara khusus",
+  "launch.eventNote": "intro ini diputar untuk semua orang hingga acara berakhir.",
+  "launch.keep": "Simpan intro ini",
+  "launch.kept": "Disimpan ke intro Anda.",
+  "launch.locked": "terkunci",
+  "launch.length": "Panjang intro",
+  "launch.auto": "Penuh pertama kali, tak lama kemudian",
+  "launch.full": "Selalu penuh",
+  "launch.short": "Selalu pendek",
+  "launch.off": "Mati",
+  "launch.preview": "Tonton intro saya",
+  "launch.unavailable": "Intro studio tidak dapat dimuat saat ini. Periksa koneksi Anda dan coba lagi."
 }

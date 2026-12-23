@@ -2862,5 +2862,22 @@
   "journey.walking.padHint": "Controller: sopa ve A.",
   "journey.climb.padHint": "Controller: A to step.",
   "journey.area.endless": "Endless keşif: kendi hızınızda oynayın.",
-  "journey.area.duration": "Yaşam Hedefi: {{time}}"
+  "journey.area.duration": "Yaşam Hedefi: {{time}}",
+  "launch.title": "Girişiniz",
+  "launch.name": "Stüdyo girişi",
+  "launch.skip": "Atla",
+  "launch.sound": "Ses açık",
+  "launch.loading": "Yükleniyor",
+  "launch.event": "Özel etkinlik",
+  "launch.eventNote": "Bu giriş, etkinlik bitene kadar herkes için oynanır.",
+  "launch.keep": "Bu girişi sakla",
+  "launch.kept": "Tanıtımlarınıza kaydedildi.",
+  "launch.locked": "kilitli",
+  "launch.length": "Giriş uzunluğu",
+  "launch.auto": "İlk seferde dolu, kısa süre sonra",
+  "launch.full": "Her zaman dolu",
+  "launch.short": "Her zaman kısa",
+  "launch.off": "Kapalı",
+  "launch.preview": "Girişimi izle",
+  "launch.unavailable": "Stüdyo tanıtımları şu anda yüklenemiyor. Bağlantınızı kontrol edip tekrar deneyin."
 }

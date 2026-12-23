@@ -2862,5 +2862,22 @@
   "journey.walking.padHint": "Controller: linker stok en A.",
   "journey.climb.padHint": "Controller: A om te springen.",
   "journey.area.endless": "Eindeloze expeditie: speel op je eigen tempo.",
-  "journey.area.duration": "Overlevingsdoelstelling: {{time}}"
+  "journey.area.duration": "Overlevingsdoelstelling: {{time}}",
+  "launch.title": "Jouw introductie",
+  "launch.name": "Studio-intro",
+  "launch.skip": "Overslaan",
+  "launch.sound": "Geluid aan",
+  "launch.loading": "Laden",
+  "launch.event": "Speciale gebeurtenis",
+  "launch.eventNote": "deze intro speelt voor iedereen totdat het evenement eindigt.",
+  "launch.keep": "Bewaar deze inleiding",
+  "launch.kept": "Opgeslagen in je intro's.",
+  "launch.locked": "vergrendeld",
+  "launch.length": "Intro-lengte",
+  "launch.auto": "De eerste keer vol, kort daarna",
+  "launch.full": "Altijd vol",
+  "launch.short": "Altijd kort",
+  "launch.off": "Uit",
+  "launch.preview": "Bekijk mijn intro",
+  "launch.unavailable": "Studio-intro's kunnen momenteel niet worden geladen. Controleer uw verbinding en probeer het opnieuw."
 }

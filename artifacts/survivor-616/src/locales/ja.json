@@ -2861,5 +2861,22 @@
   "journey.walking.padHint": "コントローラー：左スティックとA.",
   "journey.climb.padHint": "コントローラー: A でジャンプします。",
   "journey.area.endless": "終わりのない遠征: 自分のペースでプレイしてください。",
-  "journey.area.duration": "生存ターゲット: {{time}}"
+  "journey.area.duration": "生存ターゲット: {{time}}",
+  "launch.title": "あなたの紹介文",
+  "launch.name": "スタジオの紹介",
+  "launch.skip": "スキップ",
+  "launch.sound": "サウンドオン",
+  "launch.loading": "読み込み中",
+  "launch.event": "特別イベント",
+  "launch.eventNote": "このイントロはイベントが終了するまで全員に再生されます。",
+  "launch.keep": "このイントロをそのままにしておきます",
+  "launch.kept": "イントロに保存されました。",
+  "launch.locked": "ロックされた",
+  "launch.length": "イントロの長さ",
+  "launch.auto": "最初はいっぱい、その後すぐに",
+  "launch.full": "いつも満席",
+  "launch.short": "いつも短い",
+  "launch.off": "オフ",
+  "launch.preview": "私の紹介を見てください",
+  "launch.unavailable": "現在、スタジオのイントロを読み込むことができません。接続を確認して、もう一度試してください。"
 }

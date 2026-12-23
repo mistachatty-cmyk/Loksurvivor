@@ -2862,5 +2862,22 @@
   "journey.walking.padHint": "Sterownik: lewy kij i A.",
   "journey.climb.padHint": "Kontroler: A do skoku.",
   "journey.area.endless": "Niekończąca się ekspedycja: graj we własnym tempie.",
-  "journey.area.duration": "Cel dotyczący przeżycia: {{time}}"
+  "journey.area.duration": "Cel dotyczący przeżycia: {{time}}",
+  "launch.title": "Twoje wprowadzenie",
+  "launch.name": "Wprowadzenie do studia",
+  "launch.skip": "Pomiń",
+  "launch.sound": "Włącz dźwięk",
+  "launch.loading": "Ładowanie",
+  "launch.event": "Wydarzenie specjalne",
+  "launch.eventNote": "to intro jest odtwarzane dla wszystkich aż do zakończenia wydarzenia.",
+  "launch.keep": "Zachowaj to wprowadzenie",
+  "launch.kept": "Zapisano w Twoich wstępach.",
+  "launch.locked": "zablokowane",
+  "launch.length": "Długość wstępu",
+  "launch.auto": "Pełny za pierwszym razem, wkrótce potem",
+  "launch.full": "Zawsze pełny",
+  "launch.short": "Zawsze krótko",
+  "launch.off": "Wyłączone",
+  "launch.preview": "Obejrzyj moje wprowadzenie",
+  "launch.unavailable": "Nie można teraz załadować wstępów do Studio. Sprawdź połączenie i spróbuj ponownie."
 }

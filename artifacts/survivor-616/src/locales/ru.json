@@ -2862,5 +2862,22 @@
   "journey.walking.padHint": "Контроллер: левая палка и А.",
   "journey.climb.padHint": "Контроллер: А для прыжка.",
   "journey.area.endless": "Бесконечная экспедиция: играйте в своем собственном темпе.",
-  "journey.area.duration": "Цель выживания: {{time}}"
+  "journey.area.duration": "Цель выживания: {{time}}",
+  "launch.title": "Ваше вступление",
+  "launch.name": "Введение в студию",
+  "launch.skip": "Пропустить",
+  "launch.sound": "Звук включен",
+  "launch.loading": "Загрузка",
+  "launch.event": "Специальное мероприятие",
+  "launch.eventNote": "это вступление играет для всех, пока событие не закончится.",
+  "launch.keep": "Сохраните это вступление",
+  "launch.kept": "Сохранено в ваших вступлениях.",
+  "launch.locked": "заперто",
+  "launch.length": "Длина вступления",
+  "launch.auto": "Полный в первый раз, вскоре после",
+  "launch.full": "Всегда полный",
+  "launch.short": "Всегда короткий",
+  "launch.off": "Выкл.",
+  "launch.preview": "Посмотрите мое вступление",
+  "launch.unavailable": "Заставки Studio сейчас не могут загрузиться. Проверьте подключение и повторите попытку."
 }

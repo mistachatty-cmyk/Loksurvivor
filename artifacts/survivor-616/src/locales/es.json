@@ -2862,5 +2862,22 @@
   "journey.walking.padHint": "Controlador: joystick izquierdo y A.",
   "journey.climb.padHint": "Controlador: A para saltar.",
   "journey.area.endless": "Expedición sin fin: juega a tu propio ritmo.",
-  "journey.area.duration": "Objetivo de supervivencia: {{time}}"
+  "journey.area.duration": "Objetivo de supervivencia: {{time}}",
+  "launch.title": "Tu introducción",
+  "launch.name": "Introducción al estudio",
+  "launch.skip": "Saltar",
+  "launch.sound": "Sonido encendido",
+  "launch.loading": "Cargando",
+  "launch.event": "Evento especial",
+  "launch.eventNote": "Esta introducción se reproduce para todos hasta que finaliza el evento.",
+  "launch.keep": "Mantenga esta introducción",
+  "launch.kept": "Guardado en tus introducciones.",
+  "launch.locked": "bloqueado",
+  "launch.length": "Duración de la introducción",
+  "launch.auto": "Lleno la primera vez, poco después",
+  "launch.full": "Siempre lleno",
+  "launch.short": "Siempre corto",
+  "launch.off": "Apagado",
+  "launch.preview": "Mira mi introducción",
+  "launch.unavailable": "Las introducciones de Studio no se pueden cargar en este momento. Comprueba tu conexión y vuelve a intentarlo."
 }

@@ -2862,5 +2862,22 @@
   "journey.walking.padHint": "主计长:左棍和A.",
   "journey.climb.padHint": "控制器:A来跳.",
   "journey.area.endless": "无尽远征:以自己的速度出击.",
-  "journey.area.duration": "生存目标:{{time}}"
+  "journey.area.duration": "生存目标:{{time}}",
+  "launch.title": "你的介绍",
+  "launch.name": "工作室介绍",
+  "launch.skip": "跳过",
+  "launch.sound": "声音打开",
+  "launch.loading": "加载中",
+  "launch.event": "特别活动",
+  "launch.eventNote": "此介绍向所有人播放，直至活动结束。",
+  "launch.keep": "保留这个简介",
+  "launch.kept": "已保存到您的简介中。",
+  "launch.locked": "锁定",
+  "launch.length": "简介长度",
+  "launch.auto": "第一次充满，不久之后",
+  "launch.full": "总是满的",
+  "launch.short": "总是很短",
+  "launch.off": "离开",
+  "launch.preview": "看我的介绍",
+  "launch.unavailable": "目前无法加载工作室简介。检查您的连接并重试。"
 }

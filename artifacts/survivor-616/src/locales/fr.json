@@ -2862,5 +2862,22 @@
   "journey.walking.padHint": "Contrôleur : stick gauche et A.",
   "journey.climb.padHint": "Contrôleur : A pour sauter.",
   "journey.area.endless": "Expédition sans fin : jouez à votre rythme.",
-  "journey.area.duration": "Cible de survie : {{time}}"
+  "journey.area.duration": "Cible de survie : {{time}}",
+  "launch.title": "Votre introduction",
+  "launch.name": "Présentation du studio",
+  "launch.skip": "Sauter",
+  "launch.sound": "Son activé",
+  "launch.loading": "Chargement",
+  "launch.event": "Événement spécial",
+  "launch.eventNote": "cette intro est jouée pour tout le monde jusqu'à la fin de l'événement.",
+  "launch.keep": "Gardez cette introduction",
+  "launch.kept": "Enregistré dans vos intros.",
+  "launch.locked": "verrouillé",
+  "launch.length": "Durée de l'introduction",
+  "launch.auto": "Plein la première fois, peu de temps après",
+  "launch.full": "Toujours plein",
+  "launch.short": "Toujours court",
+  "launch.off": "Désactivé",
+  "launch.preview": "Regardez mon introduction",
+  "launch.unavailable": "Les intros Studio ne peuvent pas se charger pour le moment. Vérifiez votre connexion et réessayez."
 }
