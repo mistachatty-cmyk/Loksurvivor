@@ -1,4 +1,12 @@
 {
+  "walk.title": "Caminhando",
+  "walk.none": "Ande sozinho",
+  "walk.empowered": "Todo mundo conseguiu da última vez. Seu amigo brilha: o buff é 1,5x nesta corrida.",
+  "walk.haven": "Porto Seguro: ninguém aqui pode se machucar.",
+  "walk.havens": "Portos Seguros",
+  "walk.ask": "Eu consegui por sua causa. Posso ir com você?",
+  "walk.yes": "Sim",
+  "walk.no": "Agora não",
   "goto.dockLabel": "Menu principal",
   "dock.headOut": "Saia",
   "dock.quick": "Rápido",

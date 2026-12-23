@@ -1,4 +1,12 @@
 {
+  "walk.title": "Mitgehen",
+  "walk.none": "Gehen Sie alleine",
+  "walk.empowered": "Beim letzten Mal haben es alle geschafft. Dein Freund leuchtet: Der Buff beträgt in diesem Lauf das 1,5-fache.",
+  "walk.haven": "Sicherer Hafen: Hier kann niemand verletzt werden.",
+  "walk.havens": "Sichere Häfen",
+  "walk.ask": "Ich habe es wegen dir geschafft. Kann ich mitkommen?",
+  "walk.yes": "Ja",
+  "walk.no": "Nicht jetzt",
   "goto.dockLabel": "Hauptmenü",
   "dock.headOut": "Geh raus",
   "dock.quick": "Schnell",

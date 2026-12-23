@@ -1,4 +1,12 @@
 {
+  "walk.title": "산책",
+  "walk.none": "혼자 걷기",
+  "walk.empowered": "지난번에는 다들 성공했어요. 당신의 친구가 빛납니다: 버프는 이번 실행에서 1.5배입니다.",
+  "walk.haven": "안전한 피난처: 이곳에서는 누구도 다칠 수 없습니다.",
+  "walk.havens": "안전한 피난처",
+  "walk.ask": "나는 당신 때문에 그것을 만들었습니다. 나도 당신과 함께 갈 수 있나요?",
+  "walk.yes": "예",
+  "walk.no": "지금은 아님",
   "goto.dockLabel": "메인 메뉴",
   "dock.headOut": "밖으로 나가세요",
   "dock.quick": "빠른",
