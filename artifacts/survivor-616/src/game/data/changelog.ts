@@ -2802,6 +2802,17 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Fixed lines in some languages where the name Lok had been translated.',
     ],
   },
+  {
+    version: '0.67.4',
+    date: '2026-12-23',
+    publishedAt: '2026-12-23T23:59:00Z',
+    kind: 'update',
+    title: 'Seen or private',
+    body: [
+      'Signed-in players can now choose next to their account whether friends see when they are on.',
+      'Once you have played for a while, you can try locked color themes from the GSix library for one visit.',
+    ],
+  },
 ];
 
 export const CURRENT_VERSION = CHANGELOG[CHANGELOG.length - 1]!.version;

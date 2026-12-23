@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, createElement } from 'react';
 import { Mail, MessageSquareText, Phone, ShieldCheck, Sparkles } from 'lucide-react';
 
 import { useAuth, type NotificationPreference } from '@/state/authStore';
@@ -152,6 +152,7 @@ function LoginForm() {
           {SYNC_STATUS_LABEL[syncStatus]}
         </p>
         <LokBalanceSection />
+        {createElement('lok-seen')}
         <Button variant="outline" onClick={() => void signOut()} data-testid="button-sign-out">
           Sign out
         </Button>
