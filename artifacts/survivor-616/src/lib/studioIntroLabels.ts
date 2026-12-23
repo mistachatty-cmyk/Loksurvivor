@@ -24,5 +24,6 @@ export function studioIntroLabels(): Record<string, string> {
     water: t('launch.water'),
     quake: t('launch.quake'),
     prism: t('launch.prism'),
+    data: t('launch.data'),
   };
 }
