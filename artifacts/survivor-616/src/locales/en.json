@@ -2884,5 +2884,6 @@
   "launch.effects": "Touch effects",
   "launch.water": "Water",
   "launch.quake": "Quake",
-  "launch.prism": "Prism"
+  "launch.prism": "Prism",
+  "launch.data": "Only the intro you pick is downloaded."
 }
