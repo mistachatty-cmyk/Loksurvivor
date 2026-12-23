@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client';
+import { readTone } from '../../../lib/lok-universe/src/sharedLooks';
 
 import App from './App';
 import { AppCrashBoundary, AppCrashHost } from '@/components/lok-crash-boundary';
@@ -136,6 +137,7 @@ function mount(): void {
   startLokScreenAndPad();
   startConsoleGate();
   startFaith(padGameplayActive);
+  document.documentElement.dataset.lokTone = readTone();
   createRoot(document.getElementById('root')!, {
     // Keeps caught errors off reportError(), which would raise the dev overlay. (The boundary has
     // already filed the report in componentDidCatch.)

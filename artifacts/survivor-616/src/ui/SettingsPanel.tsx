@@ -38,6 +38,7 @@ import { DAMAGE_NUMBER_STYLES } from '@/game/data/damageNumbers';
 import { importForgeState } from '@/game/state/operatorForgeStore';
 import { parseSaveArchive, serializeSaveArchive } from '@/game/state/saveArchive';
 import { UI_THEMES, uiLooksForOwnedThemeIds } from '@/game/data/uiThemes';
+import { readTone, writeTone } from '../../../../lib/lok-universe/src/sharedLooks';
 import { setUiChromeLayout, useUiChromeLayout } from '@/game/state/uiChromeLayoutSetting';
 import { CHANGELOG_KIND_META, CHANGELOG_KIND_ORDER } from '@/game/data/changelogKinds';
 import {
@@ -454,6 +455,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
     setWorldColorFullRecolor,
   } = useMeta();
   const activeSwatchId = activeUiThemeSwatchId(meta);
+  const [lookTone, setLookTone] = useState(readTone);
   const effectiveUiThemeIds = effectiveCatalogIds(meta, 'uiThemes', meta.ownedUiThemeIds);
   const ownedLookCount = uiLooksForOwnedThemeIds(effectiveUiThemeIds).length;
 
@@ -1887,6 +1889,16 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
                 >
                   <span className="block font-mono text-[10px] font-bold uppercase tracking-widest">{t('settings.animatedPaletteMotion')}</span>
                   <span className="mt-1 block text-xs">{meta.paletteAnimationsEnabled ? 'Effects moving' : 'Colors remain, motion off'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { const next = lookTone === 'vivid' ? 'muted' : 'vivid'; writeTone(next); document.documentElement.dataset.lokTone = next; setLookTone(next); }}
+                  aria-pressed={lookTone === 'vivid'}
+                  className={`border px-3 py-3 text-left transition-colors ${lookTone === 'vivid' ? 'border-primary bg-primary/10 text-white' : 'border-border bg-background text-muted-foreground'}`}
+                  data-testid="button-toggle-look-tone"
+                >
+                  <span className="block font-mono text-[10px] font-bold uppercase tracking-widest">{t('settings.lookTone')}</span>
+                  <span className="mt-1 block text-xs">{t(lookTone === 'vivid' ? 'settings.lookTone.vivid' : 'settings.lookTone.muted')}</span>
                 </button>
                 <button
                   type="button"

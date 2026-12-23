@@ -4,7 +4,7 @@
 // Queens N Kings, a menu theme in 616). Placeholder art, tiers and unlok numbers are PROPOSED.
 export type SharedLookTier = "rare" | "epic" | "legendary";
 /** How a look's fill moves. Background only, slow (no flashing), and off under reduced motion. */
-export type LookTwist = "tide" | "aurora" | "pulse" | "sheen";
+export type LookTwist = "tide" | "aurora" | "pulse" | "sheen" | "snow";
 export interface SharedLook {
   id: string;            // stable across games; each game prefixes it the same way ("lok-" + id)
   name: string;
@@ -14,6 +14,8 @@ export interface SharedLook {
   /** Three gradient stops for the look's background. Looks without one derive it from their own colours (lookFill). */
   fill?: readonly [string, string, string];
   twist?: LookTwist;
+  /** Hand-picked vivid sky, top to bottom, for looks whose colours should not be derived. */
+  sky?: readonly [string, string, string];
   /** How tiny souls leave this look's border in Queens N Kings. */
   soul: { color: string; motion: "rise" | "flicker" | "drift" | "orbit" | "spiral" | "zigzag" | "sink" | "slow" | "dart" | "rainbow" };
 }
@@ -43,6 +45,7 @@ export const SHARED_LOOKS: readonly SharedLook[] = [
   { id: "rust-nebula", name: "Rust Nebula", blurb: "Clouds of rust and plum turning over a night sky.", tier: "epic", bg: "#10060a", panel: "#28101a", accent: "#ff8a62", accent2: "#ffe6dc", accentD: "#a83c20", btnTop: "#562030", btnBot: "#361420", glow: "#ffa888", fill: ["#5a1a0a", "#46103c", "#16164a"], twist: "aurora", soul: { color: "#ffc0a8", motion: "rise" } },
   { id: "reactor-mint", name: "Reactor Mint", blurb: "A cool mint core breathing inside steel blue.", tier: "rare", bg: "#04100f", panel: "#0c2624", accent: "#6fffd0", accent2: "#e0fff4", accentD: "#1c8a68", btnTop: "#1a4a48", btnBot: "#0f302e", glow: "#8affdc", fill: ["#062a26", "#0a5244", "#102c4a"], twist: "pulse", soul: { color: "#c0ffea", motion: "slow" } },
   { id: "regal-mirage", name: "Regal Mirage", blurb: "Royal purple and deep gold with a slow passing shine.", tier: "legendary", bg: "#0e0618", panel: "#221038", accent: "#ffd45e", accent2: "#fff2c8", accentD: "#a07c14", btnTop: "#46206a", btnBot: "#2c1446", glow: "#ffe488", fill: ["#2e0c5a", "#4e1a58", "#583c06"], twist: "sheen", soul: { color: "#ffe9a0", motion: "rainbow" } },
+  { id: "evergreen-eve", name: "Evergreen Eve", blurb: "Christmas night: pine green under a midnight sky, warm gold light and falling snow.", tier: "epic", bg: "#07131a", panel: "#0f2b2a", accent: "#ffd27a", accent2: "#fff6e6", accentD: "#a9741c", btnTop: "#a32638", btnBot: "#6e1426", glow: "#ffe3a3", fill: ["#0c1430", "#10333a", "#15482f"], sky: ["#0b1240", "#0c3f4a", "#12663f"], twist: "snow", soul: { color: "#fff6e6", motion: "sink" } },
 ];
 
 export const sharedLookById = (id: string): SharedLook | undefined => SHARED_LOOKS.find((l) => l.id === id);
@@ -55,7 +58,7 @@ export type LookStyle = "smooth" | "pixel";
 export type LookTone = "vivid" | "muted";
 export const lookGradient = (l: SharedLook, style: LookStyle = "smooth", tone: LookTone = "vivid"): string => {
   const stops: readonly string[] = tone === "vivid" ? vividRamp(l) : lookFill(l);
-  return style === "pixel" ? pixelFill(stops) : `linear-gradient(135deg, ${stops.join(", ")})`;
+  return style === "pixel" ? pixelFill(stops) : `linear-gradient(180deg, ${stops.join(", ")})`;
 };
 
 // Why vivid is built in OKLCH (a colour space that follows the eye):
@@ -84,32 +87,65 @@ const lchHex = ([L, C, h]: Lch): string => {
 };
 const luminance = (hex: string): number => { const [r, g, b] = toRgb(hex).map((v) => linear(v / 255)) as [number, number, number]; return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 
-/** Seven colours from the look's three: clean steps round the wheel, as bright as its text stays readable on. */
+/** Dark yellow and orange turn brown, so dark warm colours move to plum and wine. */
+const unbrown = (h: number, L: number): number => (h > 35 && h < 120 && L < 0.6 ? 18 : h);
+const readable = (ink: number, [L, C, h]: Lch): string => {
+  let l = L, hex = lchHex([l, C, h]);
+  while (l > 0.1 && (ink + 0.05) / (luminance(hex) + 0.05) < 4.6) { l -= 0.01; hex = lchHex([l, C, h]); }
+  return hex;
+};
+/** The vivid sky: three neighbouring colours that never fight, dark at the top and glowing at the bottom. */
 export function vividRamp(look: SharedLook): string[] {
-  const ink = luminance(look.accent2);
-  const ends = lookFill(look).map(toLch).map(([L, C, h], i): Lch => [[0.52, 0.42, 0.5][i]!, C < 0.02 ? C : Math.max(C * 1.8, 0.15), h > 60 && h < 115 && C >= 0.02 ? 58 : h]);
-  return [0, 1, 2, 3, 4, 5, 6].map((n) => {
-    const t = n / 3, i = Math.min(1, Math.floor(t)), f = t - i, p = ends[i]!, q = ends[i + 1]!;
-    const turn = ((q[2] - p[2] + 540) % 360) - 180;
-    let L = p[0] + (q[0] - p[0]) * f;
-    const C = p[1] + (q[1] - p[1]) * f, h = (p[2] + turn * f + 360) % 360;
-    let hex = lchHex([L, C, h]);
-    while (L > 0.1 && (ink + 0.05) / (luminance(hex) + 0.05) < 4.6) { L -= 0.01; hex = lchHex([L, C, h]); }
-    return hex;
-  });
+  const ink = luminance(look.accent2), main = toLch(look.accent)[2], warm = main > 20 && main < 120;
+  if (look.sky) return look.sky.map((hex) => readable(ink, toLch(hex)));
+  const hues = warm ? [320, 355, 35] : [main + 50, main + 25, main];
+  return hues.map((h, i) => readable(ink, [[0.24, 0.36, 0.52][i]!, [0.11, 0.15, 0.17][i]!, h % 360]));
 }
-/** A seamless 64 by 64 pixel tile: diagonal colour bands with ordered (4 by 4) dithering between them. */
+/** The look as a player sees it. Vivid gives panels and buttons clean colour; muted is the original. */
+export function toneLook(look: SharedLook, tone: LookTone = "vivid"): SharedLook {
+  if (tone === "muted") return look;
+  const ink = luminance(look.accent2);
+  const lift = (hex: string, up: number, strength: number): string => {
+    const [L, C, h] = toLch(hex);
+    return C < 0.02 ? hex : readable(ink, [L + up, Math.max(C * 1.5, strength), unbrown(h, L + up)]);
+  };
+  return { ...look, bg: lift(look.bg, 0.01, 0.05), panel: lift(look.panel, 0.03, 0.09), btnTop: lift(look.btnTop, 0.07, 0.14), btnBot: lift(look.btnBot, 0.06, 0.12) };
+}
+const TONE_KEY = "lok.tone.v1";
+/** One Vivid or Muted choice for every Lok site: a cookie on gsix.online, plus local storage elsewhere. */
+export function readTone(): LookTone {
+  try {
+    const cookie = /(?:^|; )lok_tone=(vivid|muted)/.exec(globalThis.document?.cookie ?? "")?.[1];
+    return (cookie ?? globalThis.localStorage?.getItem(TONE_KEY)) === "muted" ? "muted" : "vivid";
+  } catch { return "vivid"; }
+}
+export function writeTone(tone: LookTone): void {
+  try {
+    globalThis.localStorage?.setItem(TONE_KEY, tone);
+    const shared = /(^|\.)gsix\.online$/.test(globalThis.location?.hostname ?? "") ? "; domain=.gsix.online" : "";
+    if (globalThis.document) globalThis.document.cookie = `lok_tone=${tone}; path=/; max-age=31536000; SameSite=Lax${shared}`;
+  } catch { /* private browsing: the choice lasts for this visit only */ }
+}
+
+/** A thin pixel strip, repeated sideways and stretched top to bottom: one sky, no repeating bands. */
 function pixelFill(stops: readonly string[]): string {
-  // Out through the colours and back again, so the tile joins to itself and only neighbours are ever dithered.
-  const N = 64, paths = stops.map(() => ""), ring = [...stops.keys(), ...[...stops.keys()].reverse().slice(1)], bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const t = (((x + y) % N) / N) * (ring.length - 1), low = Math.floor(t);
-    paths[ring[t - low > (bayer[(y % 4) * 4 + (x % 4)]! + 0.5) / 16 ? low + 1 : low]!] += `M${x} ${y}h1v1h-1z`;
+  const W = 8, H = 160, paths = stops.map(() => ""), bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const t = (y / (H - 1)) * (stops.length - 1), low = Math.min(stops.length - 2, Math.floor(t));
+    // Dither only near the join, so each colour keeps a clean area.
+    const mix = Math.min(1, Math.max(0, (t - low - 0.3) / 0.4));
+    paths[mix > (bayer[(y % 4) * 4 + (x % 4)]! + 0.5) / 16 ? low + 1 : low] += `M${x} ${y}h1v1h-1z`;
   }
   const body = paths.map((d, i) => `<path fill='${stops[i]}' d='${d}'/>`).join("");
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256' viewBox='0 0 ${N} ${N}' shape-rendering='crispEdges'>${body}</svg>`;
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='32' height='640' viewBox='0 0 ${W} ${H}' preserveAspectRatio='none' shape-rendering='crispEdges'>${body}</svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, "%27")}")`;
 }
+
+const snow = (round: boolean): string => {
+  const flakes = [[14, 22, 3], [58, 90, 2], [96, 34, 2], [132, 128, 3], [170, 66, 2], [204, 176, 3], [36, 160, 2], [112, 208, 2], [188, 12, 2], [76, 140, 3]];
+  const body = flakes.map(([x, y, r]) => (round ? `<circle cx='${x}' cy='${y}' r='${r! * 0.8}'/>` : `<path d='M${x} ${y}h${r}v${r}h-${r}z'/>`)).join("");
+  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='224' height='224' fill='#ffffff' fill-opacity='.55'>${body}</svg>`).replace(/'/g, "%27")}")`;
+};
 
 const SHEEN = "linear-gradient(115deg, transparent 40%, rgba(255,230,160,.16) 50%, transparent 60%)";
 /**
@@ -122,28 +158,31 @@ export function lookTwistCss(at: (twist: LookTwist) => string, style: LookStyle 
     `${at("aurora")} { background-size: 240% 240%; animation: lk-aurora 22s linear infinite; }`,
     `${at("pulse")} { background-size: 180% 180%; background-position: 50% 50%; animation: lk-pulse 9s ease-in-out infinite; }`,
     `${at("sheen")} { background-image: ${SHEEN}, var(--lk-fill) !important; background-size: 300% 100%, 100% 100%; animation: lk-sheen 11s linear infinite; }`,
+    `${at("snow")} { background-image: ${snow(true)}, var(--lk-fill) !important; background-size: 224px 224px, 100% 100%; animation: lk-snow 14s linear infinite; }`,
+    "@keyframes lk-snow { from { background-position: 0 0, 0 0; } to { background-position: 0 224px, 0 0; } }",
     "@keyframes lk-tide { from { background-position: 0% 20%; } to { background-position: 100% 80%; } }",
     "@keyframes lk-aurora { 0%, 100% { background-position: 0% 0%; } 25% { background-position: 100% 10%; } 50% { background-position: 90% 100%; } 75% { background-position: 10% 90%; } }",
     "@keyframes lk-pulse { 0%, 100% { background-size: 180% 180%; } 50% { background-size: 320% 320%; } }",
     "@keyframes lk-sheen { from { background-position: 150% 0, 0 0; } to { background-position: -50% 0, 0 0; } }",
-    `@media (prefers-reduced-motion: reduce) { ${(["tide", "aurora", "pulse", "sheen"] as const).map(at).join(", ")} { animation: none; } }`,
+    `@media (prefers-reduced-motion: reduce) { ${(["tide", "aurora", "pulse", "sheen", "snow"] as const).map(at).join(", ")} { animation: none; } }`,
   ].join("\n");
   return style === "pixel" ? pixelTwistCss(at) : css;
 }
 
 /** Pixel apps scroll a fixed tile in whole steps, so squares stay the same small size and never blur. */
 function pixelTwistCss(at: (twist: LookTwist) => string): string {
-  const all = (["tide", "aurora", "pulse", "sheen"] as const).map(at).join(", ");
+  const all = (["tide", "aurora", "pulse", "sheen", "snow"] as const).map(at).join(", ");
   return [
-    `${all} { background-size: 256px 256px; }`,
-    `${at("tide")} { animation: lk-px-tide 16s steps(64, end) infinite; }`,
-    `${at("aurora")} { animation: lk-px-aurora 24s steps(16, end) infinite; }`,
-    `${at("pulse")} { animation: lk-px-pulse 8s steps(2, jump-none) infinite alternate; }`,
-    `${at("sheen")} { background-image: ${SHEEN}, var(--lk-fill) !important; background-size: 300% 100%, 256px 256px; animation: lk-px-sheen 11s steps(48, end) infinite; }`,
-    "@keyframes lk-px-tide { to { background-position: 256px 0; } }",
-    "@keyframes lk-px-aurora { 0%, 100% { background-position: 0 0; } 25% { background-position: 64px 0; } 50% { background-position: 64px 64px; } 75% { background-position: 0 64px; } }",
-    "@keyframes lk-px-pulse { from { background-size: 256px 256px; } to { background-size: 384px 384px; } }",
+    `${all} { background-size: 32px 100%; }`,
+    `${at("tide")} { animation: lk-px-tide 6s steps(8, end) infinite; }`,
+    `${at("aurora")} { animation: lk-px-tide 12s steps(8, end) infinite reverse; }`,
+    `${at("pulse")} { animation: lk-px-pulse 8s steps(3, jump-none) infinite alternate; }`,
+    `${at("sheen")} { background-image: ${SHEEN}, var(--lk-fill) !important; background-size: 300% 100%, 32px 100%; animation: lk-px-sheen 11s steps(48, end) infinite; }`,
+    `${at("snow")} { background-image: ${snow(false)}, var(--lk-fill) !important; background-size: 224px 224px, 32px 100%; animation: lk-px-snow 14s steps(56, end) infinite; }`,
+    "@keyframes lk-px-tide { to { background-position: 32px 0; } }",
+    "@keyframes lk-px-pulse { from { background-size: 32px 100%; } to { background-size: 32px 125%; } }",
     "@keyframes lk-px-sheen { from { background-position: 150% 0, 0 0; } to { background-position: -50% 0, 0 0; } }",
+    "@keyframes lk-px-snow { from { background-position: 0 0, 0 0; } to { background-position: 0 224px, 0 0; } }",
     `@media (prefers-reduced-motion: reduce) { ${all} { animation: none; } }`,
   ].join("\n");
 }
@@ -190,6 +229,7 @@ export const RESERVE_LOOKS: readonly SharedLook[] = [
   { id: "reserve-polar-foil", name: "Polar Foil", blurb: "White-blue ice with a silver shine crossing it.", tier: "legendary", bg: "#060c14", panel: "#122234", accent: "#cfeaff", accent2: "#f4fbff", accentD: "#5a86a8", btnTop: "#2a4664", btnBot: "#1a2e44", glow: "#e4f4ff", fill: ["#0c2036", "#24486c", "#30305a"], twist: "sheen", soul: { color: "#ffffff", motion: "drift" } },
   { id: "reserve-jungle-drum", name: "Jungle Drum", blurb: "Heavy leaf greens rolling with an amber beat.", tier: "epic", bg: "#060e07", panel: "#122414", accent: "#ffc83c", accent2: "#fff2c4", accentD: "#a07a10", btnTop: "#26482a", btnBot: "#182e1c", glow: "#ffdc70", fill: ["#0a2e10", "#2c4a06", "#5a3000"], twist: "tide", soul: { color: "#ffe490", motion: "zigzag" } },
   { id: "reserve-starling-field", name: "Starling Field", blurb: "A soft indigo field shifting like a flock.", tier: "rare", bg: "#090a16", panel: "#191c36", accent: "#b8c4ff", accent2: "#eef0ff", accentD: "#5662b0", btnTop: "#323a6a", btnBot: "#202648", glow: "#ccd6ff", fill: ["#161a46", "#30205a", "#0c3450"], twist: "aurora", soul: { color: "#e0e6ff", motion: "dart" } },
+  { id: "reserve-cocoa-window", name: "Cocoa Window", blurb: "A frosted window at dusk, berry red and candle cream.", tier: "rare", bg: "#140a12", panel: "#2c1424", accent: "#ffc9a8", accent2: "#fff3ea", accentD: "#a8603c", btnTop: "#7a2a48", btnBot: "#541a32", glow: "#ffd9c0", sky: ["#1c1446", "#4a1c52", "#8a2448"], twist: "snow", soul: { color: "#ffd9c0", motion: "drift" } },
 ];
 
 /**
