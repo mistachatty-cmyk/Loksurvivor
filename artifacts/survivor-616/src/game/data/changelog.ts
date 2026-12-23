@@ -2768,6 +2768,17 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Solo, Arena and Crew console canvases share a bounded TV rendering resolution.',
     ],
   },
+  {
+    version: '0.67.1',
+    date: '2026-12-23',
+    publishedAt: '2026-12-23T21:30:00Z',
+    kind: 'update',
+    title: 'Theme links',
+    body: [
+      'A theme sent here by a link now only colors the menus when it is a free theme.',
+      'Themes you earn or buy still need to be unlocked.',
+    ],
+  },
 ];
 
 export const CURRENT_VERSION = CHANGELOG[CHANGELOG.length - 1]!.version;

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { FREE_PALETTES } from './freeLinkPalettes';
 
 /**
  * GSix hands its site theme to games in the link: `?lok_theme=<id>&lok_palette=<7 hex>`
@@ -20,6 +21,8 @@ export function parseVisitTheme(search: string): VisitTheme | null {
   const parts = params.get('lok_palette')?.split('-') ?? [];
   if (!id || !/^[a-z0-9-]{1,40}$/.test(id)) return null;
   if (parts.length !== ORDER.length || !parts.every((part) => /^[0-9a-f]{6}$/i.test(part))) return null;
+  // Anyone can type a link: it only lends free themes, never one that has to be earned or bought.
+  if (!FREE_PALETTES.has(parts.join('-').toLowerCase())) return null;
   const colors = Object.fromEntries(ORDER.map((key, index) => [key, `#${parts[index]!.toLowerCase()}`])) as VisitTheme['colors'];
   return { id, colors };
 }
@@ -94,7 +97,7 @@ function read(): VisitTheme | null {
       current = fromUrl;
     } else {
       const stored = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? 'null') as VisitTheme | null;
-      current = stored?.id && stored.colors ? stored : null;
+      current = stored?.id && stored.colors && FREE_PALETTES.has(Object.values(stored.colors).join('-').replace(/#/g, '')) ? stored : null;
     }
   } catch {
     // Private mode or blocked storage: the game keeps its own theme.

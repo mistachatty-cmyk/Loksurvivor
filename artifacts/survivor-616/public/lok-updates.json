@@ -7,6 +7,21 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
+      "number": 308,
+      "version": "0.67.1",
+      "date": "2026-12-23",
+      "publishedAt": "2026-12-23T21:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Theme links",
+      "body": [
+        "A theme sent here by a link now only colors the menus when it is a free theme.",
+        "Themes you earn or buy still need to be unlocked."
+      ]
+    },
+    {
       "number": 307,
       "version": "0.67.0",
       "date": "2026-12-10",
