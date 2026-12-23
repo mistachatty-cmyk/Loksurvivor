@@ -2777,6 +2777,8 @@ export const CHANGELOG: ChangelogEntry[] = [
     body: [
       'The Lok Services and GSIX intros now open the game, and you can skip them.',
       'Settings, Hideout and intro: pick your intro film, its length, or turn it off.',
+      'Tap the intro to make waves. Three quick taps skip a part, holding skips it all.',
+      'The photosensitivity notice now comes before the title screen.',
     ],
   },
 ];

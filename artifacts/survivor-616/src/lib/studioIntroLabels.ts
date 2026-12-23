@@ -19,5 +19,10 @@ export function studioIntroLabels(): Record<string, string> {
     short: t('launch.short'),
     off: t('launch.off'),
     preview: t('launch.preview'),
+    gestures: t('launch.gestures'),
+    effects: t('launch.effects'),
+    water: t('launch.water'),
+    quake: t('launch.quake'),
+    prism: t('launch.prism'),
   };
 }

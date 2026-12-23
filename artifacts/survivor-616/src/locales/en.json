@@ -2879,5 +2879,10 @@
   "launch.short": "Always short",
   "launch.off": "Off",
   "launch.preview": "Watch my intro",
-  "launch.unavailable": "Studio intros cannot load right now. Check your connection and try again."
+  "launch.unavailable": "Studio intros cannot load right now. Check your connection and try again.",
+  "launch.gestures": "Tap 3 times fast to skip. Hold to skip it all.",
+  "launch.effects": "Touch effects",
+  "launch.water": "Water",
+  "launch.quake": "Quake",
+  "launch.prism": "Prism"
 }
