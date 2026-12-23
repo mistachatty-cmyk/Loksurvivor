@@ -6924,8 +6924,19 @@ function drawActors(
   // breakable for every visible enemy.
   const liveBreakables = w.breakables.filter((b) => !b.broken);
 
+  for (const corpse of w.corpses) {
+    if (w.fog && fogAt(w, corpse.x, corpse.y) < 2) continue;
+    if (Math.abs(corpse.x - w.camera.x) > 760 || Math.abs(corpse.y - w.camera.y) > 760) continue;
+    drawEnemyDeath(
+      ctx, corpse.def.rig, corpse.def.palette, corpse.style, w.now - corpse.at, corpse.x, corpse.y + 2, corpse.facing,
+      SPRITE_SCALE * sizeClassScale(corpse.def) * corpse.sizeRatio, corpse.uid,
+    );
+  }
+
   let reactions = 0;
   for (const enemy of sorted) {
+    // Its fancy death is already playing above.
+    if (enemy.dying && enemy.deathStyle) continue;
     // Fog of war: hostiles are only drawn where you can currently see. An
     // "explored" cell remembers the terrain, never the units standing on it.
     // Your own units are always drawn -- they are what does the seeing.
@@ -7219,13 +7230,7 @@ function drawActors(
     const enemyPalette = withHueShift(enemy.def, enemy.uid, resolveEnemyPalette(enemy.def));
     const grossed = enemy.activeEffects.some((effect) => effect.id === 'grossed-out' && effect.expiresAt > w.now);
     const squirmX = grossed ? Math.sin(w.now / 42 + enemy.uid) * 5 : 0;
-    const styled = enemy.dying && !enemy.falling ? enemy.deathStyle : undefined;
-    if (styled) {
-      drawEnemyDeath(
-        ctx, enemy.def.rig, enemyPalette, styled, w.now - enemy.deathAt, enemy.x, enemy.y + 2, enemy.facing,
-        SPRITE_SCALE * sizeClassScale(enemy.def) * (enemy.radius / enemy.baseRadius), enemy.uid,
-      );
-    } else drawRig(
+    drawRig(
       ctx,
       enemy.def.rig,
       enemyPalette,

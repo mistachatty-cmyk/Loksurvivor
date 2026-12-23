@@ -97,7 +97,7 @@ export function drawEnemyDeath(
         }
         const drop = clamp01((t - 0.45) / 0.35) ** 2;
         const ang = drop * Math.PI / 2;
-        put(b.x * Math.cos(ang) - b.y * Math.sin(ang), Math.abs(b.x * Math.sin(ang) + b.y * Math.cos(ang)), dist < radius + size * 1.2 && t < 0.6 ? '#fb923c' : color, fade);
+        put(b.x * Math.cos(ang) - b.y * Math.sin(ang), Math.abs(b.x * Math.sin(ang) + b.y * Math.cos(ang)), dist < radius + size * 1.2 ? (t < 0.3 ? '#fb923c' : '#431407') : color, fade);
         break;
       }
       case 'bees': {

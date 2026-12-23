@@ -2,6 +2,7 @@
  * Which death an enemy gets. Pure and deterministic: it never touches the gameplay RNG.
  * Every style works on any enemy, because it animates the rig's own blocks (render/enemyDeaths.ts).
  */
+import { EVOLUTIONS } from '@/game/data/evolutions';
 import { WEAPONS_BY_ID } from '@/game/data/weapons';
 
 export const DEATH_STYLES = {
@@ -24,22 +25,27 @@ const GENERAL: DeathStyle[] = ['burst', 'topple', 'ascend', 'deleted', 'balloon'
 
 export function weaponDeathStyles(weaponId: string | undefined): DeathStyle[] {
   if (!weaponId) return GENERAL;
-  const def = WEAPONS_BY_ID[weaponId];
-  const id = weaponId;
+  if (BEE_WEAPON_IDS.has(weaponId)) return ['topple', 'balloon'];
+  const evolution = EVOLUTIONS.find((e) => e.id === weaponId);
+  const def = WEAPONS_BY_ID[weaponId] ?? evolution?.result;
+  const id = evolution?.baseWeaponId ?? weaponId;
   const status = def?.statusEffectId;
   const kind = def?.kind;
-  if (BEE_WEAPON_IDS.has(id)) return ['topple', 'balloon'];
-  if (status === 'freeze' || /cryo|glacier|frost|ice/.test(id)) return ['shatter'];
-  if (status === 'burning' || /fire|ember|cinder|magma|phosphor|flame/.test(id)) return ['burn', 'burn', 'vaporize'];
-  if (status === 'shock' || kind === 'arc-tether' || /tesla|arc|volt/.test(id)) return ['electrocute'];
-  if (status === 'acid' || /acid/.test(id)) return ['melt'];
-  if (kind === 'laser' || /plasma|prism|laser|singularity-core/.test(id)) return ['vaporize', 'hole', 'sliced'];
-  if (/rivet|rail|cannon|harpoon|driver|egg|cluck|spike|the-bus/.test(id)) return id === 'the-bus' ? ['crushed'] : ['hole', 'hole', 'burst'];
-  if (/graviton|blink|allymaker|horizon/.test(id)) return ['vortex'];
-  if (/llama|horse|whale|stampede|mile-marker/.test(id)) return ['crushed', 'topple'];
-  if (kind === 'glitch' || status === 'corrupted' || /bsod|cursor|deprecation|kernel|dom-tree|inspect|matrix/.test(id)) return ['glitch', 'deleted'];
-  if (/boombox|turntable|mic|cassette|subwoofer|dialup|rickroll|vinyl|oscilloscope/.test(id)) return ['sonic', 'burst'];
-  if (kind === 'melee' || kind === 'sweep' || /blade|slash|cutter|chain|whip/.test(id)) return ['sliced', 'topple'];
+  // Whole words only: "slice" and "lattice" must not count as "ice".
+  const words = new Set(id.split('-'));
+  const named = (...list: string[]) => list.some((w) => words.has(w));
+  if (status === 'freeze' || named('cryo', 'glacier', 'frost', 'ice')) return ['shatter'];
+  if (status === 'burning' || named('fire', 'firewall', 'firefly', 'emberback', 'cinder', 'magma', 'phosphor', 'solar')) return ['burn', 'burn', 'vaporize'];
+  if (status === 'shock' || kind === 'arc-tether' || named('tesla', 'arc')) return ['electrocute'];
+  if (status === 'acid' || named('acid')) return ['melt'];
+  if (kind === 'laser' || named('plasma', 'prism', 'laser', 'singularity')) return ['vaporize', 'hole', 'sliced'];
+  if (id === 'the-bus') return ['crushed'];
+  if (named('rivet', 'railstaff', 'cannon', 'harpoon', 'driver', 'egg', 'cluck', 'spike')) return ['hole', 'hole', 'burst'];
+  if (named('graviton', 'blink', 'allymaker')) return ['vortex'];
+  if (named('llama', 'horse', 'whale', 'stampede')) return ['crushed', 'topple'];
+  if (kind === 'glitch' || status === 'corrupted' || named('bsod', 'cursor', 'deprecation', 'kernel', 'inspect', 'matrix')) return ['glitch', 'deleted'];
+  if (named('boombox', 'turntable', 'mic', 'cassette', 'subwoofer', 'dialup', 'rickroll', 'vinyl', 'oscilloscope')) return ['sonic', 'burst'];
+  if (kind === 'melee' || kind === 'sweep' || named('blade', 'slash', 'slicer', 'cutter', 'slayer', 'chain', 'whip')) return ['sliced', 'topple'];
   if (kind === 'nova') return ['burst', 'vaporize'];
   if (kind === 'wave') return ['sonic', 'petrify'];
   return GENERAL;

@@ -18,3 +18,9 @@ test('enough bee hits swarm the enemy, apart from the rare encore', () => {
 test('the same enemy always dies the same way', () => {
   assert.equal(pickDeathStyle('tesla-coil', 0, 77), pickDeathStyle('tesla-coil', 0, 77));
 });
+
+test('evolved weapons keep their family and words match whole', () => {
+  assert.deepEqual(weaponDeathStyles('firewall-last-bar'), weaponDeathStyles('firewall-verse'));
+  assert.ok(!weaponDeathStyles('dom-tree-slicer').includes('shatter'));
+  assert.ok(!weaponDeathStyles('rift-lattice').includes('shatter'));
+});

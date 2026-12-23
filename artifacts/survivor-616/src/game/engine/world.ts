@@ -204,6 +204,18 @@ export interface GuestPlayerActor extends Actor {
   attackReadyAt: number;
 }
 
+/** A fancy death playing where an enemy fell. Looks only: the enemy itself retires on the usual timer. */
+export interface Corpse {
+  uid: number;
+  style: DeathStyle;
+  at: number;
+  def: EnemyDef;
+  x: number;
+  y: number;
+  facing: 1 | -1;
+  sizeRatio: number;
+}
+
 export interface EnemyActor extends Actor {
   defId: string;
   def: EnemyDef;
@@ -1732,6 +1744,7 @@ export interface World {
   playerTrail: Array<{ x: number; y: number; at: number }>;
   nextPlayerTrailAt: number;
   enemies: EnemyActor[];
+  corpses: Corpse[];
   projectiles: Projectile[];
   effects: Effect[];
   /** 'meteor' weapon kind: telegraphed strikes queued to land later. */
@@ -2405,6 +2418,7 @@ export function createWorld(
     playerTrail: [{ x: player.x, y: player.y, at: 0 }],
     nextPlayerTrailAt: 100,
     enemies: [],
+    corpses: [],
     projectiles: [],
     effects: [],
     pendingMeteors: [],
@@ -5691,8 +5705,12 @@ let quirkBurstActive = false;
 
 function killEnemy(w: World, enemy: EnemyActor, killerId?: string) {
   if (enemy.dying) return;
-  if (w.effectMotionEnabled && w.enemies.reduce((n, e) => n + (e.dying && e.deathStyle ? 1 : 0), 0) < MAX_STYLED_DEATHS) {
+  if (w.effectMotionEnabled && !enemy.falling && w.corpses.length < MAX_STYLED_DEATHS) {
     enemy.deathStyle = pickDeathStyle(enemy.lastDamageWeaponId, enemy.beeHits ?? 0, enemy.uid * 31 + w.rngSeed);
+    w.corpses.push({
+      uid: enemy.uid, style: enemy.deathStyle, at: w.now, def: enemy.def,
+      x: enemy.x, y: enemy.y, facing: enemy.facing, sizeRatio: enemy.radius / enemy.baseRadius,
+    });
   }
   enemy.dying = true;
   // Effects do not linger on a defeated actor or leak into later snapshots.
@@ -10721,10 +10739,12 @@ function updateEnemies(w: World, dt: number) {
   rebuildGrid(w);
   separateEnemies(w);
 
+  if (w.corpses.length) w.corpses = w.corpses.filter((c) => w.now - c.at < DEATH_STYLES[c.style]);
+
   // Retire finished death animations.
   for (let i = w.enemies.length - 1; i >= 0; i -= 1) {
     const enemy = w.enemies[i]!;
-    if (enemy.dying && w.now - enemy.deathAt > (enemy.deathStyle ? DEATH_STYLES[enemy.deathStyle] : 560)) {
+    if (enemy.dying && w.now - enemy.deathAt > 560) {
       w.enemies.splice(i, 1);
       w.enemiesByUid.delete(enemy.uid);
     }
