@@ -30,3 +30,12 @@ Frog: 4 far experience drops every 6s (6). Civilian: heal 8% every 30s (12%). Ca
 - Unique kinds found only in one district (rat in the tunnels, pigeon on rooftops).
 - Walk-along reactions: the frog croaks before an elite arrives, the cat looks at hidden finds.
 - Hub achievements page: export the catalog so it keeps this one hidden.
+
+## Keepers (0.67.4)
+A haven can be switched Safe/Off in the walk-along panel (not during a run). Off + the walk-along that made it + clear + nobody lost = "Keeper of <level>". All of them = "Keeper of the City". Eligible levels: `data/keeperAreas.ts`. Keeper entries stay out of the Archive until the first haven.
+
+Later: a special level opened by "Keeper of the City", with its own achievements (not designed yet).
+
+## Still to do before main
+- Translations of the new menu text (Auto-translate action).
+- Hub achievements catalog export (hide secret and unlisted entries there too).

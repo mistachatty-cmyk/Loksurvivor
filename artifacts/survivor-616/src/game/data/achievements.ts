@@ -1,4 +1,5 @@
 import type { MetaState } from '@/game/types';
+import { KEEPER_AREAS } from '@/game/data/keeperAreas';
 import { ALLIES } from './progression';
 import { AREAS } from './areas';
 import { CARD_MANIFESTS, cardCollectionSummary } from './cards';
@@ -52,6 +53,8 @@ export interface AchievementDef {
   tier: 'bronze' | 'silver' | 'gold' | 'legendary';
   /** Shown as Unknown until earned. */
   secret?: boolean;
+  /** Left out of the Archive until this is true. */
+  listed?: (meta: MetaState) => boolean;
   isComplete: (meta: MetaState) => boolean;
   /** 0..1 for a progress bar on incomplete achievements; omit for a pure binary flag. */
   progress?: (meta: MetaState) => number;
@@ -868,6 +871,29 @@ const CALL_IN_ACHIEVEMENTS: RawAchievement[] = [
   },
 ];
 RAW_ACHIEVEMENTS.push(...CALL_IN_ACHIEVEMENTS);
+
+/** One per level, listed once the first Safe Haven is found, plus the one for all of them. */
+const haveHaven = (meta: MetaState) => (meta.walk?.safeHavenAreaIds.length ?? 0) > 0;
+const guarded = (meta: MetaState) => KEEPER_AREAS.filter((a) => meta.walk?.guardedAreaIds.includes(a.id)).length;
+RAW_ACHIEVEMENTS.push(
+  ...KEEPER_AREAS.map((area): RawAchievement => ({
+    id: `keeper-${area.id}`,
+    name: `Keeper of ${area.name}`,
+    description: `Switch off the Safe Haven at ${area.name}, clear it with the friend who made it, and lose nobody.`,
+    tier: 'silver',
+    listed: haveHaven,
+    isComplete: (meta) => meta.walk?.guardedAreaIds.includes(area.id) ?? false,
+  })),
+  {
+    id: 'keeper-of-the-city',
+    name: 'Keeper of the City',
+    description: 'Earn the Keeper achievement on every level.',
+    tier: 'legendary',
+    listed: haveHaven,
+    isComplete: (meta) => guarded(meta) === KEEPER_AREAS.length,
+    progress: (meta) => ratio(guarded(meta), KEEPER_AREAS.length),
+  },
+);
 
 const CATEGORY_BY_ID: Record<string, AchievementCategory> = {
   'safe-haven': 'world',

@@ -25,6 +25,12 @@ export interface WalkState {
   empowerReady: boolean;
   /** Areas where neutrals can no longer be hurt. */
   safeHavenAreaIds: string[];
+  /** Which walk-along made each haven. */
+  havenKindByArea: Record<string, string>;
+  /** Havens the player has switched off, so neutrals can be hurt there again. */
+  havenOffAreaIds: string[];
+  /** Havens where everyone was kept alive with protection off. */
+  guardedAreaIds: string[];
 }
 
 export interface NeutralRunReport {
@@ -39,6 +45,7 @@ export interface NeutralRunReport {
 export const emptyWalkState = (): WalkState => ({
   unlockedKindIds: [], equippedKindId: null, firstKindId: null,
   firstAnswered: false, empowerReady: false, safeHavenAreaIds: [],
+  havenKindByArea: {}, havenOffAreaIds: [], guardedAreaIds: [],
 });
 
 export function normalizeWalkState(raw: unknown, kindIds: ReadonlySet<string>, areaIds: ReadonlySet<string>): WalkState {
@@ -54,6 +61,9 @@ export function normalizeWalkState(raw: unknown, kindIds: ReadonlySet<string>, a
     firstAnswered: v.firstAnswered === true,
     empowerReady: v.empowerReady === true,
     safeHavenAreaIds: list(v.safeHavenAreaIds, areaIds),
+    havenKindByArea: Object.fromEntries(Object.entries(v.havenKindByArea ?? {}).filter(([area, kind]) => areaIds.has(area) && kindIds.has(kind))),
+    havenOffAreaIds: list(v.havenOffAreaIds, areaIds),
+    guardedAreaIds: list(v.guardedAreaIds, areaIds),
   };
 }
 
@@ -71,8 +81,14 @@ export function applyNeutralRun(
   const firstKindId = state.firstKindId ?? report.survivedKindIds[0] ?? null;
   // A Safe Haven cannot lose anyone, so it never earns the glow (otherwise it would be permanent).
   if (!report.safeHaven && report.present > 0 && report.died === 0) empowerReady = true;
-  const safeHavenAreaIds = report.walkAlongKindId && run.clearedBefore && report.present > 0
-    ? [...new Set([...state.safeHavenAreaIds, run.areaId])]
-    : state.safeHavenAreaIds;
-  return { ...state, unlockedKindIds, firstKindId, empowerReady, safeHavenAreaIds };
+  const kind = report.walkAlongKindId;
+  const wasHaven = state.safeHavenAreaIds.includes(run.areaId);
+  const makesHaven = !wasHaven && Boolean(kind) && run.clearedBefore && report.present > 0;
+  const safeHavenAreaIds = makesHaven ? [...state.safeHavenAreaIds, run.areaId] : state.safeHavenAreaIds;
+  const havenKindByArea = makesHaven ? { ...state.havenKindByArea, [run.areaId]: kind! } : state.havenKindByArea;
+  // Keeper: an existing haven, protection off, the same kind along, and nobody lost.
+  const guards = wasHaven && !report.safeHaven && report.present > 0 && report.died === 0
+    && kind !== null && kind === (state.havenKindByArea[run.areaId] ?? kind);
+  const guardedAreaIds = guards ? [...new Set([...state.guardedAreaIds, run.areaId])] : state.guardedAreaIds;
+  return { ...state, unlockedKindIds, firstKindId, empowerReady, safeHavenAreaIds, havenKindByArea, guardedAreaIds };
 }

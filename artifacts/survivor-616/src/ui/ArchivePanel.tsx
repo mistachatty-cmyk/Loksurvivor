@@ -270,6 +270,7 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
   ];
 
   const completedAchievementCount = ACHIEVEMENTS.filter((achievement) => achievement.isComplete(meta)).length;
+  const listedAchievements = ACHIEVEMENTS.filter((achievement) => achievement.listed?.(meta) ?? true);
   const ownedCardCount = CARD_MANIFESTS.filter((card) => isCardOwned(card, meta)).length;
   const playerLevel = playerLevelProgress(meta.totalLevelUps);
   const playerLevelPct = (playerLevel.levelUpsIntoLevel / Math.max(1, playerLevel.levelUpsToNext)) * 100;
@@ -279,7 +280,7 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
   const chapters: { key: string; label: string; icon: LucideIcon; count?: number; total?: number }[] = [
     { key: 'workshop', label: 'Workshop', icon: Hammer },
     { key: 'chronicles', label: 'Chronicles', icon: Scroll, count: LORE_CHRONICLES.length, total: LORE_CHRONICLES.length },
-    { key: 'achievements', label: 'Achievements', icon: Trophy, count: completedAchievementCount, total: ACHIEVEMENTS.length },
+    { key: 'achievements', label: 'Achievements', icon: Trophy, count: completedAchievementCount, total: listedAchievements.length },
     { key: 'cards', label: 'Cards', icon: CreditCard, count: ownedCardCount, total: CARD_MANIFESTS.length },
     { key: 'lokpets', label: 'LokPets', icon: Sparkles, count: catalogByVariant.size, total: LOKPET_VARIANTS.length },
     { key: 'history', label: 'History', icon: History, count: meta.lokPetHistory.length },
@@ -423,7 +424,7 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
               <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{t('archive.lifetimeMilestonesTalliedAutomatically')}</p>
             </div>
             <span className="ml-auto font-mono text-sm font-bold text-muted-foreground">
-              {completedAchievementCount} / {ACHIEVEMENTS.length}
+              {completedAchievementCount} / {listedAchievements.length}
             </span>
           </div>
           <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label={t('archive.achievementCategory')} data-testid="achievement-filters">
@@ -441,7 +442,7 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
             ))}
           </div>
           <div className={`grid gap-3 ${isListView ? 'grid-cols-1' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
-            {ACHIEVEMENTS.filter((achievement) => achievementFilter === 'all' || achievement.category === achievementFilter).map((achievement) => {
+            {listedAchievements.filter((achievement) => achievementFilter === 'all' || achievement.category === achievementFilter).map((achievement) => {
               const complete = achievement.isComplete(meta);
               const progress = complete ? 1 : Math.max(0, Math.min(1, achievement.progress?.(meta) ?? 0));
               const claimed = meta.claimedAchievementIds.includes(achievement.id);

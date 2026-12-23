@@ -2804,6 +2804,18 @@ export const CHANGELOG: ChangelogEntry[] = [
       'There is more to find.',
     ],
   },
+  {
+    version: '0.67.4',
+    date: '2026-12-24',
+    publishedAt: '2026-12-24T00:30:00Z',
+    kind: 'update',
+    title: 'Last moments',
+    body: [
+      'Enemies now go out in many different ways, and what you hit them with matters.',
+      'Bees swarm, fire burns to ash, frost shatters, and a few surprises.',
+      'Safe Havens can be switched off, with something to earn in each one.',
+    ],
+  },
 ];
 
 export const CURRENT_VERSION = CHANGELOG[CHANGELOG.length - 1]!.version;

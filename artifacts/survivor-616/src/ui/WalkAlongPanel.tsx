@@ -6,7 +6,7 @@ import { useT } from '@/lib/i18n';
 
 /** Pick who walks with you, and see your Safe Havens. */
 export function WalkAlongPanel({ areaId }: { areaId?: string }) {
-  const { meta, setWalkAlong } = useMeta();
+  const { meta, setWalkAlong, toggleSafeHaven } = useMeta();
   const t = useT();
   const walk = meta.walk;
   const open = WALK_ALONGS.filter((w) => meta.devModeAllUnlocks || walk.unlockedKindIds.includes(w.kindId));
@@ -28,8 +28,29 @@ export function WalkAlongPanel({ areaId }: { areaId?: string }) {
       </div>
       {picked && <p className="text-xs text-muted-foreground"><strong className="text-white">{picked.buffName}.</strong> {picked.buffText}</p>}
       {picked && walk.empowerReady && <p className="text-xs text-amber-300">{t('walk.empowered')}</p>}
-      {areaId && walk.safeHavenAreaIds.includes(areaId) && <p className="text-xs text-emerald-300">{t('walk.haven')}</p>}
-      {havens.length > 0 && <p className="text-xs text-muted-foreground">{t('walk.havens')}: {havens.map((a) => a.name).join(', ')}</p>}
+      {areaId && walk.safeHavenAreaIds.includes(areaId) && !walk.havenOffAreaIds.includes(areaId) && <p className="text-xs text-emerald-300">{t('walk.haven')}</p>}
+      {havens.length > 0 && (
+        <details className="text-xs text-muted-foreground">
+          <summary className="min-h-11 cursor-pointer py-3 font-bold uppercase">{t('walk.havens')} ({havens.length})</summary>
+          <ul className="flex max-h-60 flex-col gap-2 overflow-y-auto">
+            {havens.map((a) => {
+              const on = !walk.havenOffAreaIds.includes(a.id);
+              const friend = walk.havenKindByArea[a.id];
+              return (
+                <li key={a.id} className="flex items-center justify-between gap-2">
+                  <span className="min-w-0">
+                    <span className="block truncate text-white">{a.name}</span>
+                    {friend && <span className="block">{walk.firstKindId === friend ? walkAlongFor(friend)?.firstName : AMBIENT_KINDS_BY_ID[friend]?.name}{walk.guardedAreaIds.includes(a.id) ? `, ${t('walk.kept')}` : ''}</span>}
+                  </span>
+                  <button type="button" role="switch" aria-checked={on} aria-label={a.name} className={button(on)} onClick={() => toggleSafeHaven(a.id)}>
+                    {t(on ? 'walk.on' : 'walk.off')}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </details>
+      )}
     </section>
   );
 }

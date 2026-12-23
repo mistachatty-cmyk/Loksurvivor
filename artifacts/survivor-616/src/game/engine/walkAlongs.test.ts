@@ -39,3 +39,13 @@ test('a save cannot equip what it has not unlocked', () => {
   assert.deepEqual(s.unlockedKindIds, ['frog']);
   assert.equal(s.equippedKindId, null);
 });
+
+test('Keeper needs protection off, the same friend and no losses', () => {
+  const made = applyNeutralRun(emptyWalkState(), { ...clear, clearedBefore: true, report: report({ walkAlongKindId: 'frog' }) });
+  const keep = (over: Partial<NeutralRunReport>) =>
+    applyNeutralRun(made, { ...clear, clearedBefore: true, report: report({ walkAlongKindId: 'frog', died: 0, ...over }) }).guardedAreaIds;
+  assert.deepEqual(keep({ safeHaven: true }), []);
+  assert.deepEqual(keep({ walkAlongKindId: 'cat' }), []);
+  assert.deepEqual(keep({ died: 1 }), []);
+  assert.deepEqual(keep({}), ['a']);
+});

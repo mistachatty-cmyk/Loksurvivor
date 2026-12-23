@@ -31,6 +31,7 @@ import { DUNGEON_ERAS } from '@/game/data/dungeonEras';
 import { ENDLESS_BANDS_BY_ID } from '@/game/data/endlessBands';
 import { STATUS_EFFECTS_BY_ID } from '@/game/data/statusEffects';
 import { AMBIENT_KINDS_BY_ID } from '@/game/data/ambient';
+import { drawEnemyDeath, drawHitReaction } from '@/game/render/enemyDeaths';
 import { NEUTRAL_HURT_COOLDOWN_MS } from '@/game/engine/walkAlongs';
 import { drawDeathMarks, neutralDeath } from '@/game/render/neutralDeaths';
 import { LOKPET_VARIANTS_BY_ID, lokPetSpritePalette } from '@/game/data/lokPets';
@@ -6923,6 +6924,7 @@ function drawActors(
   // breakable for every visible enemy.
   const liveBreakables = w.breakables.filter((b) => !b.broken);
 
+  let reactions = 0;
   for (const enemy of sorted) {
     // Fog of war: hostiles are only drawn where you can currently see. An
     // "explored" cell remembers the terrain, never the units standing on it.
@@ -7217,7 +7219,13 @@ function drawActors(
     const enemyPalette = withHueShift(enemy.def, enemy.uid, resolveEnemyPalette(enemy.def));
     const grossed = enemy.activeEffects.some((effect) => effect.id === 'grossed-out' && effect.expiresAt > w.now);
     const squirmX = grossed ? Math.sin(w.now / 42 + enemy.uid) * 5 : 0;
-    drawRig(
+    const styled = enemy.dying && !enemy.falling ? enemy.deathStyle : undefined;
+    if (styled) {
+      drawEnemyDeath(
+        ctx, enemy.def.rig, enemyPalette, styled, w.now - enemy.deathAt, enemy.x, enemy.y + 2, enemy.facing,
+        SPRITE_SCALE * sizeClassScale(enemy.def) * (enemy.radius / enemy.baseRadius), enemy.uid,
+      );
+    } else drawRig(
       ctx,
       enemy.def.rig,
       enemyPalette,
@@ -7241,6 +7249,16 @@ function drawActors(
       },
     );
     ctx.globalAlpha = alphaBefore;
+    if (!hidden && !enemy.dying && reactions < 12) {
+      const reaction = w.now - (enemy.lastBeeAt ?? -9999) < 900 ? 'bees' as const
+        : enemy.activeEffects.some((e) => e.id === 'burning' && e.expiresAt > w.now) ? 'burning' as const
+        : enemy.activeEffects.some((e) => e.id === 'shock' && e.expiresAt > w.now) ? 'shock' as const
+        : null;
+      if (reaction) {
+        reactions += 1;
+        drawHitReaction(ctx, reaction, enemy.x, enemy.y, enemy.radius, w.now, enemy.uid);
+      }
+    }
     if (grossed) {
       ctx.save();
       ctx.strokeStyle = '#d5f77e';

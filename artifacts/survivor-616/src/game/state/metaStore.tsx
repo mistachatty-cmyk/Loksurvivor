@@ -2199,6 +2199,7 @@ type Action =
   | { type: 'enterHideout'; now: number }
   | { type: 'completeRun'; result: RunResult }
   | { type: 'setWalkAlong'; kindId: string | null }
+  | { type: 'toggleSafeHaven'; areaId: string }
   | { type: 'buyCardPack'; packId: CardPackId; now: number }
   | { type: 'buyBoosterProduct'; productId: string; now: number }
   | { type: 'buySingleCard'; cardId: string; cost: number; variant?: CardVariant }
@@ -4451,6 +4452,15 @@ function coreReducer(state: StoreState, action: Action): StoreState {
       return { ...state, meta: { ...state.meta, walk: { ...walk, equippedKindId: id, firstAnswered: walk.firstAnswered || walk.firstKindId !== null } } };
     }
 
+    case 'toggleSafeHaven': {
+      const walk = state.meta.walk;
+      if (!walk.safeHavenAreaIds.includes(action.areaId)) return state;
+      const off = walk.havenOffAreaIds.includes(action.areaId)
+        ? walk.havenOffAreaIds.filter((id) => id !== action.areaId)
+        : [...walk.havenOffAreaIds, action.areaId];
+      return { ...state, meta: { ...state.meta, walk: { ...walk, havenOffAreaIds: off } } };
+    }
+
     case 'completeRun': {
       const result = action.result;
       const prev = state.meta;
@@ -4815,6 +4825,7 @@ export interface MetaContextValue {
   selectCharacterSkin: (characterId: string, skinId: string) => void;
   completeRun: (result: RunResult) => void;
   setWalkAlong: (kindId: string | null) => void;
+  toggleSafeHaven: (areaId: string) => void;
   resolveTravelEncounter: (result: TravelEncounterResult) => void;
   buyCardPack: (packId: CardPackId) => void;
   buyBoosterProduct: (productId: string) => void;
@@ -5088,6 +5099,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
   const enterHideout = useCallback(() => dispatch({ type: 'enterHideout', now: Date.now() }), []);
   const completeRun = useCallback((result: RunResult) => dispatch({ type: 'completeRun', result }), []);
   const setWalkAlong = useCallback((kindId: string | null) => dispatch({ type: 'setWalkAlong', kindId }), []);
+  const toggleSafeHaven = useCallback((areaId: string) => dispatch({ type: 'toggleSafeHaven', areaId }), []);
   const buyCardPack = useCallback((packId: CardPackId) => dispatch({ type: 'buyCardPack', packId, now: Date.now() }), []);
   const buyBoosterProduct = useCallback((productId: string) => dispatch({ type: 'buyBoosterProduct', productId, now: Date.now() }), []);
   const buySingleCard = useCallback((cardId: string, cost: number, variant?: CardVariant) => dispatch({ type: 'buySingleCard', cardId, cost, variant }), []);
@@ -5444,6 +5456,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
       selectCharacterSkin,
       completeRun,
       setWalkAlong,
+      toggleSafeHaven,
       resolveTravelEncounter,
       buyCardPack,
       buyBoosterProduct,
@@ -5650,6 +5663,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
     selectCharacterSkin,
     completeRun,
     setWalkAlong,
+    toggleSafeHaven,
     resolveTravelEncounter,
     buyCardPack,
     buyBoosterProduct,

@@ -26,6 +26,7 @@ import type { DropStyle } from '@/game/data/dropPacks';
 import { getEnemy, ENEMIES, ENEMIES_BY_ID } from '@/game/data/enemies';
 import { CASCADE_STACK_PER_ENEMY, CASCADE_STACK_STEP, DAMAGE_TIERS, cascadeLifeMs, damageTier, type DamageNumberStyle } from '@/game/data/damageNumbers';
 import { AMBIENT_KINDS } from '@/game/data/ambient';
+import { BEE_WEAPON_IDS, DEATH_STYLES, MAX_STYLED_DEATHS, pickDeathStyle, type DeathStyle } from '@/game/data/enemyDeaths';
 import { walkAlongFor } from '@/game/data/walkAlongs';
 import { EMPOWERED_MULT, NEUTRAL_HP, NEUTRAL_HURT_COOLDOWN_MS, NEUTRAL_REPLACE_CAP, NEUTRAL_REPLACE_CHANCE, NEUTRAL_REPLACE_DELAY_MS } from '@/game/engine/walkAlongs';
 import { NEUTRAL_DEATH_MS } from '@/game/render/neutralDeaths';
@@ -239,6 +240,11 @@ export interface EnemyActor extends Actor {
   trainingDummyMode?: 'durability' | 'nonlethal' | 'infinite';
   /** Last weapon to damage this actor, used when its defeat is committed to a run. */
   lastDamageWeaponId?: string;
+  /** Bee hits taken, and when the last one landed (the swarm death and the buzzing). */
+  beeHits?: number;
+  lastBeeAt?: number;
+  /** Set for a fancy death; unset dies with the quick dissolve. */
+  deathStyle?: DeathStyle;
   /** wraith: undamageable and unrendered while `w.now < invisibleUntil`. */
   invisibleUntil: number;
   /** wraith: w.now this circling phase ends and the next teleport fires.
@@ -5193,6 +5199,10 @@ export function damageEnemy(
   // Attribution follows the final damaging source. Clearing an absent source
   // prevents a later environmental hit from inheriting an older weapon's credit.
   enemy.lastDamageWeaponId = sourceWeaponId;
+  if (sourceWeaponId && BEE_WEAPON_IDS.has(sourceWeaponId)) {
+    enemy.beeHits = (enemy.beeHits ?? 0) + 1;
+    enemy.lastBeeAt = w.now;
+  }
   if (enemy.trainingDummyMode) {
     w.trainingDamage += dealt;
     w.trainingHits += 1;
@@ -5681,6 +5691,9 @@ let quirkBurstActive = false;
 
 function killEnemy(w: World, enemy: EnemyActor, killerId?: string) {
   if (enemy.dying) return;
+  if (w.effectMotionEnabled && w.enemies.reduce((n, e) => n + (e.dying && e.deathStyle ? 1 : 0), 0) < MAX_STYLED_DEATHS) {
+    enemy.deathStyle = pickDeathStyle(enemy.lastDamageWeaponId, enemy.beeHits ?? 0, enemy.uid * 31 + w.rngSeed);
+  }
   enemy.dying = true;
   // Effects do not linger on a defeated actor or leak into later snapshots.
   enemy.activeEffects = [];
@@ -10711,7 +10724,7 @@ function updateEnemies(w: World, dt: number) {
   // Retire finished death animations.
   for (let i = w.enemies.length - 1; i >= 0; i -= 1) {
     const enemy = w.enemies[i]!;
-    if (enemy.dying && w.now - enemy.deathAt > 560) {
+    if (enemy.dying && w.now - enemy.deathAt > (enemy.deathStyle ? DEATH_STYLES[enemy.deathStyle] : 560)) {
       w.enemies.splice(i, 1);
       w.enemiesByUid.delete(enemy.uid);
     }

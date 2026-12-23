@@ -1379,6 +1379,7 @@ Where each kind of picture is drawn.
 | src/game/render/breakableFx.ts | angle: number; |
 | src/game/render/creatorPairVfx.ts | Canvas touches for the two Character Creator pair signatures (Spoke Queen's wheels, Jackhammer Jean's quake). |
 | src/game/render/draw.ts | Canvas renderer for a run. |
+| src/game/render/enemyDeaths.ts | One death pipeline for every enemy: the rig is baked into small blocks once, and each style moves, recolours and |
 | src/game/render/forgeFiveVfx.ts | Distinct canvas silhouettes for the five authored Forge Five signature shots. |
 | src/game/render/interactionPrefs.ts |  |
 | src/game/render/mapPackArt.ts | seed?: number; |
