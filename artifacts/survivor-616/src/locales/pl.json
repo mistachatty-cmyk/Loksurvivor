@@ -2842,7 +2842,7 @@
   "journey.debrief.early": "Zbierz doświadczenie spada wcześnie i budować swoje pierwsze aktualizacje przed podjęciem na tłum.",
   "journey.debrief.endless": "Każda ekspedycja to nowa próba. Spróbuj innej trasy lub ładowania, a następnie nacisnąć rekord.",
   "journey.debrief.clear": "Dobra robota. Spróbuj w następnej dzielnicy, powtórz ten lub wróć do Hideout, aby sprawdzić postępy.",
-  "journey.debrief.survive": "Kontynuuj, zbieraj doświadczenia i obserwuj sygnały ataku wroga. Spróbuj innego ładunku na następnym biegu.",
+  "journey.debrief.survive": "Ruszaj się, zbieraj doświadczenie i uważaj na wrogów gotowych do ataku. Spróbuj innego obciążenia podczas następnego biegu.",
   "journey.setup.play": "Zagraj z tym ładowania",
   "journey.setup.save": "Zapisz towarzyszy i wróć",
   "journey.room.canvas": "{{room}}. Lewy kij do chodzenia, A do użycia, D- pad do menu.",
