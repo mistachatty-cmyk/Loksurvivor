@@ -307,13 +307,16 @@ function initialScreen(): Screen {
     }
     if (requested === 'sector-command') return { name: 'sector-command' };
   }
-  return { name: 'intro' };
+  // Lok Services, GSIX, then this notice, then the title screen.
+  return photosensitivityNoticeHidden() ? { name: 'intro' } : { name: 'photosensitivity-notice' };
 }
 
 function Game() {
   useEffect(() => { void restoreStudioAppearances().catch(() => {}); }, []);
   const { meta, markOnboarded, selectedCharacter, completeRun, completeSectorMission, enterHideout, unlockedAreas, unlockedRooms } = useMeta();
   const [screen, setScreen] = useState<Screen>(() => initialScreen());
+  // True while the notice is the opening screen: Continue then leads to the title, not into the hideout.
+  const [beforeTitle, setBeforeTitle] = useState(() => screen.name === 'photosensitivity-notice');
   useEffect(() => { setReportScreen(screen.name); return setCrashScreen(screen.name); }, [screen.name]);
   // On the hub, quietly load the screens most likely to be opened next (skipped while saving power).
   const onHub = screen.name === 'hub';
@@ -677,7 +680,7 @@ function Game() {
       );
 
     case 'photosensitivity-notice':
-      return <PhotosensitivityNotice onContinue={enterAfterIntro} />;
+      return <PhotosensitivityNotice onContinue={beforeTitle ? () => { setBeforeTitle(false); setScreen({ name: 'intro' }); } : enterAfterIntro} />;
 
     case 'starter-lokpet-encounter':
       return (

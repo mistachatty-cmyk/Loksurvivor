@@ -7,10 +7,10 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
-      "number": 308,
-      "version": "0.67.1",
+      "number": 309,
+      "version": "0.67.2",
       "date": "2026-12-23",
-      "publishedAt": "2026-12-23T21:30:00Z",
+      "publishedAt": "2026-12-23T22:50:00Z",
       "kind": "update",
       "categoryLabel": "Major Update",
       "categoryColor": "#22d3ee",
@@ -19,6 +19,23 @@
       "body": [
         "A theme sent here by a link now only colors the menus when it is a free theme.",
         "Themes you earn or buy still need to be unlocked."
+      ]
+    },
+    {
+      "number": 308,
+      "version": "0.67.1",
+      "date": "2026-12-23",
+      "publishedAt": "2026-12-23T12:00:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Studio intros",
+      "body": [
+        "The Lok Services and GSIX intros now open the game, and you can skip them.",
+        "Settings, Hideout and intro: pick your intro film, its length, or turn it off.",
+        "Tap the intro to make waves. Three quick taps skip a part, holding skips it all.",
+        "The photosensitivity notice now comes before the title screen."
       ]
     },
     {

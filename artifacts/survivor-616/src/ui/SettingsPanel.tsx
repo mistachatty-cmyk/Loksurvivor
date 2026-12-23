@@ -1,4 +1,5 @@
 import { EFFECT_LEVELS, roadEffectPref, touchEffectPref } from '@/game/render/interactionPrefs';
+import { StudioIntroSetting } from '@/ui/StudioIntroSetting';
 import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
 import { SEASON_MODES, SEASON_MODE_LABEL } from '@/game/data/seasonalPalette';
 import {
@@ -1033,6 +1034,7 @@ export function SettingsPanel({ onBack, onOpenLooksAndLokPets, onOpenScreen }: S
                   </p>
                 </div>
               </div>
+              <StudioIntroSetting />
               <div className="mt-3 border border-border/70 bg-background/50 p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>

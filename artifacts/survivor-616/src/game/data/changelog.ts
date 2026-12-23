@@ -2771,7 +2771,20 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '0.67.1',
     date: '2026-12-23',
-    publishedAt: '2026-12-23T21:30:00Z',
+    publishedAt: '2026-12-23T12:00:00Z',
+    kind: 'update',
+    title: 'Studio intros',
+    body: [
+      'The Lok Services and GSIX intros now open the game, and you can skip them.',
+      'Settings, Hideout and intro: pick your intro film, its length, or turn it off.',
+      'Tap the intro to make waves. Three quick taps skip a part, holding skips it all.',
+      'The photosensitivity notice now comes before the title screen.',
+    ],
+  },
+  {
+    version: '0.67.2',
+    date: '2026-12-23',
+    publishedAt: '2026-12-23T22:50:00Z',
     kind: 'update',
     title: 'Theme links',
     body: [
