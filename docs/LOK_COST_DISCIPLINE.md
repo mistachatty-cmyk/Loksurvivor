@@ -24,3 +24,19 @@
 - [ ] Shared fetches go through the existing cache
 - [ ] Animations pause when hidden / reduced motion
 - [ ] Nothing here needs an AI call at runtime
+
+## Free until Passport (Eric, 2026-12-23)
+A free player should cost us as close to nothing as possible. What costs money per person belongs to Passport. Apply this to every feature, not only intros.
+
+1. **One shared copy.** Media is a static file everyone uses. Never make or store a file per user.
+2. **A choice is a few bytes.** Keep it on the device; sync one small row only for signed-in players. Unlocks are one row each (`lok_entitlements`).
+3. **Nothing arrives until it is used.** No packs on install, no prefetch of things not picked. Shelves show thumbnails of a few KB; the big file loads when chosen.
+4. **Offer the light cut.** A short version for repeat visits and data saver.
+5. **Cache for a year** and give changed media a new file name.
+6. **Passport pays for per-person cost:** uploads, private storage, cloud saves beyond small rows, AI calls, video rendering. Free players do not get these.
+7. **No always-on work** for free players: no polling, no server rendering per visit where a static file will do.
+8. **Say the weight.** A feature that ships media states its download size in its doc.
+
+Worked example, the Lok intro sequence: first launch about 2.2 MB, short cut about 0.5 MB, opening the settings shelf downloads no film.
+
+**Hosting limits (read 2026-12-23, check again before relying on them):** our Vercel team is on Hobby: 100 GB data transfer and 1,000,000 CDN requests a month, and [non-commercial use only](https://vercel.com/docs/limits/fair-use-guidelines#commercial-usage). Before Passport or client work is sold from it, move to a paid plan or another host that allows commercial use.
