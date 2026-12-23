@@ -30,3 +30,7 @@ test('maps every theme token the menus read', () => {
     assert.match(style[token]!, /^\d+ \d+% \d+%$/, token);
   }
 });
+
+test('a link cannot lend a theme that has to be earned or bought', () => {
+  assert.equal(parseVisitTheme('?lok_theme=night-shift&lok_palette=2b1f3f-fffcf5-b3acb3-ffd451-55426c-fbf3d0-d9d4d4'), null);
+});

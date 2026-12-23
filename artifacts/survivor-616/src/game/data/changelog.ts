@@ -2781,6 +2781,17 @@ export const CHANGELOG: ChangelogEntry[] = [
       'The photosensitivity notice now comes before the title screen.',
     ],
   },
+  {
+    version: '0.67.2',
+    date: '2026-12-23',
+    publishedAt: '2026-12-23T22:50:00Z',
+    kind: 'update',
+    title: 'Theme links',
+    body: [
+      'A theme sent here by a link now only colors the menus when it is a free theme.',
+      'Themes you earn or buy still need to be unlocked.',
+    ],
+  },
 ];
 
 export const CURRENT_VERSION = CHANGELOG[CHANGELOG.length - 1]!.version;
