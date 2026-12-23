@@ -49,15 +49,31 @@ export const sharedLookById = (id: string): SharedLook | undefined => SHARED_LOO
 
 /** Every look has a fill, including the older flat ones. */
 export const lookFill = (l: SharedLook): readonly [string, string, string] => l.fill ?? [l.bg, l.panel, l.btnBot];
-export const lookGradient = (l: SharedLook): string => `linear-gradient(135deg, ${lookFill(l).join(", ")})`;
+/** "smooth" blends; "pixel" is hard colour bands that move in steps, for pixel-art apps (Flower Gallery). Same looks, same colours. */
+export type LookStyle = "smooth" | "pixel";
+export const lookGradient = (l: SharedLook, style: LookStyle = "smooth"): string => {
+  const [a, b, c] = lookFill(l);
+  return style === "pixel" ? pixelFill(a, b, c) : `linear-gradient(135deg, ${a}, ${b}, ${c})`;
+};
+/** A seamless 64 by 64 pixel tile: diagonal bands a, b, c, b with ordered (4 by 4) dithering between them. */
+function pixelFill(a: string, b: string, c: string): string {
+  const stops = [a, b, c], N = 64, paths = ["", "", ""], ring = [0, 1, 2, 1, 0], bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const t = (((x + y) % N) / N) * 4, low = Math.floor(t);
+    paths[ring[t - low > (bayer[(y % 4) * 4 + (x % 4)]! + 0.5) / 16 ? low + 1 : low]!] += `M${x} ${y}h1v1h-1z`;
+  }
+  const body = paths.map((d, i) => `<path fill='${stops[i]}' d='${d}'/>`).join("");
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256' viewBox='0 0 ${N} ${N}' shape-rendering='crispEdges'>${body}</svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, "%27")}")`;
+}
 
 const SHEEN = "linear-gradient(115deg, transparent 40%, rgba(255,230,160,.16) 50%, transparent 60%)";
 /**
  * The moving part of each twist. `at` turns a twist name into a selector, so every app can attach it its own way.
  * Elements need the look's gradient in --lk-fill. Only background position and size move; nothing flashes.
  */
-export function lookTwistCss(at: (twist: LookTwist) => string): string {
-  return [
+export function lookTwistCss(at: (twist: LookTwist) => string, style: LookStyle = "smooth"): string {
+  const css = [
     `${at("tide")} { background-size: 260% 260%; animation: lk-tide 16s ease-in-out infinite alternate; }`,
     `${at("aurora")} { background-size: 240% 240%; animation: lk-aurora 22s linear infinite; }`,
     `${at("pulse")} { background-size: 180% 180%; background-position: 50% 50%; animation: lk-pulse 9s ease-in-out infinite; }`,
@@ -67,6 +83,24 @@ export function lookTwistCss(at: (twist: LookTwist) => string): string {
     "@keyframes lk-pulse { 0%, 100% { background-size: 180% 180%; } 50% { background-size: 320% 320%; } }",
     "@keyframes lk-sheen { from { background-position: 150% 0, 0 0; } to { background-position: -50% 0, 0 0; } }",
     `@media (prefers-reduced-motion: reduce) { ${(["tide", "aurora", "pulse", "sheen"] as const).map(at).join(", ")} { animation: none; } }`,
+  ].join("\n");
+  return style === "pixel" ? pixelTwistCss(at) : css;
+}
+
+/** Pixel apps scroll a fixed tile in whole steps, so squares stay the same small size and never blur. */
+function pixelTwistCss(at: (twist: LookTwist) => string): string {
+  const all = (["tide", "aurora", "pulse", "sheen"] as const).map(at).join(", ");
+  return [
+    `${all} { background-size: 256px 256px; }`,
+    `${at("tide")} { animation: lk-px-tide 16s steps(64, end) infinite; }`,
+    `${at("aurora")} { animation: lk-px-aurora 24s steps(16, end) infinite; }`,
+    `${at("pulse")} { animation: lk-px-pulse 8s steps(2, jump-none) infinite alternate; }`,
+    `${at("sheen")} { background-image: ${SHEEN}, var(--lk-fill) !important; background-size: 300% 100%, 256px 256px; animation: lk-px-sheen 11s steps(48, end) infinite; }`,
+    "@keyframes lk-px-tide { to { background-position: 256px 0; } }",
+    "@keyframes lk-px-aurora { 0%, 100% { background-position: 0 0; } 25% { background-position: 64px 0; } 50% { background-position: 64px 64px; } 75% { background-position: 0 64px; } }",
+    "@keyframes lk-px-pulse { from { background-size: 256px 256px; } to { background-size: 384px 384px; } }",
+    "@keyframes lk-px-sheen { from { background-position: 150% 0, 0 0; } to { background-position: -50% 0, 0 0; } }",
+    `@media (prefers-reduced-motion: reduce) { ${all} { animation: none; } }`,
   ].join("\n");
 }
 
