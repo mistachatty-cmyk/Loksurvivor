@@ -2884,5 +2884,6 @@
   "launch.effects": "Aanraakeffecten",
   "launch.water": "Water",
   "launch.quake": "Aardbeving",
-  "launch.prism": "Prisma"
+  "launch.prism": "Prisma",
+  "launch.data": "Alleen de intro die je kiest, wordt gedownload."
 }

@@ -2884,5 +2884,6 @@
   "launch.effects": "触摸效果",
   "launch.water": "水",
   "launch.quake": "雷神之锤",
-  "launch.prism": "棱镜"
+  "launch.prism": "棱镜",
+  "launch.data": "仅下载您选择的简介。"
 }

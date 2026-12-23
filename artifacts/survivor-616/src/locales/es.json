@@ -2884,5 +2884,6 @@
   "launch.effects": "Efectos táctiles",
   "launch.water": "agua",
   "launch.quake": "Terremoto",
-  "launch.prism": "prisma"
+  "launch.prism": "prisma",
+  "launch.data": "Sólo se descarga la introducción que elijas."
 }

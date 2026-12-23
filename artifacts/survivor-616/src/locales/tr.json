@@ -2884,5 +2884,6 @@
   "launch.effects": "Dokunma efektleri",
   "launch.water": "Su",
   "launch.quake": "Deprem",
-  "launch.prism": "prizma"
+  "launch.prism": "prizma",
+  "launch.data": "Yalnızca seçtiğiniz intro indirilir."
 }

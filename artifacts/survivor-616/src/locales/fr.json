@@ -2884,5 +2884,6 @@
   "launch.effects": "Effets tactiles",
   "launch.water": "Eau",
   "launch.quake": "Tremblement de terre",
-  "launch.prism": "Prisme"
+  "launch.prism": "Prisme",
+  "launch.data": "Seule l'intro que vous choisissez est téléchargée."
 }

@@ -2884,5 +2884,6 @@
   "launch.effects": "Efekty dotykowe",
   "launch.water": "Woda",
   "launch.quake": "Trzęsienie",
-  "launch.prism": "Pryzmat"
+  "launch.prism": "Pryzmat",
+  "launch.data": "Pobierane jest tylko wybrane przez Ciebie intro."
 }

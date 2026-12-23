@@ -2883,5 +2883,6 @@
   "launch.effects": "タッチエフェクト",
   "launch.water": "水",
   "launch.quake": "クエイク",
-  "launch.prism": "プリズム"
+  "launch.prism": "プリズム",
+  "launch.data": "選択したイントロのみがダウンロードされます。"
 }

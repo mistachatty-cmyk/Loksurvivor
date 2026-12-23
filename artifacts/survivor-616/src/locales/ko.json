@@ -2884,5 +2884,6 @@
   "launch.effects": "터치 효과",
   "launch.water": "물",
   "launch.quake": "지진",
-  "launch.prism": "프리즘"
+  "launch.prism": "프리즘",
+  "launch.data": "선택한 인트로만 다운로드됩니다."
 }

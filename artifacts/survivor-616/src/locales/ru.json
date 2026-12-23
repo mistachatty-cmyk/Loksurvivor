@@ -2884,5 +2884,6 @@
   "launch.effects": "Сенсорные эффекты",
   "launch.water": "Вода",
   "launch.quake": "Землетрясение",
-  "launch.prism": "Призма"
+  "launch.prism": "Призма",
+  "launch.data": "Скачивается только выбранное вами вступление."
 }
