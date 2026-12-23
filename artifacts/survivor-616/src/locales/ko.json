@@ -2842,7 +2842,7 @@
   "journey.debrief.early": "군중을 상대하기 전에 경험치를 일찍 수집하고 첫 번째 업그레이드를 구축하세요.",
   "journey.debrief.endless": "모든 탐험은 새로운 시도입니다. 다른 경로나 로드아웃을 시도한 다음 기록을 세우세요.",
   "journey.debrief.clear": "잘했어요. 다음 구역을 시도하거나, 이 구역을 다시 플레이하거나, 은신처로 돌아가 진행 상황을 확인하세요.",
-  "journey.debrief.survive": "계속 움직이고, 경험치를 수집하고, 적의 공격 신호를 살펴보세요. 다음 런에서는 다른 로드아웃을 시도해보세요.",
+  "journey.debrief.survive": "계속 움직이고, 경험치를 수집하고, 공격하려는 적들을 지켜보세요. 다음 런에서는 다른 로드아웃을 시도해보세요.",
   "journey.setup.play": "이 로드아웃으로 플레이하세요",
   "journey.setup.save": "동료를 구하고 돌아오다",
   "journey.room.canvas": "{{room}}. 왼쪽 스틱은 걷기, A는 사용, D패드는 메뉴입니다.",

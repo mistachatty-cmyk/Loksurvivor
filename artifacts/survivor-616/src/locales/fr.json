@@ -2842,7 +2842,7 @@
   "journey.debrief.early": "Collectez des gains d'expérience plus tôt et créez vos premières améliorations avant d'affronter une foule.",
   "journey.debrief.endless": "Chaque expédition est une nouvelle tentative. Essayez un itinéraire ou un chargement différent, puis poussez votre record.",
   "journey.debrief.clear": "Beau travail. Essayez le quartier suivant, rejouez celui-ci ou retournez à la cachette pour vérifier votre progression.",
-  "journey.debrief.survive": "Continuez à avancer, accumulez de l'expérience et surveillez les signaux d'attaque ennemis. Essayez un chargement différent lors de votre prochaine course.",
+  "journey.debrief.survive": "Continuez à avancer, collectez de l'expérience et surveillez les ennemis sur le point de frapper. Essayez un chargement différent lors de votre prochaine course.",
   "journey.setup.play": "Jouez avec ce chargement",
   "journey.setup.save": "Sauvez vos compagnons et revenez",
   "journey.room.canvas": "{{room}}. Stick gauche pour marcher, A pour utiliser, D-pad pour les menus.",

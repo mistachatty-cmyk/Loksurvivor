@@ -2842,7 +2842,7 @@
   "journey.debrief.early": "Recoge experiencia con antelación y construye tus primeras mejoras antes de enfrentarte a una multitud.",
   "journey.debrief.endless": "Cada expedición es un nuevo intento. Prueba una ruta o equipamiento diferente y luego mejora tu récord.",
   "journey.debrief.clear": "Buen trabajo. Prueba el siguiente distrito, vuelve a jugar este o regresa al escondite para comprobar tu progreso.",
-  "journey.debrief.survive": "Sigue moviéndote, acumula experiencia y presta atención a las señales de ataque del enemigo. Prueba una configuración diferente en tu próxima carrera.",
+  "journey.debrief.survive": "Sigue moviéndote, acumula experiencia y observa a los enemigos a punto de atacar. Prueba una configuración diferente en tu próxima carrera.",
   "journey.setup.play": "Play with this loadout",
   "journey.setup.save": "Salva compañeros y regresa.",
   "journey.room.canvas": "{{room}}. Joystick izquierdo para caminar, A para usar, D-pad para menús.",
