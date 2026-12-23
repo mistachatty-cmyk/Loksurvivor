@@ -2792,6 +2792,16 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Themes you earn or buy still need to be unlocked.',
     ],
   },
+  {
+    version: '0.67.3',
+    date: '2026-12-23',
+    publishedAt: '2026-12-23T23:30:00Z',
+    kind: 'update',
+    title: 'Wording fixes',
+    body: [
+      'Fixed lines in some languages where the name Lok had been translated.',
+    ],
+  },
 ];
 
 export const CURRENT_VERSION = CHANGELOG[CHANGELOG.length - 1]!.version;

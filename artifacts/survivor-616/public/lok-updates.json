@@ -7,6 +7,20 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
+      "number": 310,
+      "version": "0.67.3",
+      "date": "2026-12-23",
+      "publishedAt": "2026-12-23T23:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Wording fixes",
+      "body": [
+        "Fixed lines in some languages where the name Lok had been translated."
+      ]
+    },
+    {
       "number": 309,
       "version": "0.67.2",
       "date": "2026-12-23",
