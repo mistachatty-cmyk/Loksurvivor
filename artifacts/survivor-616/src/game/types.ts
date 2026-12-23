@@ -2581,6 +2581,8 @@ export interface MetaState {
   characterSkinByCharacterId: Record<string, string>;
   unlockedCharacterIds: string[];
   clearedAreaIds: string[];
+  /** Walk-alongs and Safe Havens (engine/walkAlongs.ts). */
+  walk: import('./engine/walkAlongs').WalkState;
   rescuedAllyIds: string[];
   discoveryIds: string[];
   /** Variant discoveries recorded from generated LokPets between runs. */
@@ -2927,6 +2929,7 @@ export interface RunResult {
   seed?: number;
   characterId: string;
   cleared: boolean;
+  neutrals?: import('./engine/walkAlongs').NeutralRunReport;
   /** Present for a failed run; distinguishes lethal environmental deaths. */
   deathCause?: 'lethal-pothole' | 'ordinary-hazard';
   /** The enemy type that landed the hit that ended a failed run, when one did (not for hazards or the clock). */

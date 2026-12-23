@@ -31,6 +31,8 @@ import { DUNGEON_ERAS } from '@/game/data/dungeonEras';
 import { ENDLESS_BANDS_BY_ID } from '@/game/data/endlessBands';
 import { STATUS_EFFECTS_BY_ID } from '@/game/data/statusEffects';
 import { AMBIENT_KINDS_BY_ID } from '@/game/data/ambient';
+import { NEUTRAL_HURT_COOLDOWN_MS } from '@/game/engine/walkAlongs';
+import { drawDeathMarks, neutralDeath } from '@/game/render/neutralDeaths';
 import { LOKPET_VARIANTS_BY_ID, lokPetSpritePalette } from '@/game/data/lokPets';
 import { customEnemyPalette, customPetPalette } from '@/game/state/operatorForgeStore';
 import { evolvedRig } from '@/game/engine/petEvolution';
@@ -5713,7 +5715,20 @@ function drawAmbient(ctx: CanvasRenderingContext2D, w: World) {
     const kind = AMBIENT_KINDS_BY_ID[actor.kindId];
     if (!kind) continue;
     ctx.save();
-    ctx.globalAlpha = 0.7;
+    if (actor.diedAt !== undefined) {
+      const d = neutralDeath(actor.kindId, actor.deathStyle ?? 0, w.now - actor.diedAt);
+      const lift = 8;
+      ctx.globalAlpha = d.alpha;
+      drawShadow(ctx, actor.x + d.dx, actor.y + 2, 11);
+      ctx.translate(actor.x + d.dx, actor.y + d.dy - lift);
+      ctx.rotate(d.rot * actor.facing);
+      ctx.scale(d.sx, d.sy);
+      drawRig(ctx, kind.rig, kind.palette, 'hurt', 0, 0, lift, actor.facing, SPRITE_SCALE * 0.78, { outline: false });
+      ctx.restore();
+      drawDeathMarks(ctx, d.mark, d.t, actor.x, actor.y);
+      continue;
+    }
+    ctx.globalAlpha = w.safeHaven ? 0.7 : 0.9;
     drawShadow(ctx, actor.x, actor.y + 2, 11);
     drawRig(
       ctx,
@@ -5725,10 +5740,34 @@ function drawAmbient(ctx: CanvasRenderingContext2D, w: World) {
       actor.y,
       actor.facing,
       SPRITE_SCALE * 0.78,
-      { outline: false },
+      { outline: false, flash: w.now < actor.hurtUntil - (NEUTRAL_HURT_COOLDOWN_MS - 150) },
     );
     ctx.restore();
   }
+}
+
+/** The one walking with you: solid, outlined, and glowing when empowered. */
+function drawWalkAlong(ctx: CanvasRenderingContext2D, w: World) {
+  const a = w.walkAlong;
+  const kind = a && AMBIENT_KINDS_BY_ID[a.kindId];
+  if (!a || !kind) return;
+  ctx.save();
+  if (a.empowered) {
+    const pulse = 22 + Math.sin(w.now / 260) * 3;
+    const glow = ctx.createRadialGradient(a.x, a.y - 8, 2, a.x, a.y - 8, pulse);
+    glow.addColorStop(0, 'rgba(253,230,138,0.75)');
+    glow.addColorStop(1, 'rgba(253,230,138,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(a.x, a.y - 8, pulse, 0, Math.PI * 2); ctx.fill();
+  }
+  drawShadow(ctx, a.x, a.y + 2, 11);
+  drawRig(ctx, kind.rig, kind.palette, a.moving ? 'walk' : 'idle', w.now, a.x, a.y, a.facing, SPRITE_SCALE * 0.85, { outline: true });
+  if (a.shield) {
+    ctx.strokeStyle = 'rgba(186,230,253,0.8)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(w.player.x, w.player.y - 16, 26, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.restore();
 }
 
 /** Twists: the Gamble Gate, the Rhythm Relay ring, the Wanted marker and the active boosts. */
@@ -7943,6 +7982,7 @@ export function renderWorld(ctx: CanvasRenderingContext2D, w: World, view: Viewp
   if (!overlay) {
     drawPotholes(ctx, w);
     drawAmbient(ctx, w);
+    drawWalkAlong(ctx, w);
     drawLokBots(ctx, w);
     drawTwists(ctx, w);
     drawObstacles(ctx, w, viewBounds);

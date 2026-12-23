@@ -26,6 +26,9 @@ import type { DropStyle } from '@/game/data/dropPacks';
 import { getEnemy, ENEMIES, ENEMIES_BY_ID } from '@/game/data/enemies';
 import { CASCADE_STACK_PER_ENEMY, CASCADE_STACK_STEP, DAMAGE_TIERS, cascadeLifeMs, damageTier, type DamageNumberStyle } from '@/game/data/damageNumbers';
 import { AMBIENT_KINDS } from '@/game/data/ambient';
+import { walkAlongFor } from '@/game/data/walkAlongs';
+import { EMPOWERED_MULT, NEUTRAL_HP, NEUTRAL_HURT_COOLDOWN_MS, NEUTRAL_REPLACE_CAP, NEUTRAL_REPLACE_CHANCE, NEUTRAL_REPLACE_DELAY_MS } from '@/game/engine/walkAlongs';
+import { NEUTRAL_DEATH_MS } from '@/game/render/neutralDeaths';
 import { CURSES, TWIST_CURSE_MS, TWIST_CURSE_PRIZE_COINS, TWIST_WAGON_MS, WAGON_OFFERS, TWIST_GRAVITY_MS, TWIST_ECHO_MS, TWIST_ECHO_DELAY_MS, TWIST_ECHO_MAX_PENDING, type CurseKind, type WagonOfferId } from '@/game/data/twists';
 import { TWIST_BEAT_MS, TWIST_RELAY_HITS_NEEDED, TWIST_RELAY_WINDOW_MS, TWIST_GAMBLE_HP_MULT, TWIST_GAMBLE_COIN_CAP, planTwists, type TwistPlan } from '@/game/data/twists';
 import { LOK_BOTS_BY_ID, LOK_BOT_RAIN_COINS, LOK_BOT_RAIN_GEMS, LOK_BOT_RUN_CHANCE, lokBotTapCoins, pickLokBot, type LokBotBuff, type LokBotDef } from '@/game/data/lokBots';
@@ -674,6 +677,25 @@ export interface AmbientActor {
   targetY: number;
   /** Timestamp at which a new wander destination is picked. */
   nextWanderAt: number;
+  hp: number;
+  hurtUntil: number;
+  /** Set when killed; the body plays its death animation, then is removed. */
+  diedAt?: number;
+  /** Which of the kind's three death animations plays. */
+  deathStyle?: number;
+}
+
+export interface WalkAlongState {
+  kindId: string;
+  empowered: boolean;
+  x: number;
+  y: number;
+  facing: 1 | -1;
+  moving: boolean;
+  /** `w.now` when the buff next fires. */
+  nextAt: number;
+  /** Bubble Guard is up. */
+  shield: boolean;
 }
 
 export interface RescueState {
@@ -1765,6 +1787,12 @@ export interface World {
   followers: Follower[];
   /** Cosmetic background life; never collided with or damaged. */
   ambient: AmbientActor[];
+  /** Neutrals lost this run, replacements sent, and when the next one may run in. */
+  neutralsDied: number;
+  neutralsReplaced: number;
+  neutralReplaceAt: number[];
+  safeHaven: boolean;
+  walkAlong: WalkAlongState | null;
   /** Rare tap-only runners (see data/lokBots.ts). Separate rng so gameplay rolls never shift. */
   twists: TwistState;
   lokBots: LokBotActor[];
@@ -2220,6 +2248,8 @@ export function createWorld(
     episodeProgress?: number;
     districtIncursionId?: string;
     wildlifeSheltersInRain?: boolean;
+    safeHaven?: boolean;
+    walkAlong?: { kindId: string; empowered: boolean } | null;
     physicsObjectClickRadiusBonus?: number;
     sizeMult?: number;
     /** Multiplier on experience gained this run (1 = normal). */
@@ -2583,6 +2613,13 @@ export function createWorld(
     minimapLootSense: setup.minimapLootSense ?? false,
     minimapHazardSense: setup.minimapHazardSense ?? false,
     wildlifeSheltersInRain: setup.wildlifeSheltersInRain !== false,
+    neutralsDied: 0,
+    neutralsReplaced: 0,
+    neutralReplaceAt: [],
+    safeHaven: setup.safeHaven ?? false,
+    walkAlong: setup.walkAlong
+      ? { ...setup.walkAlong, x: -28, y: 0, facing: 1, moving: false, nextAt: 4000, shield: false }
+      : null,
     runAuraStyle: setup.runAuraStyle ?? 'street-halo',
     hatStyle: setup.hatStyle ?? 'none',
     paletteEffect: setup.paletteEffect,
@@ -4493,6 +4530,8 @@ function spawnAmbientActor(w: World): AmbientActor {
     targetX: target.x,
     targetY: target.y,
     nextWanderAt: w.now + ambientRange(w, 900, 4200),
+    hp: NEUTRAL_HP,
+    hurtUntil: 0,
   };
 }
 
@@ -4851,17 +4890,119 @@ function updateLokBots(w: World, dt: number) {
   }
 }
 
+/** An enemy that walks into a neutral hurts it. Neutrals are never targeted and never block. */
+function hurtNeutral(w: World, actor: AmbientActor) {
+  if (w.now < actor.hurtUntil) return;
+  let touched = false;
+  forEachNearby(w, actor.x, actor.y, 48, (enemy) => {
+    if (!touched && !enemy.dying && dist2(enemy.x, enemy.y, actor.x, actor.y) < (enemy.radius + 9) ** 2) touched = true;
+  });
+  if (!touched) return;
+  actor.hp -= 1;
+  actor.hurtUntil = w.now + NEUTRAL_HURT_COOLDOWN_MS;
+  if (actor.hp > 0) {
+    actor.anim = 'hurt';
+    actor.animStartedAt = w.now;
+    return;
+  }
+  actor.diedAt = w.now;
+  actor.deathStyle = Math.floor(w.ambientRng() * 3);
+  actor.anim = 'death';
+  actor.animStartedAt = w.now;
+  w.neutralsDied += 1;
+  if (w.neutralsReplaced < NEUTRAL_REPLACE_CAP && w.ambientRng() < NEUTRAL_REPLACE_CHANCE) {
+    w.neutralsReplaced += 1;
+    w.neutralReplaceAt.push(w.now + NEUTRAL_REPLACE_DELAY_MS);
+  }
+}
+
+/** The walk-along trails the player, cannot be hurt, and fires its own kind of help. */
+function updateWalkAlong(w: World, dt: number) {
+  const a = w.walkAlong;
+  if (!a) return;
+  const p = w.player;
+  const tx = p.x - p.facing * 26;
+  const ty = p.y - 4;
+  const gap = Math.hypot(tx - a.x, ty - a.y);
+  if (gap > 500) { a.x = tx; a.y = ty; }
+  a.moving = gap > 4;
+  if (a.moving) {
+    const step = Math.min(1, dt * 5);
+    if (Math.abs(tx - a.x) > 1) a.facing = tx > a.x ? 1 : -1;
+    a.x += (tx - a.x) * step;
+    a.y += (ty - a.y) * step;
+  }
+  const power = a.empowered ? EMPOWERED_MULT : 1;
+
+  if (a.kindId === 'drifting-bubble') {
+    const reach = 90 * power;
+    forEachNearby(w, p.x, p.y, reach, (enemy) => {
+      if (enemy.dying || dist2(enemy.x, enemy.y, p.x, p.y) > reach * reach) return;
+      enemy.x -= enemy.vx * dt * 0.18 * power;
+      enemy.y -= enemy.vy * dt * 0.18 * power;
+    });
+    return;
+  }
+  const def = walkAlongFor(a.kindId);
+  if (!def || w.now < a.nextAt) return;
+  if (a.kindId === 'bubble-duck') {
+    if (a.shield) return;
+    a.shield = true;
+    spawnParticles(w, p.x, p.y, '#bae6fd', 10, 70);
+    return;
+  }
+  a.nextAt = w.now + def.everyMs;
+  if (a.kindId === 'frog') {
+    const far = w.pickups
+      .filter((item) => item.kind === 'xp' && dist2(item.x, item.y, p.x, p.y) > 120 * 120)
+      .sort((m, n) => dist2(m.x, m.y, p.x, p.y) - dist2(n.x, n.y, p.x, p.y))
+      .slice(0, Math.round(4 * power));
+    for (const item of far) {
+      spawnParticles(w, item.x, item.y, '#f9a8d4', 3, 40);
+      item.x = p.x;
+      item.y = p.y;
+    }
+  } else if (a.kindId === 'civilian') {
+    if (p.hp >= p.maxHp) return;
+    p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.08 * power);
+    spawnParticles(w, p.x, p.y, '#86efac', 10, 60);
+  } else if (a.kindId === 'cat') {
+    const reach = 90 * power;
+    forEachNearby(w, a.x, a.y, reach, (enemy) => {
+      const dx = enemy.x - a.x;
+      const dy = enemy.y - a.y;
+      const len = Math.hypot(dx, dy) || 1;
+      if (enemy.dying || len > reach) return;
+      enemy.kx += (dx / len) * 240 * power;
+      enemy.ky += (dy / len) * 240 * power;
+    });
+    spawnParticles(w, a.x, a.y, '#fde68a', 12, 110);
+  }
+}
+
 function updateAmbient(w: World, dt: number) {
   if (ambientSuppressed(w)) return;
 
-  while (w.ambient.length < AMBIENT_POPULATION) {
+  // The opening crowd fills once; after a death only some are replaced, and they take a moment to run in.
+  while (w.ambient.length + w.neutralsDied < AMBIENT_POPULATION) {
     w.ambient.push(spawnAmbientActor(w));
+  }
+  while (w.neutralReplaceAt.length && w.now >= w.neutralReplaceAt[0]!) {
+    w.neutralReplaceAt.shift();
+    w.ambient.push(spawnAmbientActor(w));
+  }
+  for (let i = w.ambient.length - 1; i >= 0; i -= 1) {
+    const died = w.ambient[i]!.diedAt;
+    if (died !== undefined && w.now - died > NEUTRAL_DEATH_MS) w.ambient.splice(i, 1);
   }
 
   const halfW = w.bounds.w / 2;
   const halfH = w.bounds.h / 2;
 
   for (const actor of w.ambient) {
+    if (actor.diedAt !== undefined) continue;
+    if (!w.safeHaven) hurtNeutral(w, actor);
+    if (actor.diedAt !== undefined) continue;
     const kind = AMBIENT_KINDS.find((k) => k.id === actor.kindId) ?? AMBIENT_KINDS[0]!;
     const toPlayerX = actor.x - w.player.x;
     const toPlayerY = actor.y - w.player.y;
@@ -4877,7 +5018,20 @@ function updateAmbient(w: World, dt: number) {
     let dirY: number;
     let speed: number;
     const fleeing = playerDistance < kind.fleeRadius;
-    if (fleeing) {
+    // They also scramble away from a close enemy, unless nothing can hurt them here.
+    let threat: { x: number; y: number } | null = null;
+    if (!w.safeHaven) {
+      forEachNearby(w, actor.x, actor.y, 48, (enemy) => {
+        if (!threat && !enemy.dying && dist2(enemy.x, enemy.y, actor.x, actor.y) < 46 * 46) threat = { x: enemy.x, y: enemy.y };
+      });
+    }
+    const from = threat as { x: number; y: number } | null;
+    if (from) {
+      const len = Math.hypot(actor.x - from.x, actor.y - from.y) || 1;
+      dirX = (actor.x - from.x) / len;
+      dirY = (actor.y - from.y) / len;
+      speed = kind.speed * kind.fleeSpeedMult;
+    } else if (fleeing) {
       const len = playerDistance || 1;
       dirX = toPlayerX / len;
       dirY = toPlayerY / len;
@@ -5902,6 +6056,15 @@ function damagePlayer(
     }
   }
 
+  if (w.walkAlong?.shield) {
+    w.walkAlong.shield = false;
+    // Empowered recharges 1.5x faster.
+    w.walkAlong.nextAt = w.now + 25000 / (w.walkAlong.empowered ? EMPOWERED_MULT : 1);
+    p.invulnUntil = w.now + 500;
+    w.popups.push({ x: p.x, y: p.y - 18, text: 'BUBBLE', color: '#bae6fd', bornAt: w.now, vy: 26 });
+    spawnParticles(w, p.x, p.y, '#bae6fd', 14, 110);
+    return;
+  }
   if (source === 'contact') triggerBellShock(w);
   let reduced = amount * (1 - clamp(w.stats.armor, 0, 0.6)) * (w.twists.curse?.kind === 'glass' && w.now < w.twists.curse.until ? 1.3 : 1);
   if (w.overshield && w.now < w.overshield.until) {
@@ -13994,6 +14157,7 @@ export function stepWorld(w: World, dtSeconds: number, input: StepInput) {
   updateStatusEffects(w);
   updatePlayerConeEffects(w);
   updateAmbient(w, dt);
+  updateWalkAlong(w, dt);
   updateLokBots(w, dt);
   updateTwists(w, dt);
   updateLokPets(w, dt);
@@ -14361,6 +14525,13 @@ export function buildResult(w: World, utilityRewardMultiplier = 1): RunResult {
     callInsUsed: w.callIns.used,
     rescuedAllyId: w.rescue.status === 'freed' ? w.rescue.allyId : undefined,
     discoveryId: w.area.discoveryId,
+    neutrals: {
+      survivedKindIds: [...new Set(w.ambient.filter((n) => n.diedAt === undefined).map((n) => n.kindId))],
+      present: w.ambient.length + w.neutralsDied,
+      died: w.neutralsDied,
+      walkAlongKindId: w.walkAlong?.kindId ?? null,
+      safeHaven: w.safeHaven,
+    },
     mapFindIds: [...w.mapFindIds],
     newlyUnlockedCharacterIds: [],
     loadout: {

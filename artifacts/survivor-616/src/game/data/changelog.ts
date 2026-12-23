@@ -2792,6 +2792,18 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Themes you earn or buy still need to be unlocked.',
     ],
   },
+  {
+    version: '0.67.3',
+    date: '2026-12-23',
+    publishedAt: '2026-12-23T23:45:00Z',
+    kind: 'update',
+    title: 'The neutrals',
+    body: [
+      'Frogs, civilians, cats and bubble friends can now be hurt by enemies.',
+      'Keep one alive through a clear and it can walk with you, with its own kind of help.',
+      'There is more to find.',
+    ],
+  },
 ];
 
 export const CURRENT_VERSION = CHANGELOG[CHANGELOG.length - 1]!.version;

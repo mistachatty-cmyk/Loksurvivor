@@ -1,4 +1,5 @@
 import { useSfxPlayer } from '@/game/audio/useSfxPlayer';
+import { WalkAlongPanel } from '@/ui/WalkAlongPanel';
 import { getActiveSoundPackStyle } from '@/game/data/soundPacks';
 import { useT } from '@/lib/i18n';
 import { ArrowLeft, Check, Circle, Cpu, Grid3X3, Monitor, PawPrint, Pencil, Sparkles } from 'lucide-react';
@@ -183,6 +184,8 @@ export function RunSetupScreen({ intent, areaId, challengeIds = [], onBack, onCo
             </p>
           </div>
         </header>
+
+        <div className="relative mt-4"><WalkAlongPanel areaId={areaId} /></div>
 
         <div role="tablist" aria-label="Setup step" className="relative mt-5 flex border border-white/15 bg-black/25" data-testid="run-setup-tabs">
           <button

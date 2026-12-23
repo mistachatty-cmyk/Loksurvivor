@@ -456,12 +456,12 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
                   data-testid={`card-achievement-${achievement.id}`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <p className="font-bold uppercase tracking-wide text-sm">{achievement.name}</p>
+                    <p className="font-bold uppercase tracking-wide text-sm">{achievement.secret && !complete ? 'Unknown' : achievement.name}</p>
                     <span className={`shrink-0 font-mono text-[9px] font-bold uppercase tracking-widest ${tierStyle.label}`}>
                       {achievement.tier}
                     </span>
                   </div>
-                  <p className={`text-xs ${complete ? 'text-muted-foreground' : 'opacity-70'}`}>{achievement.description}</p>
+                  <p className={`text-xs ${complete ? 'text-muted-foreground' : 'opacity-70'}`}>{achievement.secret && !complete ? 'Nobody has told you about this one.' : achievement.description}</p>
                   {!complete && (
                     <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
                       <div

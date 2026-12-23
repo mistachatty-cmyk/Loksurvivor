@@ -50,6 +50,8 @@ export interface AchievementDef {
   name: string;
   description: string;
   tier: 'bronze' | 'silver' | 'gold' | 'legendary';
+  /** Shown as Unknown until earned. */
+  secret?: boolean;
   isComplete: (meta: MetaState) => boolean;
   /** 0..1 for a progress bar on incomplete achievements; omit for a pure binary flag. */
   progress?: (meta: MetaState) => number;
@@ -72,6 +74,14 @@ const ratio = (value: number, total: number) => (total <= 0 ? 0 : Math.min(1, va
 type RawAchievement = Omit<AchievementDef, 'category'>;
 
 const RAW_ACHIEVEMENTS: RawAchievement[] = [
+  {
+    id: 'safe-haven',
+    name: 'Safe Haven',
+    description: 'Return to a place you have beaten, bring a friend, and beat it again.',
+    tier: 'gold',
+    secret: true,
+    isComplete: (meta) => (meta.walk?.safeHavenAreaIds.length ?? 0) > 0,
+  },
   {
     id: 'first-blood',
     name: 'First Blood',
@@ -860,6 +870,7 @@ const CALL_IN_ACHIEVEMENTS: RawAchievement[] = [
 RAW_ACHIEVEMENTS.push(...CALL_IN_ACHIEVEMENTS);
 
 const CATEGORY_BY_ID: Record<string, AchievementCategory> = {
+  'safe-haven': 'world',
   'first-blood': 'combat', 'body-count-1000': 'combat', 'body-count-10000': 'combat', 'fourth-wall-breaker': 'combat',
   'glitch-hunter': 'combat', 'stack-smasher': 'combat', 'null-terminator': 'combat',
   'survivor-20': 'survival', 'marathoner-45': 'survival', 'veteran-100-runs': 'survival', 'grand-survivor': 'survival',

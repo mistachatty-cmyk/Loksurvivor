@@ -82,6 +82,8 @@ import { ENDLESS_BANDS } from '@/game/data/endlessBands';
 import { MAX_CUSTOM_MAPS, normalizeCustomMap, normalizeCustomMaps } from '@/game/data/customMaps';
 import { RENTABLE_GENERATORS, RENTABLE_GENERATORS_BY_ID } from '@/game/data/generators';
 import { ACHIEVEMENTS, ACHIEVEMENTS_BY_ID } from '@/game/data/achievements';
+import { AMBIENT_KINDS } from '@/game/data/ambient';
+import { applyNeutralRun, emptyWalkState, normalizeWalkState } from '@/game/engine/walkAlongs';
 import type { BattleRewards } from '@/game/engine/lokPetBattleTypes';
 import { getExpForLevel } from '@/game/engine/petExpCurve';
 import { lokPetUnspentTrainingPoints, normalizeLokPetTraining, trainLokPet, TRAINING_DATA_RESPEC_COST } from '@/game/engine/petTraining';
@@ -434,6 +436,7 @@ export function createInitialMeta(): MetaState {
     characterSkinByCharacterId: {},
     unlockedCharacterIds: CHARACTERS.filter((c) => c.unlock.kind === 'default').map((c) => c.id),
     clearedAreaIds: [],
+    walk: emptyWalkState(),
     rescuedAllyIds: [],
     discoveryIds: [],
     lokPetCatalog: [],
@@ -1561,6 +1564,7 @@ export function normalizeMeta(parsed: Partial<MetaState>): MetaState {
     characterSkinByCharacterId,
     unlockedCharacterIds,
     clearedAreaIds,
+    walk: normalizeWalkState(parsed.walk, new Set(AMBIENT_KINDS.map((k) => k.id)), areaIds),
     rescuedAllyIds,
     discoveryIds: idList(parsed.discoveryIds, discoveryIds, []),
     lokPetCatalog: normalizeLokPetCatalog(parsed.lokPetCatalog),
@@ -2194,6 +2198,7 @@ type Action =
   | { type: 'selectCharacterSkin'; characterId: string; skinId: string }
   | { type: 'enterHideout'; now: number }
   | { type: 'completeRun'; result: RunResult }
+  | { type: 'setWalkAlong'; kindId: string | null }
   | { type: 'buyCardPack'; packId: CardPackId; now: number }
   | { type: 'buyBoosterProduct'; productId: string; now: number }
   | { type: 'buySingleCard'; cardId: string; cost: number; variant?: CardVariant }
@@ -4439,6 +4444,13 @@ function coreReducer(state: StoreState, action: Action): StoreState {
         meta: { ...state.meta, customMaps: state.meta.customMaps.filter((map) => map.id !== action.id) },
       };
 
+    case 'setWalkAlong': {
+      const walk = state.meta.walk;
+      const id = action.kindId;
+      if (id !== null && !walk.unlockedKindIds.includes(id) && !state.meta.devModeAllUnlocks) return state;
+      return { ...state, meta: { ...state.meta, walk: { ...walk, equippedKindId: id, firstAnswered: walk.firstAnswered || walk.firstKindId !== null } } };
+    }
+
     case 'completeRun': {
       const result = action.result;
       const prev = state.meta;
@@ -4556,6 +4568,12 @@ function coreReducer(state: StoreState, action: Action): StoreState {
         selectedLokPetIds,
         ...recoveredElixirs,
         clearedAreaIds,
+        walk: applyNeutralRun(prev.walk, {
+          areaId: result.areaId,
+          cleared: result.cleared && !isHuntAreaId(result.areaId) && result.areaId !== 'mayhem-coin',
+          clearedBefore: prev.clearedAreaIds.includes(result.areaId),
+          report: result.neutrals,
+        }),
         totalKills: prev.totalKills + result.kills,
         quirkKills: mergeQuirkKills(prev.quirkKills, result.killsByQuirk),
         quirkEverywhereRuns: prev.quirkEverywhereRuns + (result.quirkEverywhereRun ? 1 : 0),
@@ -4796,6 +4814,7 @@ export interface MetaContextValue {
   selectCharacter: (id: string) => void;
   selectCharacterSkin: (characterId: string, skinId: string) => void;
   completeRun: (result: RunResult) => void;
+  setWalkAlong: (kindId: string | null) => void;
   resolveTravelEncounter: (result: TravelEncounterResult) => void;
   buyCardPack: (packId: CardPackId) => void;
   buyBoosterProduct: (productId: string) => void;
@@ -5068,6 +5087,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
   const selectCharacterSkin = useCallback((characterId: string, skinId: string) => dispatch({ type: 'selectCharacterSkin', characterId, skinId }), []);
   const enterHideout = useCallback(() => dispatch({ type: 'enterHideout', now: Date.now() }), []);
   const completeRun = useCallback((result: RunResult) => dispatch({ type: 'completeRun', result }), []);
+  const setWalkAlong = useCallback((kindId: string | null) => dispatch({ type: 'setWalkAlong', kindId }), []);
   const buyCardPack = useCallback((packId: CardPackId) => dispatch({ type: 'buyCardPack', packId, now: Date.now() }), []);
   const buyBoosterProduct = useCallback((productId: string) => dispatch({ type: 'buyBoosterProduct', productId, now: Date.now() }), []);
   const buySingleCard = useCallback((cardId: string, cost: number, variant?: CardVariant) => dispatch({ type: 'buySingleCard', cardId, cost, variant }), []);
@@ -5423,6 +5443,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
       selectCharacter,
       selectCharacterSkin,
       completeRun,
+      setWalkAlong,
       resolveTravelEncounter,
       buyCardPack,
       buyBoosterProduct,
@@ -5628,6 +5649,7 @@ export function MetaProvider({ children }: { children: ReactNode }) {
     enterHideout,
     selectCharacterSkin,
     completeRun,
+    setWalkAlong,
     resolveTravelEncounter,
     buyCardPack,
     buyBoosterProduct,
