@@ -2795,6 +2795,16 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '0.67.3',
     date: '2026-12-23',
+    publishedAt: '2026-12-23T23:30:00Z',
+    kind: 'update',
+    title: 'Wording fixes',
+    body: [
+      'Fixed lines in some languages where the name Lok had been translated.',
+    ],
+  },
+  {
+    version: '0.67.4',
+    date: '2026-12-23',
     publishedAt: '2026-12-23T23:45:00Z',
     kind: 'update',
     title: 'The neutrals',
@@ -2805,7 +2815,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
   },
   {
-    version: '0.67.4',
+    version: '0.67.5',
     date: '2026-12-24',
     publishedAt: '2026-12-24T00:30:00Z',
     kind: 'update',

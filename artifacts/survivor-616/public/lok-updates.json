@@ -7,8 +7,8 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
-      "number": 311,
-      "version": "0.67.4",
+      "number": 312,
+      "version": "0.67.5",
       "date": "2026-12-24",
       "publishedAt": "2026-12-24T00:30:00Z",
       "kind": "update",
@@ -23,8 +23,8 @@
       ]
     },
     {
-      "number": 310,
-      "version": "0.67.3",
+      "number": 311,
+      "version": "0.67.4",
       "date": "2026-12-23",
       "publishedAt": "2026-12-23T23:45:00Z",
       "kind": "update",
@@ -36,6 +36,20 @@
         "Frogs, civilians, cats and bubble friends can now be hurt by enemies.",
         "Keep one alive through a clear and it can walk with you, with its own kind of help.",
         "There is more to find."
+      ]
+    },
+    {
+      "number": 310,
+      "version": "0.67.3",
+      "date": "2026-12-23",
+      "publishedAt": "2026-12-23T23:30:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Wording fixes",
+      "body": [
+        "Fixed lines in some languages where the name Lok had been translated."
       ]
     },
     {
