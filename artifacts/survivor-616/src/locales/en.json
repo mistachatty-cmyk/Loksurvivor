@@ -2842,7 +2842,7 @@
   "journey.debrief.early": "Collect experience drops early and build your first upgrades before taking on a crowd.",
   "journey.debrief.endless": "Every expedition is a new attempt. Try a different route or loadout, then push your record.",
   "journey.debrief.clear": "Nice work. Try the next district, replay this one, or return to the Hideout to check your progress.",
-  "journey.debrief.survive": "Keep moving, collect experience, and watch for enemy attack cues. Try a different loadout on your next run.",
+  "journey.debrief.survive": "Keep moving, collect experience, and watch for enemies about to strike. Try a different loadout on your next run.",
   "journey.setup.play": "Play with this loadout",
   "journey.setup.save": "Save companions and return",
   "journey.room.canvas": "{{room}}. Left stick to walk, A to use, D-pad for menus.",
