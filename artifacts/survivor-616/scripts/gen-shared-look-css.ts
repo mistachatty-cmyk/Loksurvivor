@@ -11,6 +11,8 @@ for (const l of SHARED_LOOKS) {
   for (const [suffix, hex] of [['pale', l.accent2], ['glow', l.glow]] as const) { const hsl = hexToHsl(hex); lines.push(`[data-ui-theme='${id}'][data-ui-swatch='${id}-${suffix}'] { --primary: ${hsl}; --ring: ${hsl}; }`); }
 }
 lines.push(lookTwistCss((twist) => `:is(${SHARED_LOOKS.filter((l) => l.twist === twist).map((l) => `[data-ui-theme='lok-${l.id}']`).join(', ') || '.lk-none'})`));
+// The earlier earthy fills stay available: set data-lok-tone="muted" on <html>.
+for (const l of SHARED_LOOKS) lines.push(`[data-lok-tone='muted'] [data-ui-theme='lok-${l.id}'] { --lk-fill: ${lookGradient(l, 'smooth', 'muted')}; }`);
 lines.push(END);
 const path = new URL('../src/index.css', import.meta.url).pathname;
 let css = readFileSync(path, 'utf8');

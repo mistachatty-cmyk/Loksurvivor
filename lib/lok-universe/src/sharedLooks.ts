@@ -51,15 +51,59 @@ export const sharedLookById = (id: string): SharedLook | undefined => SHARED_LOO
 export const lookFill = (l: SharedLook): readonly [string, string, string] => l.fill ?? [l.bg, l.panel, l.btnBot];
 /** "smooth" blends; "pixel" is hard colour bands that move in steps, for pixel-art apps (Flower Gallery). Same looks, same colours. */
 export type LookStyle = "smooth" | "pixel";
-export const lookGradient = (l: SharedLook, style: LookStyle = "smooth"): string => {
-  const [a, b, c] = lookFill(l);
-  return style === "pixel" ? pixelFill(a, b, c) : `linear-gradient(135deg, ${a}, ${b}, ${c})`;
+/** "vivid" keeps colours clean; "muted" is the earlier earthy look, kept as a choice. */
+export type LookTone = "vivid" | "muted";
+export const lookGradient = (l: SharedLook, style: LookStyle = "smooth", tone: LookTone = "vivid"): string => {
+  const stops: readonly string[] = tone === "vivid" ? vividRamp(l) : lookFill(l);
+  return style === "pixel" ? pixelFill(stops) : `linear-gradient(135deg, ${stops.join(", ")})`;
 };
-/** A seamless 64 by 64 pixel tile: diagonal bands a, b, c, b with ordered (4 by 4) dithering between them. */
-function pixelFill(a: string, b: string, c: string): string {
-  const stops = [a, b, c], N = 64, paths = ["", "", ""], ring = [0, 1, 2, 1, 0], bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+// Why vivid is built in OKLCH (a colour space that follows the eye):
+// 1. Mixing far-apart colours as screen numbers (or dithering them together) passes through grey-brown.
+//    Walking round the colour wheel instead keeps every step a real colour.
+// 2. Dark colours with little strength read as mud, so each step gets as much strength as the screen can show.
+// 3. Dark yellow reads as olive, so dark yellows lean to amber.
+type Lch = [number, number, number];
+const linear = (v: number): number => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+const toLch = (hex: string): Lch => {
+  const [r, g, b] = toRgb(hex).map((v) => linear(v / 255)) as [number, number, number];
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  return [L, Math.hypot(A, B), ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360];
+};
+/** Linear RGB for an OKLCH colour; values outside 0..1 mean a screen cannot show it. */
+const fromLch = ([L, C, h]: Lch): number[] => {
+  const A = C * Math.cos((h * Math.PI) / 180), B = C * Math.sin((h * Math.PI) / 180);
+  const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3, m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3, s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
+  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
+};
+const lchHex = ([L, C, h]: Lch): string => {
+  let c = C;
+  while (c > 0 && fromLch([L, c, h]).some((v) => v < -0.0005 || v > 1.0005)) c -= 0.004;
+  return "#" + fromLch([L, Math.max(0, c), h]).map((v) => Math.min(1, Math.max(0, v))).map((v) => Math.round((v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055) * 255).toString(16).padStart(2, "0")).join("");
+};
+const luminance = (hex: string): number => { const [r, g, b] = toRgb(hex).map((v) => linear(v / 255)) as [number, number, number]; return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+
+/** Seven colours from the look's three: clean steps round the wheel, as bright as its text stays readable on. */
+export function vividRamp(look: SharedLook): string[] {
+  const ink = luminance(look.accent2);
+  const ends = lookFill(look).map(toLch).map(([L, C, h], i): Lch => [[0.52, 0.42, 0.5][i]!, C < 0.02 ? C : Math.max(C * 1.8, 0.15), h > 60 && h < 115 && C >= 0.02 ? 58 : h]);
+  return [0, 1, 2, 3, 4, 5, 6].map((n) => {
+    const t = n / 3, i = Math.min(1, Math.floor(t)), f = t - i, p = ends[i]!, q = ends[i + 1]!;
+    const turn = ((q[2] - p[2] + 540) % 360) - 180;
+    let L = p[0] + (q[0] - p[0]) * f;
+    const C = p[1] + (q[1] - p[1]) * f, h = (p[2] + turn * f + 360) % 360;
+    let hex = lchHex([L, C, h]);
+    while (L > 0.1 && (ink + 0.05) / (luminance(hex) + 0.05) < 4.6) { L -= 0.01; hex = lchHex([L, C, h]); }
+    return hex;
+  });
+}
+/** A seamless 64 by 64 pixel tile: diagonal colour bands with ordered (4 by 4) dithering between them. */
+function pixelFill(stops: readonly string[]): string {
+  // Out through the colours and back again, so the tile joins to itself and only neighbours are ever dithered.
+  const N = 64, paths = stops.map(() => ""), ring = [...stops.keys(), ...[...stops.keys()].reverse().slice(1)], bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const t = (((x + y) % N) / N) * 4, low = Math.floor(t);
+    const t = (((x + y) % N) / N) * (ring.length - 1), low = Math.floor(t);
     paths[ring[t - low > (bayer[(y % 4) * 4 + (x % 4)]! + 0.5) / 16 ? low + 1 : low]!] += `M${x} ${y}h1v1h-1z`;
   }
   const body = paths.map((d, i) => `<path fill='${stops[i]}' d='${d}'/>`).join("");
