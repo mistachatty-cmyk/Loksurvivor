@@ -8,11 +8,12 @@
  */
 import { ArrowRight, ChevronDown, Move, ShieldAlert, Sun, Zap } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { useTheaterLevel } from '@/lib/useTheaterLevel';
 
 import { useT } from '@/lib/i18n';
+import { addTouchEffects, introFinished } from '@/lib/studioIntro';
 
 const HIDE_KEY = 'survivor616.photosensitivityNoticeHidden';
 const FADE_S = 0.45;
@@ -44,13 +45,27 @@ function rememberHidden(hidden: boolean): void {
 /** Backdrop strength for each of the three theater levels: clear, then fainter, then dimmer but still clearly visible until a touch wakes it. */
 const BACKDROP_OPACITY = [0, 1, 0.85, 0.62] as const;
 
-export function PhotosensitivityNotice({ onContinue, backdrop }: { onContinue: () => void; backdrop?: ReactNode }) {
+/** Waits for the studio intros, so the notice is read from its first word, then lets the screen answer touch. */
+export function PhotosensitivityNotice(props: { onContinue: () => void; backdrop?: ReactNode }) {
+  const [introDone, setIntroDone] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void introFinished.then(() => { if (live) setIntroDone(true); });
+    return () => { live = false; };
+  }, []);
+  return introDone ? <Notice {...props} /> : <div className="fixed inset-0 z-[400] bg-[#06070b]" />;
+}
+
+function Notice({ onContinue, backdrop }: { onContinue: () => void; backdrop?: ReactNode }) {
   const t = useT();
   const { level, wake } = useTheaterLevel({ paused: false, theaterMix: false });
   const reduce = Boolean(useReducedMotion());
   const [leaving, setLeaving] = useState(false);
   const [dontShow, setDontShow] = useState(false);
   const [more, setMore] = useState(false);
+
+  const screenRef = useRef<HTMLDivElement>(null);
+  useEffect(() => (screenRef.current ? addTouchEffects(screenRef.current) : undefined), []);
 
   const proceed = () => {
     if (leaving) return;
@@ -77,6 +92,7 @@ export function PhotosensitivityNotice({ onContinue, backdrop }: { onContinue: (
 
   return (
     <motion.div
+      ref={screenRef}
       className="fixed inset-0 z-[400] flex items-center justify-center overflow-y-auto bg-[#06070b] px-5 py-5 text-white"
       initial={{ opacity: reduce ? 1 : 0 }}
       animate={{ opacity: leaving ? 0 : 1 }}

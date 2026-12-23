@@ -8,6 +8,7 @@ type Labels = Record<string, string>;
 interface LokLaunchApi {
   play(options: { ready?: Promise<unknown>; labels?: Labels; base?: string }): Promise<void>;
   settings(host: HTMLElement, options: { labels?: Labels }): { refresh(): void };
+  surface?(el: HTMLElement, options?: { shake?: HTMLElement }): { destroy(): void };
 }
 
 let loading: Promise<LokLaunchApi | null> | undefined;
@@ -39,11 +40,27 @@ export function loadStudioIntro(): Promise<LokLaunchApi | null> {
   return loading;
 }
 
+let finish: () => void = () => {};
+/** Resolves when the intro has ended, or was skipped or unavailable. Screens that follow it wait for this. */
+export const introFinished = new Promise<void>((done) => { finish = done; });
+
+/** Gives a game screen the same touch effects as the intro. Returns the cleanup. */
+export function addTouchEffects(el: HTMLElement): () => void {
+  let live = true;
+  let surface: { destroy(): void } | undefined;
+  void loadStudioIntro().then((api) => { if (live) surface = api?.surface?.(el); });
+  return () => { live = false; surface?.destroy(); };
+}
+
 /**
  * Call once at boot. Plays over the game while it loads. Skipped for deep links (invites, challenges),
  * for automated browsers and on a reload in the same visit.
  */
 export async function playStudioIntro(options: { ready?: Promise<unknown>; labels?: () => Labels } = {}): Promise<void> {
+  try { await present(options); } finally { finish(); }
+}
+
+async function present(options: { ready?: Promise<unknown>; labels?: () => Labels }): Promise<void> {
   const testing = stored('lok-launch-base') !== null;
   if (location.search || (navigator.webdriver && !testing)) return;
   try {
