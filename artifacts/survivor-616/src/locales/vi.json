@@ -2879,5 +2879,10 @@
   "launch.short": "Luôn ngắn",
   "launch.off": "Tắt",
   "launch.preview": "Xem phần giới thiệu của tôi",
-  "launch.unavailable": "Phần giới thiệu Studio không thể tải ngay bây giờ. Hãy kiểm tra kết nối của bạn và thử lại."
+  "launch.unavailable": "Phần giới thiệu Studio không thể tải ngay bây giờ. Hãy kiểm tra kết nối của bạn và thử lại.",
+  "launch.gestures": "Nhấn nhanh 3 lần để bỏ qua. Giữ để bỏ qua tất cả.",
+  "launch.effects": "Hiệu ứng cảm ứng",
+  "launch.water": "Nước",
+  "launch.quake": "Trận động đất",
+  "launch.prism": "lăng kính"
 }

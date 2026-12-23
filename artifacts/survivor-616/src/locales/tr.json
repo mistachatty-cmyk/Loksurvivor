@@ -2879,5 +2879,10 @@
   "launch.short": "Her zaman kısa",
   "launch.off": "Kapalı",
   "launch.preview": "Girişimi izle",
-  "launch.unavailable": "Stüdyo tanıtımları şu anda yüklenemiyor. Bağlantınızı kontrol edip tekrar deneyin."
+  "launch.unavailable": "Stüdyo tanıtımları şu anda yüklenemiyor. Bağlantınızı kontrol edip tekrar deneyin.",
+  "launch.gestures": "Atlamak için 3 kez hızlıca dokunun. Hepsini atlamak için basılı tutun.",
+  "launch.effects": "Dokunma efektleri",
+  "launch.water": "Su",
+  "launch.quake": "Deprem",
+  "launch.prism": "prizma"
 }

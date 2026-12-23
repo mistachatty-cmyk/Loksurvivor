@@ -2879,5 +2879,10 @@
   "launch.short": "Sempre breve",
   "launch.off": "Spento",
   "launch.preview": "Guarda la mia introduzione",
-  "launch.unavailable": "Impossibile caricare le introduzioni di Studio in questo momento. Controlla la connessione e riprova."
+  "launch.unavailable": "Impossibile caricare le introduzioni di Studio in questo momento. Controlla la connessione e riprova.",
+  "launch.gestures": "Tocca 3 volte velocemente per saltare. Tieni premuto per saltare tutto.",
+  "launch.effects": "Effetti tattili",
+  "launch.water": "Acqua",
+  "launch.quake": "Terremoto",
+  "launch.prism": "Prisma"
 }

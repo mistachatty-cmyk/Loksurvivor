@@ -2879,5 +2879,10 @@
   "launch.short": "Toujours court",
   "launch.off": "Désactivé",
   "launch.preview": "Regardez mon introduction",
-  "launch.unavailable": "Les intros Studio ne peuvent pas se charger pour le moment. Vérifiez votre connexion et réessayez."
+  "launch.unavailable": "Les intros Studio ne peuvent pas se charger pour le moment. Vérifiez votre connexion et réessayez.",
+  "launch.gestures": "Appuyez 3 fois rapidement pour sauter. Maintenez pour tout sauter.",
+  "launch.effects": "Effets tactiles",
+  "launch.water": "Eau",
+  "launch.quake": "Tremblement de terre",
+  "launch.prism": "Prisme"
 }

@@ -2879,5 +2879,10 @@
   "launch.short": "Selalu pendek",
   "launch.off": "Mati",
   "launch.preview": "Tonton intro saya",
-  "launch.unavailable": "Intro studio tidak dapat dimuat saat ini. Periksa koneksi Anda dan coba lagi."
+  "launch.unavailable": "Intro studio tidak dapat dimuat saat ini. Periksa koneksi Anda dan coba lagi.",
+  "launch.gestures": "Ketuk 3 kali cepat untuk melewati. Tahan untuk melewati semuanya.",
+  "launch.effects": "Efek sentuhan",
+  "launch.water": "Air",
+  "launch.quake": "Gempa",
+  "launch.prism": "prisma"
 }

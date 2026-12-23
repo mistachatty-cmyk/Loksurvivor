@@ -2879,5 +2879,10 @@
   "launch.short": "Sempre curto",
   "launch.off": "Desligado",
   "launch.preview": "Assista minha introdução",
-  "launch.unavailable": "As introduções do Studio não podem ser carregadas no momento. Verifique sua conexão e tente novamente."
+  "launch.unavailable": "As introduções do Studio não podem ser carregadas no momento. Verifique sua conexão e tente novamente.",
+  "launch.gestures": "Toque 3 vezes rapidamente para pular. Segure para pular tudo.",
+  "launch.effects": "Efeitos de toque",
+  "launch.water": "Água",
+  "launch.quake": "Terremoto",
+  "launch.prism": "Prisma"
 }

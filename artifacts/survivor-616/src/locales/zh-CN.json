@@ -2879,5 +2879,10 @@
   "launch.short": "总是很短",
   "launch.off": "离开",
   "launch.preview": "看我的介绍",
-  "launch.unavailable": "目前无法加载工作室简介。检查您的连接并重试。"
+  "launch.unavailable": "目前无法加载工作室简介。检查您的连接并重试。",
+  "launch.gestures": "快速点击 3 次可跳过。按住可跳过全部。",
+  "launch.effects": "触摸效果",
+  "launch.water": "水",
+  "launch.quake": "雷神之锤",
+  "launch.prism": "棱镜"
 }

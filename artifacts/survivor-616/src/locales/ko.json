@@ -2879,5 +2879,10 @@
   "launch.short": "항상 짧다",
   "launch.off": "끄기",
   "launch.preview": "내 소개를 시청하세요",
-  "launch.unavailable": "지금은 Studio 소개를 로드할 수 없습니다. 연결을 확인하고 다시 시도하세요."
+  "launch.unavailable": "지금은 Studio 소개를 로드할 수 없습니다. 연결을 확인하고 다시 시도하세요.",
+  "launch.gestures": "건너뛰려면 빠르게 3번 탭하세요. 모두 건너뛰려면 길게 누르세요.",
+  "launch.effects": "터치 효과",
+  "launch.water": "물",
+  "launch.quake": "지진",
+  "launch.prism": "프리즘"
 }

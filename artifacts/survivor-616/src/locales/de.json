@@ -2879,5 +2879,10 @@
   "launch.short": "Immer kurz",
   "launch.off": "Aus",
   "launch.preview": "Schau dir mein Intro an",
-  "launch.unavailable": "Studio-Intros können derzeit nicht geladen werden. Überprüfen Sie Ihre Verbindung und versuchen Sie es erneut."
+  "launch.unavailable": "Studio-Intros können derzeit nicht geladen werden. Überprüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+  "launch.gestures": "Tippen Sie dreimal schnell, um zu überspringen. Halten Sie gedrückt, um alles zu überspringen.",
+  "launch.effects": "Touch-Effekte",
+  "launch.water": "Wasser",
+  "launch.quake": "Beben",
+  "launch.prism": "Prisma"
 }

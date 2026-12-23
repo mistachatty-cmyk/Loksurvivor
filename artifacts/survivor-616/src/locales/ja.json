@@ -2878,5 +2878,10 @@
   "launch.short": "いつも短い",
   "launch.off": "オフ",
   "launch.preview": "私の紹介を見てください",
-  "launch.unavailable": "現在、スタジオのイントロを読み込むことができません。接続を確認して、もう一度試してください。"
+  "launch.unavailable": "現在、スタジオのイントロを読み込むことができません。接続を確認して、もう一度試してください。",
+  "launch.gestures": "スキップするには速く 3 回タップします。すべてスキップするには長押しします。",
+  "launch.effects": "タッチエフェクト",
+  "launch.water": "水",
+  "launch.quake": "クエイク",
+  "launch.prism": "プリズム"
 }

@@ -2879,5 +2879,10 @@
   "launch.short": "Zawsze krótko",
   "launch.off": "Wyłączone",
   "launch.preview": "Obejrzyj moje wprowadzenie",
-  "launch.unavailable": "Nie można teraz załadować wstępów do Studio. Sprawdź połączenie i spróbuj ponownie."
+  "launch.unavailable": "Nie można teraz załadować wstępów do Studio. Sprawdź połączenie i spróbuj ponownie.",
+  "launch.gestures": "Kliknij szybko 3 razy, aby pominąć. Przytrzymaj, aby pominąć wszystko.",
+  "launch.effects": "Efekty dotykowe",
+  "launch.water": "Woda",
+  "launch.quake": "Trzęsienie",
+  "launch.prism": "Pryzmat"
 }

@@ -2879,5 +2879,10 @@
   "launch.short": "Altijd kort",
   "launch.off": "Uit",
   "launch.preview": "Bekijk mijn intro",
-  "launch.unavailable": "Studio-intro's kunnen momenteel niet worden geladen. Controleer uw verbinding en probeer het opnieuw."
+  "launch.unavailable": "Studio-intro's kunnen momenteel niet worden geladen. Controleer uw verbinding en probeer het opnieuw.",
+  "launch.gestures": "Tik 3 keer snel om over te slaan. Houd ingedrukt om alles over te slaan.",
+  "launch.effects": "Aanraakeffecten",
+  "launch.water": "Water",
+  "launch.quake": "Aardbeving",
+  "launch.prism": "Prisma"
 }
