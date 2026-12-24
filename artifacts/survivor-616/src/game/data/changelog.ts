@@ -2859,6 +2859,16 @@ export const CHANGELOG: ChangelogEntry[] = [
       'They also wait longer on a slow connection before giving up.',
     ],
   },
+  {
+    version: '0.67.9',
+    date: '2026-12-24',
+    publishedAt: '2026-12-24T12:10:00Z',
+    kind: 'update',
+    title: 'Your picture travels with you',
+    body: [
+      'A picture you choose on your gsix.online profile now shows on your friend and crew card.',
+    ],
+  },
 ];
 
 export const CURRENT_VERSION = CHANGELOG[CHANGELOG.length - 1]!.version;

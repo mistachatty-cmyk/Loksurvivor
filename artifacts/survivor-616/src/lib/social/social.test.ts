@@ -38,6 +38,9 @@ test('names come from the username first and pictures only from known hosts', ()
   assert.equal(safeAvatarUrl('https://cdn.discordapp.com/avatars/1/a.png'), 'https://cdn.discordapp.com/avatars/1/a.png');
   assert.equal(safeAvatarUrl('http://cdn.discordapp.com/a.png'), null);
   assert.equal(safeAvatarUrl('https://evil.example/pixel.png'), null);
+  assert.equal(safeAvatarUrl('https://gsix.online/art/survivor616/character-shade.pfp.svg'), 'https://gsix.online/art/survivor616/character-shade.pfp.svg');
+  assert.equal(safeAvatarUrl('https://gsix.online/avatar/b3-s1-f4-a2-c5.svg'), 'https://gsix.online/avatar/b3-s1-f4-a2-c5.svg');
+  assert.equal(safeAvatarUrl('https://gsix.online/anything.png'), null);
   assert.equal(safeAvatarUrl('javascript:alert(1)'), null);
   assert.equal(avatarFor({ user_metadata: { picture: 'https://lh3.googleusercontent.com/a' } }), 'https://lh3.googleusercontent.com/a');
   assert.equal(initialsOf('Eric Hartfield'), 'EH');
