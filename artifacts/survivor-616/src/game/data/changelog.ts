@@ -2869,6 +2869,16 @@ export const CHANGELOG: ChangelogEntry[] = [
       'A picture you choose on your gsix.online profile now shows on your friend and crew card.',
     ],
   },
+  {
+    version: '0.68.0',
+    date: '2026-12-24',
+    publishedAt: '2026-12-24T14:20:00Z',
+    kind: 'update',
+    title: 'Straight to the shop',
+    body: [
+      'A link from your LokDex now opens the card shop directly.',
+    ],
+  },
 ];
 
 export const CURRENT_VERSION = CHANGELOG[CHANGELOG.length - 1]!.version;
