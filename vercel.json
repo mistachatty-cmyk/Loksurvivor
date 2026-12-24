@@ -77,7 +77,6 @@
       ]
     }
   ],
-  "ignoreCommand": "exit 0",
   "git": {
     "deploymentEnabled": false
   }
