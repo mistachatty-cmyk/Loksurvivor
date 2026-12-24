@@ -2848,6 +2848,16 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Leftover effects clear when you change floors, and buzzing and flames respect reduced motion.',
     ],
   },
+  {
+    version: '0.67.8',
+    date: '2026-12-24',
+    publishedAt: '2026-12-24T03:45:00Z',
+    kind: 'update',
+    title: 'Straight to the shop',
+    body: [
+      'A link from your LokDex now opens the card shop directly.',
+    ],
+  },
 ];
 
 export const CURRENT_VERSION = CHANGELOG[CHANGELOG.length - 1]!.version;
