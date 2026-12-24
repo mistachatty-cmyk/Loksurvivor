@@ -4915,7 +4915,8 @@ function hurtNeutral(w: World, actor: AmbientActor) {
   if (w.now < actor.hurtUntil) return;
   let touched = false;
   forEachNearby(w, actor.x, actor.y, 48, (enemy) => {
-    if (!touched && !enemy.dying && dist2(enemy.x, enemy.y, actor.x, actor.y) < (enemy.radius + 9) ** 2) touched = true;
+    // Units fighting for you never hurt anyone.
+    if (!touched && !enemy.dying && !enemy.commanded && enemy.convertedUntil <= w.now && dist2(enemy.x, enemy.y, actor.x, actor.y) < (enemy.radius + 9) ** 2) touched = true;
   });
   if (!touched) return;
   actor.hp -= 1;
@@ -5042,7 +5043,7 @@ function updateAmbient(w: World, dt: number) {
     let threat: { x: number; y: number } | null = null;
     if (!w.safeHaven) {
       forEachNearby(w, actor.x, actor.y, 48, (enemy) => {
-        if (!threat && !enemy.dying && dist2(enemy.x, enemy.y, actor.x, actor.y) < 46 * 46) threat = { x: enemy.x, y: enemy.y };
+        if (!threat && !enemy.dying && !enemy.commanded && enemy.convertedUntil <= w.now && dist2(enemy.x, enemy.y, actor.x, actor.y) < 46 * 46) threat = { x: enemy.x, y: enemy.y };
       });
     }
     const from = threat as { x: number; y: number } | null;
@@ -13542,6 +13543,7 @@ function loadDungeonRoom(w: World, room: number, transition: 'enter' | 'exit' = 
   };
 
   w.enemies = w.enemies.filter((en) => en.dying);
+  w.corpses = [];
   w.pickups = [];
   w.projectiles = [];
 
@@ -13617,6 +13619,7 @@ function enterBuilding(w: World, door: EndlessState['buildingEntrances'][number]
   w.potholes = [];
   w.fluids = [];
   w.enemies = w.enemies.filter((en) => en.dying);
+  w.corpses = [];
   w.pickups = [];
   w.projectiles = [];
   w.player.x = exitX + (door.doorSide === 'west' ? 28 : door.doorSide === 'east' ? -28 : 0);
@@ -13663,6 +13666,7 @@ function exitDungeon(w: World) {
   e.dungeonChest = null;
   e.exitZone = null;
   w.enemies = w.enemies.filter((en) => en.dying);
+  w.corpses = [];
   w.pickups = [];
   w.projectiles = [];
   e.pendingTransition = 'exit';

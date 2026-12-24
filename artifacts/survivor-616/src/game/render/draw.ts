@@ -7254,7 +7254,7 @@ function drawActors(
       },
     );
     ctx.globalAlpha = alphaBefore;
-    if (!hidden && !enemy.dying && reactions < 12) {
+    if (w.effectMotionEnabled && !hidden && !enemy.dying && reactions < 12) {
       const reaction = w.now - (enemy.lastBeeAt ?? -9999) < 900 ? 'bees' as const
         : enemy.activeEffects.some((e) => e.id === 'burning' && e.expiresAt > w.now) ? 'burning' as const
         : enemy.activeEffects.some((e) => e.id === 'shock' && e.expiresAt > w.now) ? 'shock' as const

@@ -2837,6 +2837,17 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Safe Havens can be switched off, with something to earn in each one.',
     ],
   },
+  {
+    version: '0.67.7',
+    date: '2026-12-24',
+    publishedAt: '2026-12-24T01:43:05Z',
+    kind: 'update',
+    title: 'Tidier havens',
+    body: [
+      'Enemies fighting on your side no longer hurt the neutrals.',
+      'Leftover effects clear when you change floors, and buzzing and flames respect reduced motion.',
+    ],
+  },
 ];
 
 export const CURRENT_VERSION = CHANGELOG[CHANGELOG.length - 1]!.version;

@@ -7,6 +7,21 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
+      "number": 314,
+      "version": "0.67.7",
+      "date": "2026-12-24",
+      "publishedAt": "2026-12-24T01:43:05Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Tidier havens",
+      "body": [
+        "Enemies fighting on your side no longer hurt the neutrals.",
+        "Leftover effects clear when you change floors, and buzzing and flames respect reduced motion."
+      ]
+    },
+    {
       "number": 313,
       "version": "0.67.6",
       "date": "2026-12-24",
