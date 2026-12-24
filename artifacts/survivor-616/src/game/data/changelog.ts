@@ -2848,6 +2848,17 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Leftover effects clear when you change floors, and buzzing and flames respect reduced motion.',
     ],
   },
+  {
+    version: '0.67.8',
+    date: '2026-12-24',
+    publishedAt: '2026-12-24T02:20:00Z',
+    kind: 'hotfix',
+    title: 'Intros are back',
+    body: [
+      'The Lok Services and GSIX intros now play when you arrive from the top bar, the arcade or a theme link.',
+      'They also wait longer on a slow connection before giving up.',
+    ],
+  },
 ];
 
 export const CURRENT_VERSION = CHANGELOG[CHANGELOG.length - 1]!.version;
