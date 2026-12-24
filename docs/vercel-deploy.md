@@ -44,6 +44,9 @@ commit (Vercel API / MCP `create_deployment`). Never release from a feature bran
 2026-11-29 rolled production back 127 commits.
 
 ## Release log
+- 2026-12-24: Survivor 616 0.67.9, main `061ea3fe` (built from `release/2026-12-24-profile-art-build` `da0ce487`),
+  production, `dpl_DLGx7Y7CbYahHc49Dcv5h6kFsaDQ`, READY, survivor.gsix.online. Main now also carries the 0.67.8 intro
+  fix that had been released from a branch and was missing from main. Approved by Eric.
 - 2026-11-30: Survivor 616 0.43.31, main `cc397c61` (built from `release/2026-11-30-build` `c714f2d4`), production,
   deployment `dpl_HeHWj5LyNqyxke2jtSs57GvWRSDH`, READY, aliased to survivor.gsix.online. Restores 0.43.18 to 0.43.30
   after the 11-29 rollback and adds the Save-songs button, console profiles and Lok Calibrate. Approved by Eric.
