@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AREAS } from '@/game/data/areas';
+import { FirstWalkAlongPrompt } from '@/ui/WalkAlongPanel';
 import { MusicBackdrop } from '@/ui/backdrop/MusicBackdrop';
 import { backdropVisibleOn } from '@/ui/backdrop/backdropPrefs';
 import { readPendingRun, retryRun } from '@/game/data/playerJourney';
@@ -1022,6 +1023,7 @@ function Game() {
       >
         <Suspense fallback={['run', 'crew-run', 'arena'].includes(screen.name) ? <DelayedLoadingGame title={translate('loading.title')} status={translate('loading.status')} /> : <div className="min-h-dvh bg-background" aria-busy="true" />}>{renderScreen()}</Suspense>
       </ScreenSlide>
+      {screen.name === 'hub' && <FirstWalkAlongPrompt />}
       <CrashRecoveryPrompt />
       <SaveGuardBanner />
       <ListeningTracker />

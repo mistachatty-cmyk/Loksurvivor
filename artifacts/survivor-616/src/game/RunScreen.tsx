@@ -529,6 +529,10 @@ export function RunScreen({
         episode,
         episodeProgress: episode ? meta.episodeProgressById[episode.id] : undefined,
         wildlifeSheltersInRain: meta.wildlifeSheltersInRain,
+        safeHaven: meta.walk.safeHavenAreaIds.includes(area.id) && !meta.walk.havenOffAreaIds.includes(area.id),
+        walkAlong: meta.walk.equippedKindId
+          ? { kindId: meta.walk.equippedKindId, empowered: meta.walk.empowerReady }
+          : null,
         physicsObjectClickRadiusBonus: physicsObjectClickRadiusBonus(meta),
         sizeMult: giantSizeMult(meta),
         xpMult: skyXpMultiplier(meta.skyBoost, Date.now()),

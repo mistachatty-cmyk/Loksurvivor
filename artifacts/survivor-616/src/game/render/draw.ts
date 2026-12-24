@@ -31,6 +31,9 @@ import { DUNGEON_ERAS } from '@/game/data/dungeonEras';
 import { ENDLESS_BANDS_BY_ID } from '@/game/data/endlessBands';
 import { STATUS_EFFECTS_BY_ID } from '@/game/data/statusEffects';
 import { AMBIENT_KINDS_BY_ID } from '@/game/data/ambient';
+import { drawEnemyDeath, drawHitReaction } from '@/game/render/enemyDeaths';
+import { NEUTRAL_HURT_COOLDOWN_MS } from '@/game/engine/walkAlongs';
+import { drawDeathMarks, neutralDeath } from '@/game/render/neutralDeaths';
 import { LOKPET_VARIANTS_BY_ID, lokPetSpritePalette } from '@/game/data/lokPets';
 import { customEnemyPalette, customPetPalette } from '@/game/state/operatorForgeStore';
 import { evolvedRig } from '@/game/engine/petEvolution';
@@ -5713,7 +5716,20 @@ function drawAmbient(ctx: CanvasRenderingContext2D, w: World) {
     const kind = AMBIENT_KINDS_BY_ID[actor.kindId];
     if (!kind) continue;
     ctx.save();
-    ctx.globalAlpha = 0.7;
+    if (actor.diedAt !== undefined) {
+      const d = neutralDeath(actor.kindId, actor.deathStyle ?? 0, w.now - actor.diedAt);
+      const lift = 8;
+      ctx.globalAlpha = d.alpha;
+      drawShadow(ctx, actor.x + d.dx, actor.y + 2, 11);
+      ctx.translate(actor.x + d.dx, actor.y + d.dy - lift);
+      ctx.rotate(d.rot * actor.facing);
+      ctx.scale(d.sx, d.sy);
+      drawRig(ctx, kind.rig, kind.palette, 'hurt', 0, 0, lift, actor.facing, SPRITE_SCALE * 0.78, { outline: false });
+      ctx.restore();
+      drawDeathMarks(ctx, d.mark, d.t, actor.x, actor.y);
+      continue;
+    }
+    ctx.globalAlpha = w.safeHaven ? 0.7 : 0.9;
     drawShadow(ctx, actor.x, actor.y + 2, 11);
     drawRig(
       ctx,
@@ -5725,10 +5741,34 @@ function drawAmbient(ctx: CanvasRenderingContext2D, w: World) {
       actor.y,
       actor.facing,
       SPRITE_SCALE * 0.78,
-      { outline: false },
+      { outline: false, flash: w.now < actor.hurtUntil - (NEUTRAL_HURT_COOLDOWN_MS - 150) },
     );
     ctx.restore();
   }
+}
+
+/** The one walking with you: solid, outlined, and glowing when empowered. */
+function drawWalkAlong(ctx: CanvasRenderingContext2D, w: World) {
+  const a = w.walkAlong;
+  const kind = a && AMBIENT_KINDS_BY_ID[a.kindId];
+  if (!a || !kind) return;
+  ctx.save();
+  if (a.empowered) {
+    const pulse = 22 + Math.sin(w.now / 260) * 3;
+    const glow = ctx.createRadialGradient(a.x, a.y - 8, 2, a.x, a.y - 8, pulse);
+    glow.addColorStop(0, 'rgba(253,230,138,0.75)');
+    glow.addColorStop(1, 'rgba(253,230,138,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(a.x, a.y - 8, pulse, 0, Math.PI * 2); ctx.fill();
+  }
+  drawShadow(ctx, a.x, a.y + 2, 11);
+  drawRig(ctx, kind.rig, kind.palette, a.moving ? 'walk' : 'idle', w.now, a.x, a.y, a.facing, SPRITE_SCALE * 0.85, { outline: true });
+  if (a.shield) {
+    ctx.strokeStyle = 'rgba(186,230,253,0.8)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(w.player.x, w.player.y - 16, 26, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.restore();
 }
 
 /** Twists: the Gamble Gate, the Rhythm Relay ring, the Wanted marker and the active boosts. */
@@ -6884,7 +6924,19 @@ function drawActors(
   // breakable for every visible enemy.
   const liveBreakables = w.breakables.filter((b) => !b.broken);
 
+  for (const corpse of w.corpses) {
+    if (w.fog && fogAt(w, corpse.x, corpse.y) < 2) continue;
+    if (Math.abs(corpse.x - w.camera.x) > 760 || Math.abs(corpse.y - w.camera.y) > 760) continue;
+    drawEnemyDeath(
+      ctx, corpse.def.rig, corpse.def.palette, corpse.style, w.now - corpse.at, corpse.x, corpse.y + 2, corpse.facing,
+      SPRITE_SCALE * sizeClassScale(corpse.def) * corpse.sizeRatio, corpse.uid,
+    );
+  }
+
+  let reactions = 0;
   for (const enemy of sorted) {
+    // Its fancy death is already playing above.
+    if (enemy.dying && enemy.deathStyle) continue;
     // Fog of war: hostiles are only drawn where you can currently see. An
     // "explored" cell remembers the terrain, never the units standing on it.
     // Your own units are always drawn -- they are what does the seeing.
@@ -7202,6 +7254,16 @@ function drawActors(
       },
     );
     ctx.globalAlpha = alphaBefore;
+    if (!hidden && !enemy.dying && reactions < 12) {
+      const reaction = w.now - (enemy.lastBeeAt ?? -9999) < 900 ? 'bees' as const
+        : enemy.activeEffects.some((e) => e.id === 'burning' && e.expiresAt > w.now) ? 'burning' as const
+        : enemy.activeEffects.some((e) => e.id === 'shock' && e.expiresAt > w.now) ? 'shock' as const
+        : null;
+      if (reaction) {
+        reactions += 1;
+        drawHitReaction(ctx, reaction, enemy.x, enemy.y, enemy.radius, w.now, enemy.uid);
+      }
+    }
     if (grossed) {
       ctx.save();
       ctx.strokeStyle = '#d5f77e';
@@ -7943,6 +8005,7 @@ export function renderWorld(ctx: CanvasRenderingContext2D, w: World, view: Viewp
   if (!overlay) {
     drawPotholes(ctx, w);
     drawAmbient(ctx, w);
+    drawWalkAlong(ctx, w);
     drawLokBots(ctx, w);
     drawTwists(ctx, w);
     drawObstacles(ctx, w, viewBounds);

@@ -48,7 +48,7 @@ How much of each there is right now.
 | Passives | 9 |
 | Level-up upgrades | 20 |
 | LokPets | 78 |
-| Ambient kinds | 4 |
+| Ambient kinds | 5 |
 | Hats | 20 |
 | Celebrations | 8 |
 | Themed palettes | 479 |
@@ -718,6 +718,7 @@ Non-combat background actors (`src/game/data/ambient.ts`).
 
 | Id | Name |
 | --- | --- |
+| frog | Frog |
 | civilian | Civilian |
 | cat | Cat |
 | bubble-duck | Bubble Duck |
@@ -1378,9 +1379,11 @@ Where each kind of picture is drawn.
 | src/game/render/breakableFx.ts | angle: number; |
 | src/game/render/creatorPairVfx.ts | Canvas touches for the two Character Creator pair signatures (Spoke Queen's wheels, Jackhammer Jean's quake). |
 | src/game/render/draw.ts | Canvas renderer for a run. |
+| src/game/render/enemyDeaths.ts | One death pipeline for every enemy: the rig is baked into small blocks once, and each style moves, recolours and |
 | src/game/render/forgeFiveVfx.ts | Distinct canvas silhouettes for the five authored Forge Five signature shots. |
 | src/game/render/interactionPrefs.ts |  |
 | src/game/render/mapPackArt.ts | seed?: number; |
+| src/game/render/neutralDeaths.ts | Three death animations per neutral kind. Each poses the body over time and adds its own marks. |
 | src/game/render/objectiveArt.ts | Dungeon objective art: the stairs-down doorway, the way-out marker and the treasure chest. |
 | src/game/render/pickupArt.ts | Enhanced drop art. Pure Canvas2D, fully procedural, and a pure function of |
 | src/game/render/pickupArtShapes.ts | Shared geometry for the shape-driven drop packs (Blueprint, Neon Arcade, |

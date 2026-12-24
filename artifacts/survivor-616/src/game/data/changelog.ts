@@ -2802,6 +2802,41 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Fixed lines in some languages where the name Lok had been translated.',
     ],
   },
+  {
+    version: '0.67.4',
+    date: '2026-12-23',
+    publishedAt: '2026-12-23T23:59:00Z',
+    kind: 'update',
+    title: 'Seen or private',
+    body: [
+      'Signed-in players can now choose next to their account whether friends see when they are on.',
+      'Once you have played for a while, you can try locked color themes from the GSix library for one visit.',
+    ],
+  },
+  {
+    version: '0.67.5',
+    date: '2026-12-24',
+    publishedAt: '2026-12-24T00:10:25Z',
+    kind: 'update',
+    title: 'The neutrals',
+    body: [
+      'Frogs, civilians, cats and bubble friends can now be hurt by enemies.',
+      'Keep one alive through a clear and it can walk with you, with its own kind of help.',
+      'There is more to find.',
+    ],
+  },
+  {
+    version: '0.67.6',
+    date: '2026-12-24',
+    publishedAt: '2026-12-24T00:10:25Z',
+    kind: 'update',
+    title: 'Last moments',
+    body: [
+      'Enemies now go out in many different ways, and what you hit them with matters.',
+      'Bees swarm, fire burns to ash, frost shatters, and a few surprises.',
+      'Safe Havens can be switched off, with something to earn in each one.',
+    ],
+  },
 ];
 
 export const CURRENT_VERSION = CHANGELOG[CHANGELOG.length - 1]!.version;

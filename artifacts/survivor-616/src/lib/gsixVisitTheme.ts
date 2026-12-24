@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { FREE_PALETTES } from './freeLinkPalettes';
+import { mayTry } from './tryLink';
+import { TRY_PALETTES } from './tryPalettes';
 
 /**
  * GSix hands its site theme to games in the link: `?lok_theme=<id>&lok_palette=<7 hex>`
@@ -15,14 +17,14 @@ export interface VisitTheme {
 const STORAGE_KEY = 'lok.visitTheme.v1';
 const ORDER = ['bg', 'ink', 'muted', 'accent', 'accentAlt', 'highlight', 'steel'] as const;
 
-export function parseVisitTheme(search: string): VisitTheme | null {
+export function parseVisitTheme(search: string, allowed: ReadonlySet<string> = FREE_PALETTES): VisitTheme | null {
   const params = new URLSearchParams(search);
   const id = params.get('lok_theme');
   const parts = params.get('lok_palette')?.split('-') ?? [];
   if (!id || !/^[a-z0-9-]{1,40}$/.test(id)) return null;
   if (parts.length !== ORDER.length || !parts.every((part) => /^[0-9a-f]{6}$/i.test(part))) return null;
   // Anyone can type a link: it only lends free themes, never one that has to be earned or bought.
-  if (!FREE_PALETTES.has(parts.join('-').toLowerCase())) return null;
+  if (!allowed.has(parts.join('-').toLowerCase())) return null;
   const colors = Object.fromEntries(ORDER.map((key, index) => [key, `#${parts[index]!.toLowerCase()}`])) as VisitTheme['colors'];
   return { id, colors };
 }
@@ -87,6 +89,8 @@ function read(): VisitTheme | null {
   current = null;
   if (typeof window === 'undefined') return current;
   try {
+    const wanted = new URLSearchParams(window.location.search).has('lok_try') ? parseVisitTheme(window.location.search, TRY_PALETTES) : null;
+    if (wanted) void mayTry('survivor616').then((ok) => { if (ok) { current = wanted; listeners.forEach((listener) => listener()); } });
     const fromUrl = parseVisitTheme(window.location.search);
     if (fromUrl) {
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(fromUrl));
