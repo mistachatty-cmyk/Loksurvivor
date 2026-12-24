@@ -7,10 +7,10 @@
   "source": "artifacts/survivor-616/src/game/data/changelog.ts",
   "updates": [
     {
-      "number": 312,
-      "version": "0.67.5",
+      "number": 313,
+      "version": "0.67.6",
       "date": "2026-12-24",
-      "publishedAt": "2026-12-24T00:30:00Z",
+      "publishedAt": "2026-12-24T00:10:25Z",
       "kind": "update",
       "categoryLabel": "Major Update",
       "categoryColor": "#22d3ee",
@@ -23,10 +23,10 @@
       ]
     },
     {
-      "number": 311,
-      "version": "0.67.4",
-      "date": "2026-12-23",
-      "publishedAt": "2026-12-23T23:45:00Z",
+      "number": 312,
+      "version": "0.67.5",
+      "date": "2026-12-24",
+      "publishedAt": "2026-12-24T00:10:25Z",
       "kind": "update",
       "categoryLabel": "Major Update",
       "categoryColor": "#22d3ee",
@@ -36,6 +36,21 @@
         "Frogs, civilians, cats and bubble friends can now be hurt by enemies.",
         "Keep one alive through a clear and it can walk with you, with its own kind of help.",
         "There is more to find."
+      ]
+    },
+    {
+      "number": 311,
+      "version": "0.67.4",
+      "date": "2026-12-23",
+      "publishedAt": "2026-12-23T23:59:00Z",
+      "kind": "update",
+      "categoryLabel": "Major Update",
+      "categoryColor": "#22d3ee",
+      "categoryLore": "The city finds a brighter rhythm.",
+      "title": "Seen or private",
+      "body": [
+        "Signed-in players can now choose next to their account whether friends see when they are on.",
+        "Once you have played for a while, you can try locked color themes from the GSix library for one visit."
       ]
     },
     {

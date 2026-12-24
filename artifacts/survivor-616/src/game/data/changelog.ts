@@ -2805,7 +2805,18 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '0.67.4',
     date: '2026-12-23',
-    publishedAt: '2026-12-23T23:45:00Z',
+    publishedAt: '2026-12-23T23:59:00Z',
+    kind: 'update',
+    title: 'Seen or private',
+    body: [
+      'Signed-in players can now choose next to their account whether friends see when they are on.',
+      'Once you have played for a while, you can try locked color themes from the GSix library for one visit.',
+    ],
+  },
+  {
+    version: '0.67.5',
+    date: '2026-12-24',
+    publishedAt: '2026-12-24T00:10:25Z',
     kind: 'update',
     title: 'The neutrals',
     body: [
@@ -2815,9 +2826,9 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
   },
   {
-    version: '0.67.5',
+    version: '0.67.6',
     date: '2026-12-24',
-    publishedAt: '2026-12-24T00:30:00Z',
+    publishedAt: '2026-12-24T00:10:25Z',
     kind: 'update',
     title: 'Last moments',
     body: [
