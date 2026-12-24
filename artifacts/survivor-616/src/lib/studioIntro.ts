@@ -62,7 +62,9 @@ export async function playStudioIntro(options: { ready?: Promise<unknown>; label
 
 async function present(options: { ready?: Promise<unknown>; labels?: () => Labels }): Promise<void> {
   const testing = stored('lok-launch-base') !== null;
-  if (location.search || (navigator.webdriver && !testing)) return;
+  // The Lok bar, the arcade and theme links add harmless words to the address; only a real deep link skips.
+  const deep = Array.from(new URLSearchParams(location.search).keys()).some((k) => !/^(lsw|lsl|arcade|ref|from|source|via|v|quality|fbclid|gclid|lok_theme|lok_palette|lok_finish|lok_try|utm_\w+)$/.test(k));
+  if (deep || (navigator.webdriver && !testing)) return;
   try {
     if (window.sessionStorage.getItem('lok-launch-played')) return;
     window.sessionStorage.setItem('lok-launch-played', '1');
@@ -72,9 +74,9 @@ async function present(options: { ready?: Promise<unknown>; labels?: () => Label
   cover.style.cssText = 'position:fixed;inset:0;background:#14171a;z-index:2147482999';
   document.body.appendChild(cover);
   const lift = () => cover.remove();
-  const giveUp = window.setTimeout(lift, 3000);
+  const giveUp = window.setTimeout(lift, 6000);
   let late = false;
-  window.setTimeout(() => { late = true; }, 3000);
+  window.setTimeout(() => { late = true; }, 6000);
   try {
     const api = await loadStudioIntro();
     if (!api || late) return;                       // never interrupt a player who is already in the game
