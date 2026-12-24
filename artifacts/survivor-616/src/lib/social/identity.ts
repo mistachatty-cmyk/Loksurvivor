@@ -1,7 +1,8 @@
 /**
  * Name and picture for the player card, taken from whatever the player signed in with.
- * Pictures are only ever shown from the sign-in providers' own image hosts, because a card
- * stored by one player is displayed on other players' screens.
+ * Pictures are only ever shown from the sign-in providers' own image hosts, or from the drawn
+ * pictures gsix.online serves itself, because a card stored by one player is displayed on other
+ * players' screens.
  */
 const AVATAR_HOSTS = [
   'cdn.discordapp.com',
@@ -13,13 +14,17 @@ const AVATAR_HOSTS = [
   'secure.gravatar.com',
 ];
 
+/** gsix.online's own pictures: a generated face, or game art picked on the profile page. Nothing else on that host. */
+const GSIX_PICTURE = /^\/(avatar\/[a-z0-9-]{8,24}|art\/[a-z0-9]+\/(character|enemy|ally|pet)-[a-z0-9-]{1,48}\.pfp)\.svg$/;
+
 /** The URL if it is https on a known picture host, else null. */
 export function safeAvatarUrl(value: unknown): string | null {
   if (typeof value !== 'string' || value.length > 500) return null;
   try {
     const url = new URL(value);
     if (url.protocol !== 'https:') return null;
-    return AVATAR_HOSTS.includes(url.hostname) ? url.toString() : null;
+    const ours = url.hostname === 'gsix.online' && GSIX_PICTURE.test(url.pathname) && !url.search && !url.port;
+    return ours || AVATAR_HOSTS.includes(url.hostname) ? url.toString() : null;
   } catch {
     return null;
   }

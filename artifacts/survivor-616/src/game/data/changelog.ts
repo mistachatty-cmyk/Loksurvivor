@@ -2848,6 +2848,16 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Leftover effects clear when you change floors, and buzzing and flames respect reduced motion.',
     ],
   },
+  {
+    version: '0.67.8',
+    date: '2026-12-24',
+    publishedAt: '2026-12-24T12:00:00Z',
+    kind: 'update',
+    title: 'Your picture travels with you',
+    body: [
+      'A picture you choose on your gsix.online profile now shows on your friend and crew card.',
+    ],
+  },
 ];
 
 export const CURRENT_VERSION = CHANGELOG[CHANGELOG.length - 1]!.version;
