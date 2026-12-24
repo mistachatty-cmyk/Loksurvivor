@@ -67,7 +67,6 @@ async function present(options: { ready?: Promise<unknown>; labels?: () => Label
   if (deep || (navigator.webdriver && !testing)) return;
   try {
     if (window.sessionStorage.getItem('lok-launch-played')) return;
-    window.sessionStorage.setItem('lok-launch-played', '1');
   } catch { /* storage unavailable: play anyway */ }
   // Cover the game at once so its title screen does not flash before the intro.
   const cover = document.createElement('div');
@@ -80,6 +79,8 @@ async function present(options: { ready?: Promise<unknown>; labels?: () => Label
   try {
     const api = await loadStudioIntro();
     if (!api || late) return;                       // never interrupt a player who is already in the game
+    // Marked only once it really plays, so a slow or failed try gets another chance on reload.
+    try { window.sessionStorage.setItem('lok-launch-played', '1'); } catch { /* storage unavailable */ }
     const done = api.play({ ready: options.ready, labels: options.labels?.() });
     window.clearTimeout(giveUp);
     lift();
