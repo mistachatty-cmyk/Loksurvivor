@@ -239,6 +239,9 @@ function resumeScreen(): Screen | null {
 /** Set when a link (`?hall=lok`, used by the Queens N Kings door) asks to land in the Lok hall. */
 let deepLinkRoom: 'hall.lok' | null = null;
 
+/** `?screen=card-shop`: the GSix LokDex sends collectors straight to the card shop, in every build. */
+const wantsCardShop = () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('screen') === 'card-shop';
+
 function initialScreen(): Screen {
   if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('hall') === 'lok') {
     deepLinkRoom = 'hall.lok';
@@ -308,6 +311,7 @@ function initialScreen(): Screen {
     }
     if (requested === 'sector-command') return { name: 'sector-command' };
   }
+  if (wantsCardShop() && photosensitivityNoticeHidden()) return { name: 'card-shop' };
   // Lok Services, GSIX, then this notice, then the title screen.
   return photosensitivityNoticeHidden() ? { name: 'intro' } : { name: 'photosensitivity-notice' };
 }
@@ -681,7 +685,7 @@ function Game() {
       );
 
     case 'photosensitivity-notice':
-      return <PhotosensitivityNotice onContinue={beforeTitle ? () => { setBeforeTitle(false); setScreen({ name: 'intro' }); } : enterAfterIntro} />;
+      return <PhotosensitivityNotice onContinue={beforeTitle ? () => { setBeforeTitle(false); setScreen(wantsCardShop() ? { name: 'card-shop' } : { name: 'intro' }); } : enterAfterIntro} />;
 
     case 'starter-lokpet-encounter':
       return (
