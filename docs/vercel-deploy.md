@@ -44,6 +44,8 @@ commit (Vercel API / MCP `create_deployment`). Never release from a feature bran
 2026-11-29 rolled production back 127 commits.
 
 ## Release log
+- 2026-12-24: Survivor 616 0.68.0 (card shop link), main `a1c0b058` (built from `release/2026-12-24-card-shop-build`
+  `1b3d5a0b`), production, `dpl_C3cipLqL4YVsKmEktqJdW62L6yKS`, READY. Rollback `dpl_DLGx7Y7CbYahHc49Dcv5h6kFsaDQ`. Approved by Eric.
 - 2026-12-24: Survivor 616 0.67.9, main `061ea3fe` (built from `release/2026-12-24-profile-art-build` `da0ce487`),
   production, `dpl_DLGx7Y7CbYahHc49Dcv5h6kFsaDQ`, READY, survivor.gsix.online. Main now also carries the 0.67.8 intro
   fix that had been released from a branch and was missing from main. Approved by Eric.
