@@ -2879,6 +2879,17 @@ export const CHANGELOG: ChangelogEntry[] = [
       'A link from your LokDex now opens the card shop directly.',
     ],
   },
+  {
+    version: '0.68.1',
+    date: '2026-12-28',
+    publishedAt: '2026-12-28T15:00:00Z',
+    kind: 'hotfix',
+    title: 'Clear title screen',
+    body: [
+      'The device tuning card waits for the Hideout instead of covering the title screen.',
+      'Sign in no longer sits under the full screen button.',
+    ],
+  },
 ];
 
 export const CURRENT_VERSION = CHANGELOG[CHANGELOG.length - 1]!.version;

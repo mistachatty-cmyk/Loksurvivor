@@ -143,7 +143,7 @@ export function IntroScreen({ onBegin, onSignIn }: IntroScreenProps) {
           animate={{ opacity: 1 }}
           transition={{ duration: 1, delay: 0.4 }}
           onClick={onSignIn}
-          className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20 rounded-full border border-white/15 bg-black/30 px-4 py-2 text-[11px] font-bold uppercase tracking-widest text-white/60 hover:text-white/90 hover:border-white/30 transition-colors"
+          className="absolute top-4 right-16 sm:top-6 sm:right-20 z-20 rounded-full border border-white/15 bg-black/30 px-4 py-2 text-[11px] font-bold uppercase tracking-widest text-white/60 hover:text-white/90 hover:border-white/30 transition-colors"
           data-testid="button-intro-sign-in"
         >
           Sign in
