@@ -774,7 +774,7 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
         onClick={() => setShowLorePopup(true)}
           aria-haspopup="dialog"
           aria-expanded={showLorePopup}
-        className="fixed left-3 top-3 z-50 inline-flex min-h-11 items-center gap-2 rounded-sm border border-red-500/80 bg-red-950/90 px-3.5 font-mono text-[10px] font-bold uppercase tracking-wider text-red-200 shadow-[0_0_15px_rgba(239,68,68,0.25)] backdrop-blur transition hover:border-red-400 hover:bg-red-900/90 hover:text-white sm:left-5 sm:top-5"
+        className="fixed left-3 top-[calc(0.75rem+var(--lok-top,env(safe-area-inset-top,0px)))] z-50 inline-flex min-h-11 items-center gap-2 rounded-sm border border-red-500/80 bg-red-950/90 px-3.5 font-mono text-[10px] font-bold uppercase tracking-wider text-red-200 shadow-[0_0_15px_rgba(239,68,68,0.25)] backdrop-blur transition hover:border-red-400 hover:bg-red-900/90 hover:text-white sm:left-5 sm:top-[calc(1.25rem+var(--lok-top,env(safe-area-inset-top,0px)))]"
         data-testid="button-hub-mission-briefing"
         title={t('hub.missionBriefingTitle')}
       >
@@ -786,7 +786,7 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
         <button
           type="button"
           onClick={onOpenRunSetup}
-          className="fixed right-[max(0.75rem,var(--safe-right))] top-[max(0.75rem,var(--safe-top))] z-50 inline-flex min-h-11 active:scale-95 items-center gap-2 border border-cyan-200/45 bg-slate-950/90 px-3 font-mono text-[10px] font-bold uppercase tracking-wider text-cyan-50 shadow-[0_6px_24px_rgba(0,0,0,.36)] backdrop-blur transition hover:border-cyan-100 hover:bg-slate-900 sm:right-5 sm:top-5"
+          className="fixed right-[max(0.75rem,var(--safe-right))] top-[max(0.75rem,var(--safe-top))] z-50 inline-flex min-h-11 active:scale-95 items-center gap-2 border border-cyan-200/45 bg-slate-950/90 px-3 font-mono text-[10px] font-bold uppercase tracking-wider text-cyan-50 shadow-[0_6px_24px_rgba(0,0,0,.36)] backdrop-blur transition hover:border-cyan-100 hover:bg-slate-900 sm:right-5 sm:top-[calc(1.25rem+var(--lok-top,env(safe-area-inset-top,0px)))]"
           data-testid="button-open-run-setup"
           title={t('hub.looksLokpetsTitle')}
         >
@@ -795,7 +795,7 @@ export function HubScreen({ roomId, onChangeRoom, onOpen, onOpenMapEditor, onOpe
         </button>
       )}
       {companion && (
-        <div className="fixed right-[max(0.75rem,var(--safe-right))] top-[calc(4rem+var(--safe-top))] z-40 flex max-w-56 items-center gap-2 border border-pink-200/35 bg-slate-950/90 p-2 shadow-xl backdrop-blur sm:right-5 sm:top-20" data-testid="hideout-lokpet-companion">
+        <div className="fixed right-[max(0.75rem,var(--safe-right))] top-[calc(4rem+var(--safe-top))] z-40 flex max-w-56 items-center gap-2 border border-pink-200/35 bg-slate-950/90 p-2 shadow-xl backdrop-blur sm:right-5 sm:top-[calc(5rem+var(--lok-top,env(safe-area-inset-top,0px)))]" data-testid="hideout-lokpet-companion">
           <LokPetIcon silhouette={companion.roll.silhouette} palette={petEvolvedLook(companion).palette} overlays={petEvolvedLook(companion).overlays} size={42} />
           <div className="min-w-0">
             <p className="truncate text-[10px] font-black uppercase text-pink-100">{companion.name ?? companion.roll.name}</p>

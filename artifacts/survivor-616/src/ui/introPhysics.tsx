@@ -353,7 +353,7 @@ export function IntroPhysicsReset() {
       whileHover={{ opacity: 0.9 }}
       whileTap={{ scale: 0.96 }}
       onClick={context.reset}
-      className="fixed bottom-4 left-4 z-30 border border-white/25 bg-black/55 px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-white/90 backdrop-blur-sm sm:bottom-6 sm:left-6"
+      className="fixed bottom-[calc(1rem+var(--lok-bottom,env(safe-area-inset-bottom,0px)))] left-4 z-30 border border-white/25 bg-black/55 px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-white/90 backdrop-blur-sm sm:bottom-[calc(1.5rem+var(--lok-bottom,env(safe-area-inset-bottom,0px)))] sm:left-6"
       aria-label="Reset intro layout"
       data-testid="button-reset-intro-layout"
     >

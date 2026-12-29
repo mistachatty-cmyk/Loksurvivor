@@ -123,7 +123,7 @@ export function IntroScreen({ onBegin, onSignIn }: IntroScreenProps) {
         onClick={cycleUiLook}
         aria-label="Roll the look"
         title="Roll the look"
-        className="fixed bottom-4 left-4 z-30 flex items-center gap-1.5 rounded-full border border-white/15 bg-black/40 px-3 py-1.5 text-[10px] uppercase tracking-widest text-white/60 transition-colors hover:border-white/30 hover:text-white/90 active:scale-95"
+        className="fixed bottom-[calc(1rem+var(--lok-bottom,env(safe-area-inset-bottom,0px)))] left-4 z-30 flex items-center gap-1.5 rounded-full border border-white/15 bg-black/40 px-3 py-1.5 text-[10px] uppercase tracking-widest text-white/60 transition-colors hover:border-white/30 hover:text-white/90 active:scale-95"
         data-testid="button-intro-roll-look"
       >
         <Dices className="h-3 w-3" aria-hidden="true" />

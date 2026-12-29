@@ -3,7 +3,7 @@
   "short_name": "616 Survivor",
   "description": "Survive the night across a fictionalized Grand Rapids, one block and one wave at a time.",
   "start_url": "/",
-  "display": "standalone",
+  "display": "fullscreen", "display_override": ["fullscreen", "standalone"],
   "background_color": "#0a0a0b",
   "theme_color": "#0a0a0b",
   "icons": [

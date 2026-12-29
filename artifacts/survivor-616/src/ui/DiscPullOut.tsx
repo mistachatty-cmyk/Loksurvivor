@@ -112,7 +112,7 @@ export function DiscPullOut({ trackId, item, lite, onClose }: DiscPullOutProps) 
       role="dialog"
       aria-modal="true"
       aria-label={item.title}
-      className="pullout fixed inset-0 z-[80] flex flex-col overflow-hidden bg-black text-white"
+      className="safe-edges pullout fixed inset-0 z-[80] flex flex-col overflow-hidden bg-black text-white"
       data-testid="disc-pullout"
       data-paused={playingThis ? undefined : ''}
       data-leaving={leaving ? '' : undefined}
@@ -129,7 +129,7 @@ export function DiscPullOut({ trackId, item, lite, onClose }: DiscPullOutProps) 
         }}
       />
 
-      <div className="relative z-10 flex items-center justify-between px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+      <div className="relative z-10 flex items-center justify-between px-3 pt-[max(0.75rem,var(--lok-top,env(safe-area-inset-top,0px)))]">
         <button
           ref={closeRef}
           type="button"
@@ -168,7 +168,7 @@ export function DiscPullOut({ trackId, item, lite, onClose }: DiscPullOutProps) 
         </div>
       </div>
 
-      <div className="relative z-10 mt-auto flex flex-col gap-3 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+      <div className="relative z-10 mt-auto flex flex-col gap-3 px-5 pb-[max(1.25rem,var(--lok-bottom,env(safe-area-inset-bottom,0px)))]">
         <div className="text-center">
           <h2 className="truncate text-xl font-black uppercase tracking-wide">{item.title}</h2>
           {item.fine ? <p className="mt-1 truncate font-mono text-[10px] uppercase tracking-[0.2em] text-white/55">{item.fine}</p> : null}

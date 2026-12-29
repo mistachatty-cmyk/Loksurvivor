@@ -100,7 +100,7 @@ export function ChoiceEventOverlay({ eventId, petId, propId, onClose }: ChoiceEv
   return (
     <ViewportOverlay>
     <div
-      className="fixed inset-0 z-[130] overflow-y-auto bg-black/85 backdrop-blur-sm"
+      className="safe-edges fixed inset-0 z-[130] overflow-y-auto bg-black/85 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="choice-event-title"

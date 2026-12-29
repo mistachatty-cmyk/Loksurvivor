@@ -140,7 +140,7 @@ export function RunGameBar(props: RunGameBarProps) {
   return (
     <div
       className="pointer-events-none absolute inset-x-0 bottom-0 z-40"
-      style={{ paddingBottom: 'max(0.3rem, env(safe-area-inset-bottom))', paddingLeft: 'max(0.3rem, env(safe-area-inset-left))', paddingRight: 'max(0.3rem, env(safe-area-inset-right))' }}
+      style={{ paddingBottom: 'max(0.3rem, var(--lok-bottom,env(safe-area-inset-bottom,0px)))', paddingLeft: 'max(0.3rem, var(--lok-left,env(safe-area-inset-left,0px)))', paddingRight: 'max(0.3rem, var(--lok-right,env(safe-area-inset-right,0px)))' }}
       data-pad-scope={props.padMenu ? true : undefined} data-testid="run-game-bar"
       data-ready={ready ? 'true' : 'false'}
     >

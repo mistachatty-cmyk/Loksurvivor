@@ -144,7 +144,7 @@ export function RunSetupScreen({ intent, areaId, challengeIds = [], onBack, onCo
   };
 
   return (
-    <main className="min-h-[100dvh] bg-[#05060b] px-3 py-4 text-white sm:px-6 sm:py-7" data-testid="screen-run-setup">
+    <main className="safe-edges min-h-[100dvh] bg-[#05060b] px-3 py-4 text-white sm:px-6 sm:py-7" data-testid="screen-run-setup">
       <div className="mx-auto w-full max-w-5xl">
         {isLaunch && briefingArea ? (
           <section className="mb-4 border border-cyan-200/25 bg-cyan-950/15 p-4 sm:p-5" data-testid="run-briefing-card">

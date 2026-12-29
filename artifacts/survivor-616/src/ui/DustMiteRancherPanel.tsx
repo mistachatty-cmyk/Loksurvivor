@@ -291,7 +291,7 @@ export function DustMiteRancherPanel({ onBack, onOpenLokPetBattle, initialCatego
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#0e0a05] via-[#140e07] to-black text-amber-50 p-4 sm:p-6 font-sans">
+    <div className="safe-edges min-h-screen bg-gradient-to-b from-[#0e0a05] via-[#140e07] to-black text-amber-50 p-4 sm:p-6 font-sans">
       {/* Top Header */}
       <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4 border-b border-amber-500/30 pb-4">
         <div className="flex items-center gap-3">

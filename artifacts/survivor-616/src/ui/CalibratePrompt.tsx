@@ -73,7 +73,7 @@ export function CalibratePrompt({ screenName }: { screenName: string }) {
   };
 
   if (QUIET_SCREENS.includes(screenName)) return null;
-  const card = 'fixed bottom-3 left-3 z-[70] w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl border-[3px] p-3 text-sm shadow-xl';
+  const card = 'fixed bottom-[calc(0.75rem+var(--lok-bottom,env(safe-area-inset-bottom,0px)))] left-3 z-[70] w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl border-[3px] p-3 text-sm shadow-xl';
   const style = { background: '#FAF6EE', borderColor: '#3b2a20', color: '#3b2a20', boxShadow: '0 4px 0 #3b2a20' } as const;
   const btn = 'rounded-lg border-[3px] px-3 py-2 text-xs font-black';
 

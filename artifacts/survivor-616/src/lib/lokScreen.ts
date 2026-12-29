@@ -13,7 +13,7 @@ function toast(message: string) {
   const el = document.createElement('div');
   el.setAttribute('role', 'status');
   el.textContent = message;
-  el.style.cssText = 'position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(92vw,420px);padding:12px 16px;background:#07061a;border:2px solid #38f2ff;color:#fff;font:600 14px system-ui,sans-serif;text-align:center;z-index:2147483600';
+  el.style.cssText = 'position:fixed;left:50%;bottom:max(24px,var(--lok-bottom,env(safe-area-inset-bottom,0px)));transform:translateX(-50%);max-width:min(92vw,420px);padding:12px 16px;background:#07061a;border:2px solid #38f2ff;color:#fff;font:600 14px system-ui,sans-serif;text-align:center;z-index:2147483600';
   document.body.append(el);
   window.setTimeout(() => el.remove(), 4200);
 }

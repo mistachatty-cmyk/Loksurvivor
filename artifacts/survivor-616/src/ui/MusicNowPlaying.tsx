@@ -24,8 +24,8 @@ export function MusicNowPlaying({ placement = 'default', onOpenMusic }: { placem
   useEffect(() => {
     if (!expanded) setMoreOpen(false);
   }, [expanded]);
-  const compactDock = placement === 'inline' ? 'relative' : placement === 'menu' ? 'fixed bottom-3 right-3 z-[100]' : 'fixed left-3 top-3 z-[100]';
-  const expandedDock = placement === 'inline' ? 'relative' : placement === 'menu' ? 'fixed bottom-3 right-3 z-[100]' : 'fixed left-3 top-3 z-[100]';
+  const compactDock = placement === 'inline' ? 'relative' : placement === 'menu' ? 'fixed bottom-[calc(0.75rem+var(--lok-bottom,env(safe-area-inset-bottom,0px)))] right-3 z-[100]' : 'fixed left-3 top-[calc(0.75rem+var(--lok-top,env(safe-area-inset-top,0px)))] z-[100]';
+  const expandedDock = placement === 'inline' ? 'relative' : placement === 'menu' ? 'fixed bottom-[calc(0.75rem+var(--lok-bottom,env(safe-area-inset-bottom,0px)))] right-3 z-[100]' : 'fixed left-3 top-[calc(0.75rem+var(--lok-top,env(safe-area-inset-top,0px)))] z-[100]';
 
   const playRandomUnlocked = () => {
     const unlocked = player.tracks.filter((track) => !track.locked);

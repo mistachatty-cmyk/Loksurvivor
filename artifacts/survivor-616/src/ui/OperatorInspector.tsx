@@ -120,7 +120,7 @@ export function OperatorInspector({ entries, startId, selectedId, onSelect, onCl
       role="dialog"
       aria-modal="true"
       aria-label={`Inspect ${character.name}`}
-      className="fixed inset-0 z-[110] flex flex-col bg-black/90 text-white outline-none backdrop-blur-sm"
+      className="safe-edges fixed inset-0 z-[110] flex flex-col bg-black/90 text-white outline-none backdrop-blur-sm"
       data-testid="panel-operator-inspector"
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
     >

@@ -471,7 +471,7 @@ export function MapBuilder({ onBack, onLaunch }: MapBuilderProps) {
     : undefined;
 
   return (
-    <div data-ui-theme={meta.uiTheme} className="min-h-[100dvh] overflow-x-hidden bg-[#071116] text-slate-100">
+    <div data-ui-theme={meta.uiTheme} className="safe-edges min-h-[100dvh] overflow-x-hidden bg-[#071116] text-slate-100">
       <div className="pointer-events-none fixed inset-0 z-0 opacity-50" style={{ background: 'radial-gradient(circle at 80% 0%, rgba(21, 102, 112, .2), transparent 40%)' }} />
       <header className="relative z-10 border-b border-cyan-200/15 bg-[#0b171c]/95 px-4 py-4 shadow-[0_12px_50px_rgba(0,0,0,.22)] sm:px-7">
         <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-4">
@@ -812,7 +812,7 @@ export function MapBuilder({ onBack, onLaunch }: MapBuilderProps) {
           )}
         </aside>
       </main>
-      {notice && <div className="fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 border border-cyan-100/30 bg-[#0b171c] px-4 py-3 font-mono text-[10px] font-bold uppercase tracking-widest text-cyan-100 shadow-[0_12px_35px_rgba(0,0,0,.35)]"><Check className="h-4 w-4 text-emerald-300" /> {notice}</div>}
+      {notice && <div className="fixed bottom-[calc(1.25rem+var(--lok-bottom,env(safe-area-inset-bottom,0px)))] left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 border border-cyan-100/30 bg-[#0b171c] px-4 py-3 font-mono text-[10px] font-bold uppercase tracking-widest text-cyan-100 shadow-[0_12px_35px_rgba(0,0,0,.35)]"><Check className="h-4 w-4 text-emerald-300" /> {notice}</div>}
     </div>
   );
 }

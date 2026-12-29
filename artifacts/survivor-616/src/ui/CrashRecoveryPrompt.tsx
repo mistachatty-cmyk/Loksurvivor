@@ -15,7 +15,7 @@ export function CrashRecoveryPrompt() {
     <div
       role="alert"
       data-testid="crash-recovery-prompt"
-      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[300] mx-auto max-h-[45dvh] max-w-sm overflow-y-auto border border-sky-300/60 bg-[#0a2540]/95 px-4 py-3 text-sky-100 shadow-[0_0_24px_rgba(56,189,248,0.25)]"
+      className="fixed inset-x-3 bottom-[max(0.75rem,var(--lok-bottom,env(safe-area-inset-bottom,0px)))] z-[300] mx-auto max-h-[45dvh] max-w-sm overflow-y-auto border border-sky-300/60 bg-[#0a2540]/95 px-4 py-3 text-sky-100 shadow-[0_0_24px_rgba(56,189,248,0.25)]"
     >
       <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-sky-300">{t('crash.recovered.title')}</p>
       <p className="mt-1.5 text-sm leading-snug">{t('crash.recovered.body')}</p>

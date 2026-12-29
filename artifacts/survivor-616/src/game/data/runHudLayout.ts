@@ -34,8 +34,8 @@ export const RUN_HUD_ZONES: Record<RunHudZoneId, RunHudZoneDefinition> = {
 
 export const RUN_HUD_ZONE_CLASSES: Record<RunHudZoneId, string> = {
   'top-bar': 'absolute inset-x-0 top-0 min-h-8',
-  'primary-signal': 'absolute left-1/2 top-[max(2.15rem,calc(env(safe-area-inset-top)+2rem))] h-6 w-[min(62vw,310px)] -translate-x-1/2',
-  'intel-drawer': 'absolute right-1 top-[max(2.15rem,calc(env(safe-area-inset-top)+2rem))] max-h-[min(56dvh,430px)] w-[min(78vw,300px)]',
+  'primary-signal': 'absolute left-1/2 top-[max(2.15rem,calc(var(--lok-top,env(safe-area-inset-top,0px))+2rem))] h-6 w-[min(62vw,310px)] -translate-x-1/2',
+  'intel-drawer': 'absolute right-1 top-[max(2.15rem,calc(var(--lok-top,env(safe-area-inset-top,0px))+2rem))] max-h-[min(56dvh,430px)] w-[min(78vw,300px)]',
   'bottom-left': 'absolute bottom-3 left-3 max-h-[min(32dvh,270px)]',
   'bottom-center': 'absolute bottom-2 left-1/2 max-h-[min(24dvh,150px)] w-[min(72vw,240px)] -translate-x-1/2',
   'bottom-right': 'absolute bottom-5 right-3 h-16 w-16 sm:bottom-8 sm:right-6 sm:h-20 sm:w-20',

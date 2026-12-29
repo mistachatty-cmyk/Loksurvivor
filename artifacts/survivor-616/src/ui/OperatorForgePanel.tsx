@@ -398,7 +398,7 @@ export function OperatorForgePanel({ onClose }: OperatorForgePanelProps) {
   const freeSlots = Math.max(0, slotsEarned - saved.length);
 
   return createPortal(
-    <div className="fixed inset-0 z-[110] overflow-y-auto bg-background text-white" data-testid="panel-operator-forge" role="dialog" aria-modal="true" aria-label={tab === 'studio' ? 'Character Studio' : 'Operator Forge'}>
+    <div className="safe-edges fixed inset-0 z-[110] overflow-y-auto bg-background text-white" data-testid="panel-operator-forge" role="dialog" aria-modal="true" aria-label={tab === 'studio' ? 'Character Studio' : 'Operator Forge'}>
       <div className="mx-auto max-w-6xl px-4 pb-24 pt-5 sm:px-6">
         <div className="flex items-start justify-between gap-4">
           <div>

@@ -473,14 +473,14 @@ export function PartyInviteToast() {
   if (!invite) return null;
   if (invite.follow) {
     return (
-      <div className="fixed bottom-4 left-1/2 z-[80] w-[min(92vw,360px)] -translate-x-1/2 rounded-2xl border-[3px] p-3" role="status" style={{ background: CREAM, borderColor: ESPRESSO, color: ESPRESSO }} data-testid="crew-follow-card">
+      <div className="fixed bottom-[calc(1rem+var(--lok-bottom,env(safe-area-inset-bottom,0px)))] left-1/2 z-[80] w-[min(92vw,360px)] -translate-x-1/2 rounded-2xl border-[3px] p-3" role="status" style={{ background: CREAM, borderColor: ESPRESSO, color: ESPRESSO }} data-testid="crew-follow-card">
         <div className="text-sm font-black">{t('crew.follow.going', { name: invite.from || t('lokParty.online.friend') })}</div>
         <button type="button" {...press(() => setInvite(null))} className="mt-2 w-full rounded-xl border-[3px] py-2 font-black" style={{ borderColor: ESPRESSO }}>{t('crew.follow.stay')}</button>
       </div>
     );
   }
   return (
-    <div className="fixed bottom-4 left-1/2 z-[80] w-[min(92vw,360px)] -translate-x-1/2 rounded-2xl border-[3px] p-3" style={{ background: CREAM, borderColor: ESPRESSO, color: ESPRESSO, boxShadow: `0 5px 0 ${ESPRESSO}` }} data-testid="party-invite-toast">
+    <div className="fixed bottom-[calc(1rem+var(--lok-bottom,env(safe-area-inset-bottom,0px)))] left-1/2 z-[80] w-[min(92vw,360px)] -translate-x-1/2 rounded-2xl border-[3px] p-3" style={{ background: CREAM, borderColor: ESPRESSO, color: ESPRESSO, boxShadow: `0 5px 0 ${ESPRESSO}` }} data-testid="party-invite-toast">
       <div className="text-sm font-black">{t('lokParty.online.invited', { name: invite.from || t('lokParty.online.friend') })}</div>
       {warned ? <p className="mt-1 text-xs font-bold text-red-700">{t('lokParty.online.leaveRun')}</p> : null}
       <div className="mt-2 flex gap-2">

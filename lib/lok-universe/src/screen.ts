@@ -341,10 +341,10 @@ export function screenGlyph(kind: "enter" | "exit" | "popout" | "return"): strin
 }
 
 export function placeStyle(place: ScreenButtonPlace, inset = 10): string {
-  const v = `max(${inset}px, env(safe-area-inset-top))`;
-  const b = `max(${inset}px, env(safe-area-inset-bottom))`;
-  const l = `max(${inset}px, env(safe-area-inset-left))`;
-  const r = `max(${inset}px, env(safe-area-inset-right))`;
+  const v = `max(${inset}px, var(--lok-top, env(safe-area-inset-top, 0px)))`;
+  const b = `max(${inset}px, var(--lok-bottom, env(safe-area-inset-bottom, 0px)))`;
+  const l = `max(${inset}px, var(--lok-left, env(safe-area-inset-left, 0px)))`;
+  const r = `max(${inset}px, var(--lok-right, env(safe-area-inset-right, 0px)))`;
   switch (place) {
     case "top-left":
       return `top:${v};left:${l};`;

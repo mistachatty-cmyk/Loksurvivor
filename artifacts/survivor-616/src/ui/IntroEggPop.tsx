@@ -45,7 +45,7 @@ export function IntroEggPop() {
 
   if (!egg) return null;
   return (
-    <div className="pointer-events-none fixed bottom-4 right-4 z-40 max-w-[16rem]" role="status" data-testid={`intro-egg-${egg.id}`}>
+    <div className="pointer-events-none fixed bottom-[calc(1rem+var(--lok-bottom,env(safe-area-inset-bottom,0px)))] right-4 z-40 max-w-[16rem]" role="status" data-testid={`intro-egg-${egg.id}`}>
       <style>{`
         @keyframes intro-egg-pop { 0% { transform: translateY(16px) scale(.9); opacity: 0 } 12%,88% { transform: none; opacity: 1 } 100% { transform: translateY(8px); opacity: 0 } }
         @media (prefers-reduced-motion: reduce) { .intro-egg-badge { animation: none !important } }

@@ -1854,7 +1854,7 @@ export function RunScreen({
       {/* Top HUD */}
       <div
         className="pointer-events-none absolute inset-x-0 top-0 z-40 p-1"
-        style={{ paddingTop: 'max(0.25rem, env(safe-area-inset-top))', paddingLeft: 'max(0.25rem, env(safe-area-inset-left))', paddingRight: 'max(0.25rem, env(safe-area-inset-right))' }}
+        style={{ paddingTop: 'max(0.25rem, var(--lok-top,env(safe-area-inset-top,0px)))', paddingLeft: 'max(0.25rem, var(--lok-left,env(safe-area-inset-left,0px)))', paddingRight: 'max(0.25rem, var(--lok-right,env(safe-area-inset-right,0px)))' }}
         data-testid="run-hud-safe-zone"
       >
         <div className="flex h-8 items-start gap-1.5">
@@ -1965,7 +1965,7 @@ export function RunScreen({
 
         {primaryHudSignal ? (
           <div
-            className="absolute left-1/2 top-[max(2.15rem,calc(env(safe-area-inset-top)+2rem))] flex h-6 w-[min(62vw,310px)] -translate-x-1/2 items-center justify-center gap-1.5 overflow-hidden border bg-black/78 px-2 font-mono text-[8px] font-bold uppercase tracking-wider shadow-sm"
+            className="absolute left-1/2 top-[max(2.15rem,calc(var(--lok-top,env(safe-area-inset-top,0px))+2rem))] flex h-6 w-[min(62vw,310px)] -translate-x-1/2 items-center justify-center gap-1.5 overflow-hidden border bg-black/78 px-2 font-mono text-[8px] font-bold uppercase tracking-wider shadow-sm"
             style={{ borderColor: `${primaryHudSignal.accent}66`, color: primaryHudSignal.accent }}
             data-testid="run-hud-primary-signal"
             aria-live={primaryHudSignal.urgent ? 'assertive' : 'polite'}
@@ -1977,7 +1977,7 @@ export function RunScreen({
 
         {hudIntelOpen ? (
           <aside
-            className="pointer-events-auto absolute right-1 top-[max(2.15rem,calc(env(safe-area-inset-top)+2rem))] max-h-[min(56dvh,430px)] w-[min(78vw,300px)] space-y-1 overflow-y-auto overscroll-contain border border-cyan-200/25 bg-[#050911]/94 p-1.5 shadow-[0_0_24px_rgba(0,0,0,.45)]"
+            className="pointer-events-auto absolute right-1 top-[max(2.15rem,calc(var(--lok-top,env(safe-area-inset-top,0px))+2rem))] max-h-[min(56dvh,430px)] w-[min(78vw,300px)] space-y-1 overflow-y-auto overscroll-contain border border-cyan-200/25 bg-[#050911]/94 p-1.5 shadow-[0_0_24px_rgba(0,0,0,.45)]"
             data-testid="run-intel-drawer"
             aria-label="Run details"
           >
@@ -2199,7 +2199,7 @@ export function RunScreen({
 
       {hud?.millionHorde ? (
         <div
-          className="pointer-events-none absolute left-1/2 top-[max(4rem,calc(env(safe-area-inset-top)+3.85rem))] z-40 -translate-x-1/2 border border-red-300/35 bg-black/80 px-2.5 py-1 text-center font-mono uppercase shadow-[0_0_18px_rgba(248,113,113,.18)]"
+          className="pointer-events-none absolute left-1/2 top-[max(4rem,calc(var(--lok-top,env(safe-area-inset-top,0px))+3.85rem))] z-40 -translate-x-1/2 border border-red-300/35 bg-black/80 px-2.5 py-1 text-center font-mono uppercase shadow-[0_0_18px_rgba(248,113,113,.18)]"
           data-testid="hud-million-horde"
         >
           <span className="block text-[10px] font-black tracking-[.18em] text-red-200">{formatPopulation(hud.millionHorde.population)} horde</span>
@@ -2607,7 +2607,7 @@ export function RunScreen({
           two interactive panels overlap. It reappears the instant either
           closes. */}
       {!hudIntelOpen && !liveDashboardOpen ? (
-      <div className="absolute right-2 top-[max(4.25rem,calc(env(safe-area-inset-top)+4rem))] z-40 flex items-stretch sm:right-5">
+      <div className="absolute right-2 top-[max(4.25rem,calc(var(--lok-top,env(safe-area-inset-top,0px))+4rem))] z-40 flex items-stretch sm:right-5">
         <button
           type="button"
           onClick={openQueuedPrize}
@@ -2692,8 +2692,8 @@ export function RunScreen({
         <div
           className="ui-fade-in absolute inset-0 flex items-end justify-start bg-black/55 p-3"
           style={{
-            paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))',
-            paddingLeft: 'max(0.75rem, env(safe-area-inset-left))',
+            paddingBottom: 'max(0.75rem, var(--lok-bottom,env(safe-area-inset-bottom,0px)))',
+            paddingLeft: 'max(0.75rem, var(--lok-left,env(safe-area-inset-left,0px)))',
           }}
           data-pad-scope
           data-testid="overlay-levelup"

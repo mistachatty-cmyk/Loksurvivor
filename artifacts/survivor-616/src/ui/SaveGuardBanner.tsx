@@ -14,7 +14,7 @@ export function SaveGuardBanner() {
     <div
       role="alert"
       data-testid="save-guard-banner"
-      className="fixed inset-x-3 top-3 z-[310] mx-auto max-w-sm border border-amber-300/70 bg-[#2a1c05]/95 px-4 py-3 text-amber-100 shadow-[0_0_24px_rgba(251,191,36,0.25)]"
+      className="fixed inset-x-3 top-[calc(0.75rem+var(--lok-top,env(safe-area-inset-top,0px)))] z-[310] mx-auto max-w-sm border border-amber-300/70 bg-[#2a1c05]/95 px-4 py-3 text-amber-100 shadow-[0_0_24px_rgba(251,191,36,0.25)]"
     >
       <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-amber-300">{t('saveGuard.title')}</p>
       <p className="mt-1.5 text-sm leading-snug">{t('saveGuard.body')}</p>

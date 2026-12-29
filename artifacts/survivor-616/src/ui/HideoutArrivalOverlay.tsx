@@ -153,7 +153,7 @@ export function HideoutArrivalOverlay({
 
   return (
     <div
-      className="relative flex min-h-[100dvh] flex-col items-center justify-end overflow-hidden bg-black p-6 text-center text-white sm:p-10"
+      className="safe-edges relative flex min-h-[100dvh] flex-col items-center justify-end overflow-hidden bg-black p-6 text-center text-white sm:p-10"
       data-testid="screen-hideout-arrival"
     >
       <div

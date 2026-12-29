@@ -2890,6 +2890,17 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Sign in no longer sits under the full screen button.',
     ],
   },
+  {
+    version: '0.68.2',
+    date: '2026-12-29',
+    publishedAt: '2026-12-29T06:00:00Z',
+    kind: 'hotfix',
+    title: 'Edge to edge',
+    body: [
+      'The game now runs up behind the clock on phones and tablets when opened from the Home Screen.',
+      'Full screen shows a 616 status bar with the time, connection and battery. Tap its right side to change the style or turn it off.',
+    ],
+  },
 ];
 
 export const CURRENT_VERSION = CHANGELOG[CHANGELOG.length - 1]!.version;

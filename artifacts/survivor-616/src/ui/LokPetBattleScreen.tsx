@@ -429,7 +429,7 @@ export function LokPetBattleScreen({
     const isDefeat = battleState.phase === 'defeat';
 
     return (
-      <div className="relative flex min-h-[100dvh] flex-col bg-slate-950 text-slate-100">
+      <div className="safe-edges relative flex min-h-[100dvh] flex-col bg-slate-950 text-slate-100">
         {/* Top Battle Header */}
         <header className="flex items-center justify-between border-b border-slate-800 bg-slate-900/90 px-6 py-3">
           <div className="flex items-center gap-3">
@@ -1010,7 +1010,7 @@ export function LokPetBattleScreen({
 
   // Arena Hub / Tabs View (Sanctum League, Sparring Dojo, Kennel)
   return (
-    <div className="min-h-[100dvh] bg-slate-950 text-slate-100 p-6 flex flex-col">
+    <div className="safe-edges min-h-[100dvh] bg-slate-950 text-slate-100 p-6 flex flex-col">
       {/* Top Header */}
       <header className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5">
         <div className="flex items-center gap-4">

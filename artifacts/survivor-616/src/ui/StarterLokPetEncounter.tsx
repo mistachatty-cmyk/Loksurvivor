@@ -124,7 +124,7 @@ export function StarterLokPetEncounter({ onEnterHideout, onStartTutorial }: { on
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_55%,rgba(34,211,238,.1),transparent_34%),linear-gradient(to_bottom,rgba(0,0,0,.12),rgba(0,0,0,.9))]" aria-hidden="true" />
       <div className="pointer-events-none absolute inset-0 opacity-[.07] [background-image:repeating-linear-gradient(0deg,transparent_0,transparent_3px,#fff_4px)]" aria-hidden="true" />
 
-      <div className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-4xl flex-col px-4 pb-24 pt-5 sm:px-8 sm:py-8">
+      <div className="safe-edges relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-4xl flex-col px-4 pb-24 pt-5 sm:px-8 sm:py-8">
         <header className="flex items-start justify-between gap-4 border-b border-white/15 pb-4">
           <div>
             <p className="font-mono text-[10px] font-bold uppercase tracking-[.32em] text-orange-300">First arrival · en route to the hideout</p>
@@ -209,7 +209,7 @@ export function StarterLokPetEncounter({ onEnterHideout, onStartTutorial }: { on
         {phase === 'ambush' && <p className="text-center font-mono text-xs uppercase tracking-[.25em] text-cyan-100">Hold on -- something just joined the fight</p>}
 
         {phase === 'choose' && (
-          <div className="fixed inset-0 z-30 overflow-y-auto bg-black/94 p-4 backdrop-blur-md sm:p-8">
+          <div className="safe-edges fixed inset-0 z-30 overflow-y-auto bg-black/94 p-4 backdrop-blur-md sm:p-8">
             <div className="mx-auto max-w-4xl pb-8">
               <p className="text-center font-mono text-[11px] font-black uppercase tracking-[.32em] text-cyan-100">Choose your first LokPet companion</p>
               <h2 className="mt-2 text-center text-3xl font-black uppercase">Three companions. One partner, for good.</h2>

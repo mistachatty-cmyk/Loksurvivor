@@ -851,7 +851,7 @@ export function WeaponTrainingArenaScreen({ onBack }: { onBack: () => void }) {
   );
 
   return (
-    <main className="flex h-[100dvh] flex-col overflow-hidden bg-slate-950 text-slate-100">
+    <main className="safe-edges flex h-[100dvh] flex-col overflow-hidden bg-slate-950 text-slate-100">
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-2 border-orange-300/70 bg-[#17110e] px-3 py-2.5 sm:gap-3 sm:px-5">
         <div className="flex items-center gap-3">
           <button type="button" onClick={onBack} className="inline-flex min-h-9 items-center gap-1.5 border border-white/20 px-2.5 text-[10px] font-bold uppercase tracking-wider text-white/80 hover:bg-white/10 sm:min-h-10 sm:gap-2 sm:px-3 sm:text-xs">

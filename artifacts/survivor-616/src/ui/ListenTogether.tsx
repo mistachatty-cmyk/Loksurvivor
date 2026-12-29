@@ -57,7 +57,7 @@ export function ListenInviteBanner() {
   const listen = useListenTogether();
   if (!listen.invite || typeof document === 'undefined') return null;
   return createPortal(
-    <div role="alertdialog" aria-label={t('social.listen.title')} className="fixed inset-x-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[125] mx-auto flex max-w-md items-center gap-3 border border-sky-300/50 bg-slate-950/95 p-3 text-white shadow-2xl backdrop-blur" data-testid="listen-invite">
+    <div role="alertdialog" aria-label={t('social.listen.title')} className="fixed inset-x-3 bottom-[max(1rem,var(--lok-bottom,env(safe-area-inset-bottom,0px)))] z-[125] mx-auto flex max-w-md items-center gap-3 border border-sky-300/50 bg-slate-950/95 p-3 text-white shadow-2xl backdrop-blur" data-testid="listen-invite">
       <Headphones className="h-5 w-5 shrink-0 text-sky-200" />
       <p className="min-w-0 flex-1 text-sm">{t('social.listen.invite', { name: listen.invite.name })}</p>
       <button type="button" className={BTN_ON} onClick={listen.accept} data-testid="button-listen-join">{t('social.listen.join')}</button>

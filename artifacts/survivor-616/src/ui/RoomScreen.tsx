@@ -208,7 +208,7 @@ export function RoomScreen({ layout, skin, character, labelFor, onUse, onBack, t
         <span className="w-16" aria-hidden />
       </header>
       <canvas ref={canvasRef} onPointerDown={onPointerDown} className="min-h-0 w-full flex-1 touch-none" style={{ imageRendering: 'pixelated' }} tabIndex={0} data-pad-world data-pad-primary aria-label={t('journey.room.canvas', { room: title })} data-testid={`${testId}-canvas`} />
-      <div className="pointer-events-none absolute inset-x-0 bottom-16 flex flex-col items-center gap-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-0">
+      <div className="pointer-events-none absolute inset-x-0 bottom-16 flex flex-col items-center gap-2 px-4 pb-[max(1rem,var(--lok-bottom,env(safe-area-inset-bottom,0px)))] sm:bottom-0">
         {notice ? <p className="pointer-events-auto max-w-md border border-white/25 bg-black/80 px-3 py-2 text-center font-mono text-[11px] uppercase tracking-widest text-amber-100" role="status" data-testid={`${testId}-notice`}>{notice}</p> : null}
         {focus ? (
           <button type="button" onClick={() => use(focus)} className="pointer-events-auto min-h-11 min-w-48 border border-cyan-200/70 bg-black/85 px-5 py-2 font-mono text-xs font-bold uppercase tracking-widest text-cyan-100 transition active:scale-95 hover:bg-cyan-950" data-testid={`${testId}-use`}>

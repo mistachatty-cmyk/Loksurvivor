@@ -49,7 +49,7 @@ export function LokLightHint({ worldRef }: { worldRef: MutableRefObject<World | 
 
   if (!message) return null;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom,0px)+7.5rem)] z-[55] flex justify-center px-3" data-testid="lok-light-hint">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--lok-bottom,env(safe-area-inset-bottom,0px))+7.5rem)] z-[55] flex justify-center px-3" data-testid="lok-light-hint">
       <div role="status" className="pointer-events-auto w-full max-w-sm border border-sky-300/60 bg-[#0a2540]/95 px-4 py-3 text-sky-100 shadow-[0_0_24px_rgba(56,189,248,.25)]">
         <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-sky-300">{t('lok.light.title')}</p>
         <p className="mt-1.5 text-sm leading-snug">{t(message === 'optics' ? 'lok.light.optics' : 'lok.light.weapons')}</p>

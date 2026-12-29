@@ -198,7 +198,7 @@ export default function JukeboxRoom({ onClose, onOpenMusic, onOpenSettings }: Ju
   return (
     <div
       ref={rootRef}
-      className="fixed inset-0 z-50 overflow-hidden bg-black text-white"
+      className="safe-edges fixed inset-0 z-50 overflow-hidden bg-black text-white"
       onMouseMove={wake}
       onKeyDown={wake}
       data-testid="screen-jukebox-room"
@@ -234,7 +234,7 @@ export default function JukeboxRoom({ onClose, onOpenMusic, onOpenSettings }: Ju
         />
       </div>
 
-      <div className="absolute inset-x-0 bottom-0 flex flex-col gap-3 bg-gradient-to-t from-black/80 to-transparent px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-10" style={uiStyle}>
+      <div className="absolute inset-x-0 bottom-0 flex flex-col gap-3 bg-gradient-to-t from-black/80 to-transparent px-4 pb-[max(1rem,var(--lok-bottom,env(safe-area-inset-bottom,0px)))] pt-10" style={uiStyle}>
         <p className="truncate text-center font-mono text-xs uppercase tracking-[0.25em] text-white/70">
           {currentTrack?.title ?? t('jukebox.pick')}
         </p>
@@ -340,7 +340,7 @@ export default function JukeboxRoom({ onClose, onOpenMusic, onOpenSettings }: Ju
       </div>
 
       <div
-        className="absolute left-3 top-[max(0.75rem,env(safe-area-inset-top))] flex items-center gap-1 text-white/80"
+        className="absolute left-3 top-[max(0.75rem,var(--lok-top,env(safe-area-inset-top,0px)))] flex items-center gap-1 text-white/80"
         style={uiStyle}
       >
         {onOpenMusic ? (
@@ -359,7 +359,7 @@ export default function JukeboxRoom({ onClose, onOpenMusic, onOpenSettings }: Ju
         type="button"
         onClick={onClose}
         aria-label={t('jukebox.close')}
-        className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] p-2 text-white/80"
+        className="absolute right-3 top-[max(0.75rem,var(--lok-top,env(safe-area-inset-top,0px)))] p-2 text-white/80"
         style={uiStyle}
         data-testid="button-jukebox-close"
       >
