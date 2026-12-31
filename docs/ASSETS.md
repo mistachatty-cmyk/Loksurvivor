@@ -38,7 +38,7 @@ How much of each there is right now.
 
 | Kind | Count |
 | --- | --- |
-| Characters | 90 |
+| Characters | 91 |
 | Enemies | 151 |
 | Factions | 28 |
 | Allies | 20 |
@@ -52,7 +52,7 @@ How much of each there is right now.
 | Hats | 20 |
 | Celebrations | 8 |
 | Themed palettes | 479 |
-| Cards | 347 |
+| Cards | 348 |
 | Lok glyph icons | 82 |
 | Sound cues | 38 |
 
@@ -86,6 +86,7 @@ Playable survivors. Each is a procedural rig plus a palette (`src/game/data/char
 | riftwitch | Rift Witch | Pink Static | Rift Arc |  |
 | prismrunner | Prism Runner | Seven-Color Getaway | Prism Burst |  |
 | cinderhalo | Cinder Halo | Last Match | Cinder Arc |  |
+| unknown-traveler | Unknown Traveler | From Somewhere Else | Petal Gun |  |
 | orbitanchor | Orbit Anchor | Gravity With Manners | Orbit Rings |  |
 | triangle-saint | Triangle Saint | Three-Sided Mercy | Triangle Liturgy |  |
 | mile-marker | Mile Marker | Roadside Oracle | Mile Marker |  |
@@ -1258,7 +1259,7 @@ Collectible card manifests (`src/game/data/cards.ts`). Card art is the procedura
 
 | Kind | Count |
 | --- | --- |
-| card | 241 |
+| card | 242 |
 | companion-profile | 20 |
 | pet | 78 |
 | collectible | 8 |
