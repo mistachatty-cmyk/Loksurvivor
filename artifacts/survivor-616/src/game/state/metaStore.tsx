@@ -1768,7 +1768,25 @@ function parseAndNormalizeMeta(raw: string): MetaState | null {
   return normalizeMeta(parsed);
 }
 
+/**
+ * The Unknown Traveler joins whoever arrives from their petal gun in Flower Gallery (a link ending ?traveler=1).
+ * It is a fun unlock, not a secure one: it must never open anything bought or worth money.
+ */
+export function welcomeTraveler(meta: MetaState, search: string): MetaState {
+  if (!/[?&]traveler=1\b/.test(search) || meta.discoveryIds.includes('unknown-traveler')) return meta;
+  return {
+    ...meta,
+    discoveryIds: [...meta.discoveryIds, 'unknown-traveler'],
+    unlockedCharacterIds: [...new Set([...meta.unlockedCharacterIds, 'unknown-traveler'])],
+  };
+}
+
 export function loadMeta(): MetaState {
+  const meta = loadStoredMeta();
+  return typeof window === 'undefined' ? meta : welcomeTraveler(meta, window.location.search);
+}
+
+function loadStoredMeta(): MetaState {
   if (typeof window === 'undefined') return createInitialMeta();
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
