@@ -1783,7 +1783,7 @@ export function welcomeTraveler(meta: MetaState, search: string): MetaState {
 
 export function loadMeta(): MetaState {
   const meta = loadStoredMeta();
-  return typeof window === 'undefined' ? meta : welcomeTraveler(meta, window.location.search);
+  return typeof window === 'undefined' ? meta : welcomeTraveler(meta, window.location?.search ?? '');
 }
 
 function loadStoredMeta(): MetaState {
