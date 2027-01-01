@@ -88,6 +88,13 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
   const [exchangePetId, setExchangePetId] = useState('');
   const [exchangeOutput, setExchangeOutput] = useState('');
   const [importInput, setImportInput] = useState('');
+  // Wiping cannot be undone, so the first tap only arms the button for a few seconds.
+  const [wipeArmed, setWipeArmed] = useState(false);
+  useEffect(() => {
+    if (!wipeArmed) return;
+    const timer = window.setTimeout(() => setWipeArmed(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [wipeArmed]);
   const [exchangeMessage, setExchangeMessage] = useState('');
 
   const generateCardExport = () => {
@@ -299,12 +306,17 @@ export function ArchivePanel({ onBack, focusVariantId, initialChapter, focusUpda
       action={
         <button
           type="button"
-          onClick={resetProgress}
+          onClick={() => {
+            if (!wipeArmed) { setWipeArmed(true); return; }
+            setWipeArmed(false);
+            resetProgress();
+          }}
+          data-agent-confirm
           className="flex items-center gap-2 px-4 py-2 border border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground font-bold uppercase tracking-widest text-xs transition-colors"
           data-testid="button-reset-progress"
         >
           <Trash2 className="w-4 h-4" />
-          Wipe Progress
+          <span aria-live="polite">{wipeArmed ? 'Tap again to wipe everything' : 'Wipe Progress'}</span>
         </button>
       }
     >
