@@ -2901,6 +2901,18 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Full screen shows a 616 status bar with the time, connection and battery. Tap its right side to change the style or turn it off.',
     ],
   },
+  {
+    version: '0.68.3',
+    date: '2027-01-01',
+    publishedAt: '2027-01-01T02:20:00Z',
+    kind: 'update',
+    title: 'Somebody Came Through',
+    body: [
+      'There is a stranger in the 616 tonight. No name, a hood, and a coat that smells like a garden nobody here has been to.',
+      'They only walk in with someone who already knows them. If they threw you something, bring it. If not, keep your eyes on the flowers.',
+      'They carry a petal gun. It is softer than it sounds, until it is not.',
+    ],
+  },
 ];
 
 export const CURRENT_VERSION = CHANGELOG[CHANGELOG.length - 1]!.version;
